@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "atol": 1e-07,
+  "maximum_errors": {
+    "ee_xyz": 0.0,
+    "ee_quat_xyzw": 0.0,
+    "joint_pos": 0.0,
+    "joint_vel": 0.0,
+    "gripper_qpos": 0.0,
+    "gripper_qvel": 0.0,
+    "proprio": 0.0,
+    "object_poses_wxyz": 0.0,
+    "time_s": 0.0,
+    "sim_state": 0.0,
+    "success": 0.0,
+    "grasped": 0.0,
+    "contact_count": 0.0
+  },
+  "init_state_idx": 0,
+  "seed": 0
+}

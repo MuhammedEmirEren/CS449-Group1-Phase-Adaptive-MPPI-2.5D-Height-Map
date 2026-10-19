@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "initial_errors": {
+    "sim_state": 0.0,
+    "ee_xyz": 0.0,
+    "ee_quat_xyzw": 0.0,
+    "proprio": 0.0,
+    "object_poses_wxyz": 5.762057497804562e-14
+  },
+  "initial_atol": 1e-07,
+  "actions_equal": true,
+  "official_success": true,
+  "termination_matches": true,
+  "success_matches": true,
+  "ee_coordinate_atol": 0.003,
+  "max_coordinate_error_m": 0.0,
+  "max_euclidean_error_m": 0.0,
+  "rms_euclidean_error_m": 0.0,
+  "max_sim_state_error": 0.0,
+  "trajectory_sha256": "da83e284d94203b558ad77b618602c680e7859d4272c7bb50e969961d53ed59a",
+  "limitation": "bounded EE replay; not proof of MPPI candidate isolation"
+}

@@ -1,0 +1,191 @@
+{
+  "case": {
+    "task_id": 2,
+    "init_state_idx": 1,
+    "seed": 0,
+    "variant_id": "nominal",
+    "suite": "libero_spatial"
+  },
+  "status": "complete",
+  "error": null,
+  "success": true,
+  "instruction": "pick up the black bowl from table center and place it on the plate",
+  "object_names": [
+    "akita_black_bowl_1",
+    "akita_black_bowl_2",
+    "cookies_1",
+    "glazed_rim_porcelain_ramekin_1",
+    "plate_1",
+    "wooden_cabinet_1",
+    "flat_stove_1"
+  ],
+  "object_bodies": {
+    "akita_black_bowl_1": "akita_black_bowl_1_main",
+    "akita_black_bowl_2": "akita_black_bowl_2_main",
+    "cookies_1": "cookies_1_main",
+    "glazed_rim_porcelain_ramekin_1": "glazed_rim_porcelain_ramekin_1_main",
+    "plate_1": "plate_1_main",
+    "wooden_cabinet_1": "wooden_cabinet_1_main",
+    "flat_stove_1": "flat_stove_1_main"
+  },
+  "scene_goal": [
+    [
+      "on",
+      "akita_black_bowl_1",
+      "plate_1"
+    ]
+  ],
+  "scene_initial": [
+    [
+      "on",
+      "akita_black_bowl_1",
+      "main_table_table_center"
+    ],
+    [
+      "on",
+      "akita_black_bowl_2",
+      "main_table_next_to_plate_region"
+    ],
+    [
+      "on",
+      "plate_1",
+      "main_table_plate_region"
+    ],
+    [
+      "on",
+      "cookies_1",
+      "main_table_box_region"
+    ],
+    [
+      "on",
+      "glazed_rim_porcelain_ramekin_1",
+      "main_table_ramekin_region"
+    ],
+    [
+      "on",
+      "wooden_cabinet_1",
+      "main_table_cabinet_region"
+    ],
+    [
+      "on",
+      "flat_stove_1",
+      "main_table_stove_region"
+    ]
+  ],
+  "scene_roles": {
+    "bowl": "akita_black_bowl_1",
+    "plate": "plate_1"
+  },
+  "action_metadata": {
+    "order": [
+      "dx",
+      "dy",
+      "dz",
+      "drot_x",
+      "drot_y",
+      "drot_z",
+      "gripper"
+    ],
+    "frame": "world (inherited relative OSC_POSE; inspect controller scales)",
+    "units": "normalized controller inputs; not world displacements",
+    "low": [
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    "high": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "output_min": [
+      -0.05,
+      -0.05,
+      -0.05,
+      -0.5,
+      -0.5,
+      -0.5
+    ],
+    "output_max": [
+      0.05,
+      0.05,
+      0.05,
+      0.5,
+      0.5,
+      0.5
+    ],
+    "input_min": [
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    "input_max": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "gripper": "+1 closes / -1 opens; inherited OFT conversion applied once",
+    "ee_quaternion": "xyzw",
+    "object_quaternion": "wxyz",
+    "camera": "inherited rotate_images_180=True; video equals policy pre-processor input",
+    "fps": 20,
+    "control_freq": 20.0
+  },
+  "camera_arrays_saved": true,
+  "full_scene_data_requested": true,
+  "scene_archive": {
+    "state_count": 97,
+    "files": [
+      "scene_geometry.npz",
+      "scene_geometry.json",
+      "scene_states.npz",
+      "contacts.jsonl.gz",
+      "runtime_states.jsonl.gz",
+      "scene_model.xml"
+    ]
+  },
+  "video_finalization_errors": [],
+  "camera_video_index": "state index t; state[t] precedes action[t]",
+  "reset_hash": "576825b3e0e2ee1f5d3b7b2f82d38a3e66451ca5d88ad1aef7ec6a81d6433632",
+  "max_steps": 320,
+  "steps": 96,
+  "model_calls": 12,
+  "final_terminated": true,
+  "final_truncated": false,
+  "seconds": 42.97151058899999,
+  "identity": {
+    "model": {
+      "repo_id": "moojink/openvla-7b-oft-finetuned-libero-spatial",
+      "revision": "6d0231af0e48c5985f1ff86908f4674b84bc049b",
+      "unnorm_key": "libero_spatial_no_noops"
+    },
+    "bundle_sha256": "ea7b7521aca36336af44c94bb2c4a546d6f41312f479d8e8ac7489996f4de3d2",
+    "run_config_sha256": "e007566ef1adc06a5468e3ccf19d55c72cb8f96396317689e019a33845f50725"
+  },
+  "artifact_sha256": {
+    "initial_snapshot.npz": "576825b3e0e2ee1f5d3b7b2f82d38a3e66451ca5d88ad1aef7ec6a81d6433632",
+    "policy_chunks.npz": "379f4ea87d118af172f60328f5cc53233f85548b3cbd296b531ed04d0b321c55",
+    "scene_geometry.npz": "aca8a3adde3aa1cbbca56501837aad030e2dc8228a01217b29337e94ab2d2011",
+    "scene_geometry.json": "5d18fa91f8127b17016fdb018e8b1604b80a008801c9ad55b6a6a3490ff95f40",
+    "scene_states.npz": "759f655dffaa835d823a97502d280de19a68bc39fa5c3068a0e013182c7fd940",
+    "contacts.jsonl.gz": "63571359fe0bfb83594e67d148323595d8865e2c79a0655c5ec5944ce033836a",
+    "runtime_states.jsonl.gz": "735ad2fdbfe45e4dc47a794c53f28cc66b032e7a82270cf53a2acebe80f362ab",
+    "scene_model.xml": "3ecf6ee0e38de37374ee1e9eb2c24822d3e2500e4b12358ca69dc058242ef9c9"
+  },
+  "schema_version": 1,
+  "trajectory_sha256": "b9ab9046e2e875a1d6f9cb9319b615645d6a6c3168e511d07bf5001d32b8b074"
+}

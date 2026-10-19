@@ -1,0 +1,127 @@
+[
+  {
+    "task_id": 0,
+    "attempted": 3,
+    "complete": 3,
+    "official_successes": 3,
+    "replay_verified": 2,
+    "missing_nominal": false,
+    "episodes": [
+      "task00_init000_seed0",
+      "task00_init001_seed0"
+    ]
+  },
+  {
+    "task_id": 1,
+    "attempted": 3,
+    "complete": 3,
+    "official_successes": 3,
+    "replay_verified": 3,
+    "missing_nominal": false,
+    "episodes": [
+      "task01_init000_seed0",
+      "task01_init001_seed0",
+      "task01_init002_seed0"
+    ]
+  },
+  {
+    "task_id": 2,
+    "attempted": 3,
+    "complete": 3,
+    "official_successes": 3,
+    "replay_verified": 3,
+    "missing_nominal": false,
+    "episodes": [
+      "task02_init000_seed0",
+      "task02_init001_seed0",
+      "task02_init002_seed0"
+    ]
+  },
+  {
+    "task_id": 3,
+    "attempted": 3,
+    "complete": 3,
+    "official_successes": 3,
+    "replay_verified": 3,
+    "missing_nominal": false,
+    "episodes": [
+      "task03_init000_seed0",
+      "task03_init001_seed0",
+      "task03_init002_seed0"
+    ]
+  },
+  {
+    "task_id": 4,
+    "attempted": 3,
+    "complete": 3,
+    "official_successes": 3,
+    "replay_verified": 3,
+    "missing_nominal": false,
+    "episodes": [
+      "task04_init000_seed0",
+      "task04_init001_seed0",
+      "task04_init002_seed0"
+    ]
+  },
+  {
+    "task_id": 5,
+    "attempted": 3,
+    "complete": 3,
+    "official_successes": 1,
+    "replay_verified": 0,
+    "missing_nominal": true,
+    "episodes": []
+  },
+  {
+    "task_id": 6,
+    "attempted": 3,
+    "complete": 3,
+    "official_successes": 3,
+    "replay_verified": 3,
+    "missing_nominal": false,
+    "episodes": [
+      "task06_init000_seed0",
+      "task06_init001_seed0",
+      "task06_init002_seed0"
+    ]
+  },
+  {
+    "task_id": 7,
+    "attempted": 3,
+    "complete": 3,
+    "official_successes": 3,
+    "replay_verified": 3,
+    "missing_nominal": false,
+    "episodes": [
+      "task07_init000_seed0",
+      "task07_init001_seed0",
+      "task07_init002_seed0"
+    ]
+  },
+  {
+    "task_id": 8,
+    "attempted": 3,
+    "complete": 3,
+    "official_successes": 3,
+    "replay_verified": 3,
+    "missing_nominal": false,
+    "episodes": [
+      "task08_init000_seed0",
+      "task08_init001_seed0",
+      "task08_init002_seed0"
+    ]
+  },
+  {
+    "task_id": 9,
+    "attempted": 3,
+    "complete": 3,
+    "official_successes": 3,
+    "replay_verified": 3,
+    "missing_nominal": false,
+    "episodes": [
+      "task09_init000_seed0",
+      "task09_init001_seed0",
+      "task09_init002_seed0"
+    ]
+  }
+]

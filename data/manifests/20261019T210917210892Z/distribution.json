@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "run_id": "20261019T210917210892Z",
+  "storage": "git_with_git_lfs",
+  "repository_url": "https://github.com/MuhammedEmirEren/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map.git",
+  "data_path": "data/nominal/20261019T210917210892Z",
+  "inventory_path": "data/manifests/20261019T210917210892Z/file_inventory.json",
+  "total_files": 470,
+  "total_bytes": 1837500532,
+  "lfs_extensions": [".npz", ".gz", ".mp4"],
+  "lfs_files": 270,
+  "lfs_bytes": 1832480419,
+  "ordinary_git_files": 200,
+  "ordinary_git_bytes": 5020113,
+  "download_command": "git lfs pull",
+  "verification_command": "python scripts/verify_nominal_data.py",
+  "original_bytes_and_validation_statuses_unchanged": true
+}
