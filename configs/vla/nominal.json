@@ -1,0 +1,17 @@
+{
+  "task_ids": [
+    0
+  ],
+  "init_state_indices": [
+    0
+  ],
+  "seeds": [
+    0
+  ],
+  "max_steps": 320,
+  "fps": 20,
+  "image_size": 256,
+  "save_camera_arrays": false,
+  "replay_ee_atol": 0.003,
+  "reset_atol": 1e-07
+}

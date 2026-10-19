@@ -1,0 +1,38 @@
+{
+  "source_root": "C:\\CS490\\Robometer-MPPI-Acceleration-Experiments",
+  "source_head": "22197ae095dba35b2186b370d2d463b953d64ccc",
+  "source_has_unrelated_uncommitted_changes": true,
+  "files": [
+    {
+      "source": "src/robometer_mppi/libero/environment.py",
+      "destination": "third_party/legacy_adapters/robometer_mppi/libero/environment.py",
+      "sha256": "ea8bd04aa84cb0099038ead71b2ef28ee511d83e6c039778c9331dd002d163c5",
+      "modified": false
+    },
+    {
+      "source": "src/robometer_mppi/libero/state.py",
+      "destination": "third_party/legacy_adapters/robometer_mppi/libero/state.py",
+      "sha256": "a84f65f0490fdc0c13a83753231dcbf18712392efb3b44b26b800788e31df3d3",
+      "modified": false
+    },
+    {
+      "source": "src/robometer_mppi/openvla/client.py",
+      "destination": "third_party/legacy_adapters/robometer_mppi/openvla/client.py",
+      "sha256": "09db356206dc95fed2628abb28e94214ecde07550dc62ccb43b19462bbeb4755",
+      "modified": false
+    },
+    {
+      "source": "src/robometer_mppi/openvla/worker.py",
+      "destination": "third_party/legacy_adapters/robometer_mppi/openvla/worker.py",
+      "sha256": "eda24057169d9f20056b7f6e85993b58e4691c36caf07bde8ab17d3a97ab995a",
+      "modified": false
+    },
+    {
+      "source": "experiments/task0_heightmap_mppi/task0_trial/state.py",
+      "destination": "third_party/legacy_adapters/task0_trial/state.py",
+      "sha256": "d1505a36401cda6564b9c730481700a7da2e9b9415c08ca19fdacdd58775d590",
+      "modified": false
+    }
+  ],
+  "initializers": "New minimal initializers; original eager imports intentionally excluded."
+}

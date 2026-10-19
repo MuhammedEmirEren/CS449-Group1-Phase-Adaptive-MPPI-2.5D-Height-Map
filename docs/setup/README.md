@@ -1,0 +1,12 @@
+# Setup and reproduction
+
+Use [Colab](colab.md) for step-1 model inference and nominal recording. Use the
+local `.venv` for NumPy cache loading, development tests, notebook generation and
+plots. Read [dependency provenance](dependencies.md) before changing pins, and
+[initialization evidence](initialization.md) for what was actually tested here.
+
+Local full-simulator execution later should use a separate Linux/WSL environment.
+Ubuntu 22.04 WSL2 and GPU access are available on the development laptop, but no
+robotics stack was installed there during initialization. Do not use the default
+Docker WSL distribution or install OFT into the Windows development environment.
+
