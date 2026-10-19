@@ -1,0 +1,84 @@
+# CS449 Group 1: Phase-Adaptive MPPI with 2.5D Height-Map Costs
+
+Adapt successful frozen OpenVLA-OFT trajectories to controlled LIBERO-Spatial
+scene shifts, using manipulation phases to restrict MPPI perturbations and a
+2.5D height map to penalize insufficient clearance. Compare against fresh
+OpenVLA-OFT and full continuous-arm MPPI on the same cases.
+
+**Current status:** repository initialization, documented implementation contracts,
+and a Colab nominal-recording workflow. No robot-task success or speedup has been
+measured in this repository. Later controllers are planned, not implemented.
+
+## Start here
+
+1. Read [the implementation roadmap](work_packages/README.md).
+2. Read [step 1](work_packages/01_vla_setup_and_nominal_trajectory_recording/README.md)
+   and [the Colab run guide](docs/setup/colab.md).
+3. Upload `notebooks/01_nominal_trajectory_recording.ipynb` to Google Colab.
+   Start with task 0, init state 0, seed 0. Use the same BF16-capable GPU class
+   as the previous working experiment; A100 is the intended first run.
+4. Download the complete run bundle, including failures and replay reports.
+   Load its public NPZ/JSON traces locally before implementing the FSM.
+5. Use [the study guide](docs/presentation/README.md) for presentation preparation.
+
+Step 1 runs in **Google Colab**, as in the earlier project. Local Python covers
+trajectory loading, tests, plotting and later component development. Local
+LIBERO execution is a separate Linux/WSL environment task; the Windows core
+environment does not install OpenVLA, TensorFlow, LeRobot or MuJoCo.
+
+## Five work packages
+
+| Step | Folder | Owners from proposal | Main handoff |
+| --- | --- | --- | --- |
+| 1 | [VLA and nominal trajectories](work_packages/01_vla_setup_and_nominal_trajectory_recording/README.md) | Emir, Ata | Frozen baseline, synchronized successful and failed traces |
+| 2 | [Scene variations and environment](work_packages/02_scene_variations_and_environment_integration/README.md) | Yiğit, Serdar | Valid cases, repeatable reset, common evaluation |
+| 3 | [FSM and action masks](work_packages/03_manipulation_fsm_and_phase_action_masks/README.md) | Sude, Ata, Emir | Live phase, target, perturbation mask |
+| 4 | [Height maps and clearance](work_packages/04_2.5d_height_maps_and_clearance_costs/README.md) | Serdar, Yiğit | Current geometry grid, footprint clearance costs |
+| 5 | [Phase-adaptive and full-space MPPI](work_packages/05_phase_adaptive_and_full_space_mppi/README.md) | Emir, Ata, Sude | Paired controllers, evaluation and plots |
+
+## Repository map
+
+| Path | Purpose |
+| --- | --- |
+| `work_packages/` | What to implement, dependencies, acceptance gates and study notes |
+| `src/phase_mppi/` | Shared contracts and trajectory IO; reserved module boundaries |
+| `notebooks/` | Generated, self-contained Colab step-1 notebook |
+| `scripts/` | Notebook builder and environment inspection |
+| `configs/` | Model identity, nominal-run settings and future component configs |
+| `docs/` | Architecture, setup, source provenance and presentation preparation |
+| `data/` | Small manifests; downloaded nominal caches stay out of Git |
+| `outputs/` | Local videos, figures and metrics, ignored except README files |
+| `tests/` | Meaningful IO/alignment, recording and notebook-packaging checks |
+| `third_party/` | Minimal earlier environment/worker/state adapters with file hashes |
+| `experiments/` | Reproducible experiment protocols and result claims |
+
+## Local core environment
+
+Use Python 3.10+ (3.12 used for initialization checks):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev,plots]"
+.venv\Scripts\python -m pytest
+.venv\Scripts\python scripts/build_nominal_notebook.py --check
+```
+
+The Colab environment is intentionally separate: the notebook preserves the
+previous project's Python 3.10 OFT child environment, Torch 2.8/cu128 pins,
+custom Transformers fork, Pillow preservation and Protobuf/W&B fixes.
+See [dependency provenance](docs/setup/dependencies.md).
+
+## Scientific contract
+
+Case key: `(libero_spatial, task_id, init_state_idx, seed, variant_id)`.
+`state[t] --action[t]--> state[t+1]`; world positions are in metres.
+Only official LIBERO success counts. Fresh VLA uses new images on every varied
+scene; cached open-loop replay is a separate diagnostic. Failed runs stay in
+the ledger, invalid variants have reasons, and nominal-cache coverage is reported.
+OpenVLA stays frozen; costs are manually selected. The previous project's
+RoboMeter training/reward work is background, outside this proposal's method.
+
+See [shared interfaces](docs/architecture/contracts.md),
+[source documents](docs/sources/README.md), and
+[initialization evidence](docs/setup/initialization.md).
+

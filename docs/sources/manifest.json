@@ -1,0 +1,38 @@
+[
+  {
+    "file": "CS449_Group1_Final_Proposal.pdf",
+    "original_path": "C:\\2026 Fall\\CS449\\Final Proposal\\CS449_Group1_Final_Proposal.pdf",
+    "sha256": "354dc1d6981188f74a22d1a98b934c917dbfb60d00c43e8a0445aee235a96856",
+    "reviewed": "2026-10-19"
+  },
+  {
+    "file": "01_vla_setup_and_nominal_trajectory_recording.pdf",
+    "original_path": "C:\\Users\\emir4\\Downloads\\01_vla_setup_and_nominal_trajectory_recording.pdf",
+    "sha256": "af9c4880a6de8d54e3cd71f11bf95011edc624714ee1cc02b9f6b44b89a0ed6f",
+    "reviewed": "2026-10-19"
+  },
+  {
+    "file": "02_scene_variations_and_environment_integration.pdf",
+    "original_path": "C:\\Users\\emir4\\Downloads\\02_scene_variations_and_environment_integration.pdf",
+    "sha256": "0f1b47abebbd09a0aa656219bf7f6c4557fab46f9b7ebbbfc277b9b4ba63e920",
+    "reviewed": "2026-10-19"
+  },
+  {
+    "file": "03_manipulation_fsm_and_phase_action_masks.pdf",
+    "original_path": "C:\\Users\\emir4\\Downloads\\03_manipulation_fsm_and_phase_action_masks.pdf",
+    "sha256": "69587c58980c20e0ff262c0c4fc54e2ad7452324945efec0ae4911d1d519dd7f",
+    "reviewed": "2026-10-19"
+  },
+  {
+    "file": "04_2.5d_height_maps_and_clearance_costs.pdf",
+    "original_path": "C:\\Users\\emir4\\Downloads\\04_2.5d_height_maps_and_clearance_costs.pdf",
+    "sha256": "23704b421b0ba5944554691d2301cdfe09efcc0c43b1239885ff4881d9611c53",
+    "reviewed": "2026-10-19"
+  },
+  {
+    "file": "05_phase-adaptive_and_full-space_mppi.pdf",
+    "original_path": "C:\\Users\\emir4\\Downloads\\05_phase-adaptive_and_full-space_mppi.pdf",
+    "sha256": "6ce78b3219d8f7edb04fd2c4992f457c24e68612bb193107dec00372e3128de1",
+    "reviewed": "2026-10-19"
+  }
+]
