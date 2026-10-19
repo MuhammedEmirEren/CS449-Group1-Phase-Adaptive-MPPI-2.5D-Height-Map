@@ -24,9 +24,36 @@ Later controllers remain planned; no MPPI success or speedup has been measured.
    Load its public NPZ/JSON traces locally before implementing the FSM.
 5. Use [the study guide](docs/presentation/README.md) for presentation preparation.
 
-The complete collection is shared in this repository through Git LFS. After cloning,
-run `git lfs install` and `git lfs pull` to download all recordings (about 1.71 GiB).
-See [teammate setup](docs/setup/nominal_dataset.md#get-the-data-as-a-teammate) and
+## Download the recorded dataset
+
+The complete collection is shared through Git LFS: all 30 episodes, about 1.71 GiB.
+Install Git with Git LFS, then run:
+
+```powershell
+git lfs install
+git clone https://github.com/MuhammedEmirEren/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map.git cs449
+cd cs449
+git lfs pull
+```
+
+For an existing checkout, run these commands from the repository root:
+
+```powershell
+git pull --ff-only
+git lfs install
+git lfs pull
+```
+
+The extracted files appear under `data/nominal/20261019T210917210892Z/`.
+After installing the [local core environment](#local-core-environment), verify them:
+
+```powershell
+.venv\Scripts\python scripts/verify_nominal_data.py
+```
+
+Expect `passed: true` and `verified_files: 470`. No ZIP or Colab session is needed
+to download the existing collection. See
+[teammate setup](docs/setup/nominal_dataset.md#get-the-data-as-a-teammate) and
 [using the registered references](docs/setup/nominal_dataset.md) for loader examples,
 including the task-5 provisional policy. Successful references stay tied to their
 exact task/init/seed; missing cases are not replaced with a different initialization.
