@@ -31,7 +31,8 @@ Do not apply an extra gripper inversion after the inherited policy client.
 ## Portable nominal trace (implemented)
 
 An episode directory contains `metadata.json`, `trajectory.npz`, `steps.jsonl`,
-`agent.mp4`, `initial_snapshot.npz` and optional `replay.json`.
+`agent.mp4`, `wrist.mp4`, `initial_snapshot.npz`, `policy_chunks.npz`, scene archives
+and optional `replay.json`. See [the full inventory](recorded_data.md).
 
 - Actions/raw actions: `(T,7)`; state fields: first axis `T+1`.
 - State index t is read **before** action t; final state T is retained.
@@ -39,8 +40,13 @@ An episode directory contains `metadata.json`, `trajectory.npz`, `steps.jsonl`,
   8-D proprioception, named object body poses, simulation time, official success,
   native physics vector, grasp/contact counts. Objects have a saved name/order map.
 - Per-action fields: chunk ID, cursor, raw/executable action, inference latency.
-- Frames: video index equals state index. Optional `agent_frames` and `wrist_frames`
-  preserve complete policy input arrays when enabled; metadata records omission.
+- Frames: video index equals state index. `agent_frames` and `wrist_frames`
+  preserve lossless policy input arrays, enabled by default; metadata records omission.
+- Full scene data, enabled by default: compiled geometry/meshes, camera parameters,
+  per-state geometry/camera world transforms, qpos/qvel/actuation, detailed contacts,
+  and a full inherited runtime snapshot with host RNG at every state index.
+- Complete raw/executable eight-action predictions are saved separately, including
+  the unexecuted suffix of the final policy chunk.
 - JSON contains case, language, success/status, controller metadata, model identity,
   schema version, array hashes and run-config identity.
 - NumPy loader rejects misaligned shapes, nonfinite numbers, unsupported schemas,
@@ -49,7 +55,9 @@ An episode directory contains `metadata.json`, `trajectory.npz`, `steps.jsonl`,
   replay report passed; `load_trajectory(path)` also loads failed/partial diagnostics.
 
 Snapshot serialization saves full inherited runtime state, Python/NumPy RNG and
-MuJoCo state as numeric NPZ plus JSON. It is backend/version specific. A portable
+MuJoCo state as numeric NPZ plus JSON, with per-state records in compressed JSONL.
+`restore_recorded_state(env, episode, t)` exposes an indexed full snapshot restore.
+It is backend/version specific. A portable
 trace can be studied without restoring that snapshot.
 
 ## Runtime contracts

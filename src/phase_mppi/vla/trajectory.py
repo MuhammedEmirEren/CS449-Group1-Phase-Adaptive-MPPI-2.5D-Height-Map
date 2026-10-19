@@ -110,9 +110,18 @@ def load_trajectory(path):
     metadata = json.loads((path / "metadata.json").read_text(encoding="utf-8"))
     if metadata.get("trajectory_sha256") != sha256_file(path / "trajectory.npz"):
         raise ValueError("trajectory checksum mismatch")
+    for name, expected in metadata.get("artifact_sha256", {}).items():
+        file_path = (path / name).resolve()
+        if not file_path.is_relative_to(path.resolve()) or sha256_file(file_path) != expected:
+            raise ValueError(f"artifact checksum mismatch: {name}")
     with np.load(path / "trajectory.npz", allow_pickle=False) as archive:
         arrays = {key: archive[key] for key in archive.files}
-    return Trajectory(arrays, metadata).validate()
+    trace = Trajectory(arrays, metadata).validate()
+    archive = metadata.get("scene_archive")
+    if metadata.get("status") == "complete" and metadata.get("full_scene_data_requested"):
+        if archive is None or archive["state_count"] != len(arrays["actions"]) + 1:
+            raise ValueError("full scene archive is incomplete")
+    return trace
 
 
 def load_nominal(path):

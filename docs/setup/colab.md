@@ -16,7 +16,9 @@ See the [official OFT evaluation setup](https://github.com/moojink/openvla-oft/b
 
 ## Cells in order
 
-1. **Configuration:** defaults select task 0/init 0/seed 0. Set `MOUNT_DRIVE=True`
+1. **Configuration:** defaults select tasks 0-9, init states 0/1/2 and seed 0:
+   30 requested episodes, with failed attempts retained. This covers every task,
+   not every available fixed initialization. Set `MOUNT_DRIVE=True`
    to write directly to your chosen Drive folder. Each execution creates a new
    timestamped run directory; nothing overwrites a previous run.
 2. **Embedded code:** verify the bundle hash and import only this revision.
@@ -35,23 +37,32 @@ See the [official OFT evaluation setup](https://github.com/moojink/openvla-oft/b
 8. **Export:** summarize missing nominal coverage, show task-0 video and create
    a ZIP. Close the worker after collection. Download even if no case succeeded.
 
-Default camera arrays are omitted from NPZ to keep it small; the two synchronized
-videos preserve every pre-processor camera frame and state indexing. Set
-`SAVE_CAMERA_ARRAYS=True` if lossless policy-input arrays are required. Setup/reset
-preflight compares exact initial input arrays even when later arrays are omitted.
+`SAVE_CAMERA_ARRAYS=True` and `SAVE_FULL_SCENE_DATA=True` are now the defaults.
+Both camera streams are saved losslessly alongside the videos. Every state also
+has a complete inherited simulator/controller/cache snapshot, host RNG state,
+world geometry transforms and detailed contact records. Compiled geometry and
+camera parameters are saved once per episode. Keep both flags enabled for the
+project's nominal collection; disabling either creates a reduced archive.
+See [the exact saved-data inventory](../architecture/recorded_data.md).
+
+Full data requires substantially more storage than videos alone. Drive output is
+recommended for the suite run; completed episode files and state streams are
+written while collecting, and the final ZIP includes all evidence.
 
 ## After the pilot
 
 Review `metadata.json`, `replay.json`, `gripper_check.json`, `smoke_tasks.json`,
-`attempts.jsonl`, `coverage.json`, `registry.json` and `runtime_manifest.json`.
+`attempts.jsonl`, `coverage.json`, `coverage_by_case.json`, `registry.json` and
+`runtime_manifest.json`. Task definitions are copied under `task_definitions/`.
 Copy the entire exported directory into `data/nominal/` locally. Run:
 
 ```powershell
 .venv\Scripts\python scripts/inspect_trajectory.py data/nominal/<run>/<episode>
 ```
 
-Set `TASK_IDS=tuple(range(10))`, choose fixed initializations and seeds, and rerun
-in a new output directory. The suite smoke test checks environment hooks; it is
+For a quick optional pilot set `TASK_IDS=(0,)` and `INITIAL_STATE_INDICES=(0,)`.
+Return to the defaults for the full ten-task collection, or add further fixed
+initializations/seeds in a new run. The suite smoke test checks environment hooks; it is
 not a VLA success measurement. Missing successes must stay explicit in coverage.
 
 ## Failure handling

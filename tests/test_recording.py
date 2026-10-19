@@ -66,12 +66,25 @@ def fake_backend(monkeypatch):
         def close(self):
             pass
 
+    class Archive:
+        def __init__(self, env, output, serializer):
+            self.output, self.count = output, 0
+
+        def capture(self, env, state_index):
+            assert state_index == self.count
+            self.count += 1
+
+        def close(self):
+            (self.output / "test_scene.json").write_text("{}")
+            return dict(state_count=self.count, files=["test_scene.json"])
+
     monkeypatch.setattr(imageio, "get_writer", lambda *a, **k: Writer())
     monkeypatch.setattr(recording, "reset_fixed", reset)
     monkeypatch.setattr(recording, "read_state", fake_state)
     monkeypatch.setattr(recording, "scene_roles", lambda env: dict(
         bodies={"bowl": "bowl_body"}, goal_state=[["on", "bowl", "plate"]]))
     monkeypatch.setattr(recording, "action_metadata", lambda env: dict(low=[-1]*7, high=[1]*7))
+    monkeypatch.setattr(recording, "SceneArchive", Archive)
     monkeypatch.setattr(recording, "save_snapshot", lambda p, s: p.write_bytes(b"snapshot"))
     monkeypatch.setattr(recording, "restore_snapshot", lambda env, p: reset(env)[0])
 
@@ -89,6 +102,7 @@ def test_recording_alignment_and_new_episode_buffer(tmp_path, fake_backend):
         assert trace.arrays["agent_frames"][0, 0, 0, 0] == 0
         assert trace.arrays["agent_frames"][-1, 0, 0, 0] == 3
         assert trace.arrays["actions"][0, 0] == (index + 1) / 100
+        assert trace.metadata["scene_archive"]["state_count"] == 4
     assert policy.calls == 2  # No leftover chunk from the previous episode.
 
 
@@ -112,6 +126,9 @@ def test_multichunk_and_step_cap_are_exact(tmp_path, fake_backend):
     assert not summary["success"] and summary["steps"] == 10 and policy.calls == 2
     np.testing.assert_array_equal(trace.arrays["chunk_cursor"], [0,1,2,3,4,5,6,7,0,1])
     assert np.count_nonzero(trace.arrays["inference_seconds"]) == 2
+    with np.load(output / "policy_chunks.npz", allow_pickle=False) as chunks:
+        assert chunks["actions"].shape == (2, 8, 7)  # Includes unexecuted suffix.
+        np.testing.assert_array_equal(chunks["state_index"], [0, 8])
 
 
 @pytest.mark.parametrize("drift,passed", [(0.0, True), (0.0029, True), (0.0031, False)])
@@ -154,4 +171,36 @@ def test_snapshot_restores_python_and_numpy_rng_without_pickle(tmp_path, monkeyp
     assert (random.random(), np.random.random()) == expected
     np.testing.assert_array_equal(restored[0].mujoco_state, snapshot.mujoco_state)
     assert restored[0].runtime_state == snapshot.runtime_state
+
+
+def test_missing_scene_sidecar_is_detected(tmp_path, fake_backend):
+    output = tmp_path / "episode"
+    recording.run_vla(FakeEnvironment(), FakePolicy(), CaseKey(0, 0, 0), output)
+    (output / "test_scene.json").write_text('{"modified":true}')
+    with pytest.raises(ValueError, match="artifact checksum"):
+        load_trajectory(output)
+
+
+def test_indexed_runtime_state_restore_uses_requested_state(tmp_path, fake_backend, monkeypatch):
+    import gzip
+    import json
+    from phase_mppi.vla.trajectory import sha256_file
+
+    env = FakeEnvironment()
+    output = tmp_path / "episode"
+    recording.run_vla(env, FakePolicy(), CaseKey(0, 0, 0), output)
+    snapshots = output / "runtime_states.jsonl.gz"
+    with gzip.open(snapshots, "wt", encoding="utf-8") as stream:
+        for t in range(4):
+            stream.write(json.dumps(dict(state_index=t, mujoco_state=[t],
+                                         metadata=dict(timestep=t))) + "\n")
+    metadata = json.loads((output / "metadata.json").read_text())
+    metadata["artifact_sha256"][snapshots.name] = sha256_file(snapshots)
+    (output / "metadata.json").write_text(json.dumps(metadata))
+    monkeypatch.setattr(recording, "_restore_parts", lambda env, physics, metadata:
+                        (physics.tolist(), metadata["timestep"]))
+    assert recording.restore_recorded_state(env, output, 2) == ([2], 2)
+    assert recording.restore_recorded_state(env, output, 3) == ([3], 3)  # Final state T.
+    with pytest.raises(IndexError):
+        recording.restore_recorded_state(env, output, 4)
 

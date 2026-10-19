@@ -6,8 +6,8 @@
 ## Objective and files
 
 Produce a frozen OpenVLA-OFT baseline and reusable synchronized trajectories for
-the ten LIBERO-Spatial tasks. Start with task 0; expand only after successful
-recording and replay. Read the original [package A](../../docs/sources/01_vla_setup_and_nominal_trajectory_recording.pdf).
+the ten LIBERO-Spatial tasks. The notebook now selects all ten by default; a
+task-0-only pilot remains optional. Read the original [package A](../../docs/sources/01_vla_setup_and_nominal_trajectory_recording.pdf).
 
 | Location | Responsibility |
 | --- | --- |
@@ -31,17 +31,17 @@ recording and replay. Read the original [package A](../../docs/sources/01_vla_se
 4. Check controller action semantics, gripper opening/closing on independent
    resets, and two resets to the same selected state. Compare physics, camera
    inputs and proprioception before spending model inference time.
-5. Run task 0, init 0, seed 0. Record every action and pre/post state; keep failed
-   attempts and runtime errors. Run fixed init 1/2 explicitly if more coverage is
-   needed; do not choose only successful initializations for baseline statistics.
+5. Run tasks 0-9, fixed init 0/1/2, seed 0. Record every action and pre/post state;
+   keep failed attempts and runtime errors. Do not choose only successful
+   initializations for baseline statistics. Optional pilot: task 0/init 0 only.
 6. Replay every successful nominal from its saved full initial snapshot. Save
    maximum/RMS EE drift, initial-state error, success and executed-action equality.
    A bounded trace match is not exact simulation determinism.
-7. Enable all task IDs and all selected initializations for the suite pass.
+7. Check coverage across all task IDs and all selected initializations.
    Export videos, trajectories, snapshots, model identity, dependency freezes,
    reset reports, attempt ledger and coverage report. Keep a copy outside Colab.
 
-The initial defaults are a pilot: 320 actions, task 0, init 0, seed 0, 20 Hz,
+The collection defaults are: 320 actions, all ten tasks, init 0/1/2, seed 0, 20 Hz,
 256x256 observations, eight actions per policy call. They are inherited experiment
 choices, not claimed optimal or guaranteed sufficient for every task. Freeze the
 cap across methods in any final paired benchmark.
@@ -55,9 +55,11 @@ are normalized controller inputs, **not** displacements in metres. State XYZ is
 in world metres; EE quaternion is XYZW and free-joint quaternion is WXYZ.
 
 The public NPZ/JSON cache loads with NumPy only, without the model, simulator,
-pickle or GPU. Initial snapshots are backend-specific; they are separate from
-the portable trace. Full 256x256 camera arrays are optional because videos and
-proprioception dominate a practical small cache; if omitted, the metadata says so.
+pickle or GPU. Initial and per-state runtime snapshots are backend-specific;
+they are separate from the portable trace. Full 256x256 input arrays for both
+cameras, complete predicted policy chunks, compiled scene geometry, per-state
+geometry transforms, contacts and runtime snapshots are enabled by default.
+See [saved fields and downstream consumers](../../docs/architecture/recorded_data.md).
 
 ## Handoffs
 

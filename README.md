@@ -15,7 +15,8 @@ measured in this repository. Later controllers are planned, not implemented.
 2. Read [step 1](work_packages/01_vla_setup_and_nominal_trajectory_recording/README.md)
    and [the Colab run guide](docs/setup/colab.md).
 3. Upload `notebooks/01_nominal_trajectory_recording.ipynb` to Google Colab.
-   Start with task 0, init state 0, seed 0. Use the same BF16-capable GPU class
+   Defaults cover all ten Spatial tasks, init states 0/1/2, seed 0, with full data.
+   A task-0-only pilot is optional. Use the same BF16-capable GPU class
    as the previous working experiment; A100 is the intended first run.
 4. Download the complete run bundle, including failures and replay reports.
    Load its public NPZ/JSON traces locally before implementing the FSM.
@@ -79,6 +80,7 @@ OpenVLA stays frozen; costs are manually selected. The previous project's
 RoboMeter training/reward work is background, outside this proposal's method.
 
 See [shared interfaces](docs/architecture/contracts.md),
+[the saved-data inventory](docs/architecture/recorded_data.md),
 [source documents](docs/sources/README.md), and
 [initialization evidence](docs/setup/initialization.md).
 

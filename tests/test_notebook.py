@@ -45,4 +45,20 @@ def test_legacy_copies_match_recorded_hashes():
         assert hashlib.sha256((ROOT / entry["destination"]).read_bytes()).hexdigest() == entry["sha256"]
 
 
+def test_default_collection_requests_all_spatial_tasks_and_full_data():
+    notebook = builder().build()
+    tree = ast.parse("".join(notebook["cells"][1]["source"]))
+    names = {"TASK_IDS", "INITIAL_STATE_INDICES", "SAVE_CAMERA_ARRAYS", "SAVE_FULL_SCENE_DATA"}
+    assignments = [node for node in tree.body if isinstance(node, ast.Assign)
+                   and isinstance(node.targets[0], ast.Name) and node.targets[0].id in names]
+    namespace = {}
+    exec(compile(ast.Module(body=assignments, type_ignores=[]), "<collection defaults>", "exec"),
+         namespace)
+    defaults = json.loads((ROOT / "configs/vla/nominal.json").read_text())
+    assert list(namespace["TASK_IDS"]) == defaults["task_ids"] == list(range(10))
+    assert list(namespace["INITIAL_STATE_INDICES"]) == defaults["init_state_indices"] == [0, 1, 2]
+    assert namespace["SAVE_CAMERA_ARRAYS"] is defaults["save_camera_arrays"] is True
+    assert namespace["SAVE_FULL_SCENE_DATA"] is defaults["save_full_scene_data"] is True
+
+
 

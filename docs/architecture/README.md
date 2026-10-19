@@ -6,3 +6,5 @@ one real action -> new scene. One evaluator compares all methods on frozen cases
 The [shared contracts](contracts.md) prevent unit/frame/timing mismatches between
 these components. The work-package READMEs own detailed implementation plans.
 
+
+See [the saved-data inventory](recorded_data.md) for the concrete nominal archive and its downstream consumers.

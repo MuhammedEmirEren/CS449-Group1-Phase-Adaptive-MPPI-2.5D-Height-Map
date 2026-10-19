@@ -1,9 +1,9 @@
 {
   "task_ids": [
-    0
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9
   ],
   "init_state_indices": [
-    0
+    0, 1, 2
   ],
   "seeds": [
     0
@@ -11,7 +11,8 @@
   "max_steps": 320,
   "fps": 20,
   "image_size": 256,
-  "save_camera_arrays": false,
+  "save_camera_arrays": true,
+  "save_full_scene_data": true,
   "replay_ee_atol": 0.003,
   "reset_atol": 1e-07
 }

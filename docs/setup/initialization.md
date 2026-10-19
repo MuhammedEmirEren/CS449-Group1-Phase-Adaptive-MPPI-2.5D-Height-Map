@@ -66,3 +66,18 @@ Ubuntu. Following the user's clarification, step 1 targets Colab; no local OFT o
 WSL robotics stack was installed. Driver-reported CUDA capability is distinct
 from the OFT environment's CUDA runtime version.
 
+
+## Follow-up: full ten-task collection
+
+The user's follow-up clarified that nominal collection must cover all ten Spatial
+tasks and retain the data needed for later stages. The initial task-0/video-focused
+defaults were changed: all IDs 0-9, init states 0/1/2, seed 0, lossless camera
+arrays and full scene/runtime archives are now enabled. This requests 30 episodes,
+not every available initialization and not 30 guaranteed successes.
+
+Added compiled geometry/mesh/camera records, moving world geometry, detailed
+contact records, full per-state controller/cache snapshots with host RNG, full
+predicted action chunks including unused suffixes, sidecar integrity hashes,
+copied task BDDL and per-case coverage reports. The exact inventory and limits
+are documented in docs/architecture/recorded_data.md. Colab execution is still
+pending; these changes prepare collection rather than creating a dataset.

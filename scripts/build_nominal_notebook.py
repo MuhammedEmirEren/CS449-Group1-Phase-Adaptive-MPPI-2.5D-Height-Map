@@ -49,8 +49,10 @@ def build():
     project recorder and minimal reviewed environment/inference/snapshot adapters.
     No private repository, private executor or RoboMeter model is required.
 
-    Begin with task 0 / initialization 0 / seed 0 on an A100-class GPU. This is
-    prepared code, not a measured task result. Every failed attempt stays visible.
+    Defaults collect all ten Spatial tasks, initialization indices 0/1/2, seed 0,
+    with lossless camera arrays, geometry/contacts and per-state runtime snapshots.
+    Use an A100-class GPU. This is prepared code, not a measured task result.
+    Every failed attempt stays visible. A task-0-only pilot is an optional override.
     Fresh VLA on shifted scenes and MPPI are later work packages.
     """)
     add("code", """
@@ -68,11 +70,12 @@ def build():
     from datetime import datetime, timezone
     from pathlib import Path
 
-    TASK_IDS = (0,)  # After task-0 verification: tuple(range(10))
-    INITIAL_STATE_INDICES = (0,)  # Explicit starts; every selected attempt is retained.
+    TASK_IDS = tuple(range(10))  # All ten LIBERO-Spatial tasks.
+    INITIAL_STATE_INDICES = (0, 1, 2)  # Three explicit starts per task, not all fixed states.
     SEEDS = (0,)
     MAX_STEPS = 320
-    SAVE_CAMERA_ARRAYS = False  # Two synchronized videos always saved.
+    SAVE_CAMERA_ARRAYS = True  # Lossless arrays for both cameras, plus synchronized videos.
+    SAVE_FULL_SCENE_DATA = True  # Geometry/contact archive and complete per-state snapshots.
     MOUNT_DRIVE = False
     DOWNLOAD_ZIP = True
     RUN_SUITE_SMOKE = True
@@ -127,6 +130,7 @@ def build():
     SOURCES = json.loads((RUNTIME / 'configs/vla/source_revisions.json').read_text())
     config = dict(task_ids=TASK_IDS, init_state_indices=INITIAL_STATE_INDICES, seeds=SEEDS,
                   max_steps=MAX_STEPS, save_camera_arrays=SAVE_CAMERA_ARRAYS,
+                  save_full_scene_data=SAVE_FULL_SCENE_DATA,
                   bundle_sha256=BUNDLE_SHA256, model=MODEL, sources=SOURCES, pilot=PILOT)
     (RUN_DIR / 'run_config.json').write_text(json.dumps(config, indent=2))
     print('Verified embedded sources:', BUNDLE_SHA256)
@@ -168,8 +172,11 @@ def build():
 
     registry = list_tasks()
     write_json(RUN_DIR / 'registry.json', registry)
+    task_definitions = RUN_DIR / 'task_definitions'
+    task_definitions.mkdir()
     for spec in registry:
         print(spec['task_id'], spec['language'], 'fixed states:', spec['init_state_count'])
+        shutil.copyfile(spec['bddl'], task_definitions / ('task%02d.bddl' % spec['task_id']))
     if not TASK_IDS or not INITIAL_STATE_INDICES or not SEEDS or MAX_STEPS < 1:
         raise ValueError('Select tasks, initializations, seeds and a positive step cap')
     for task in TASK_IDS:
@@ -268,6 +275,7 @@ def build():
                         write_json(RUN_DIR / (case.slug + '_reset.json'), report)
                         summary = run_vla(env, policy, case, episode_dir, max_steps=MAX_STEPS,
                                           save_camera_arrays=SAVE_CAMERA_ARRAYS,
+                                          save_full_scene_data=SAVE_FULL_SCENE_DATA,
                                           identity=dict(model=MODEL, bundle_sha256=BUNDLE_SHA256,
                                                         run_config_sha256=config_hash))
                         record.update(status=summary['status'], success=summary['success'],
@@ -318,6 +326,20 @@ def build():
                              missing_nominal=not any(r['replay_passed'] for r in rows),
                              episodes=[r['episode'] for r in rows if r['replay_passed']]))
     write_json(RUN_DIR / 'coverage.json', coverage)
+    case_coverage = []
+    for task in TASK_IDS:
+        for init in INITIAL_STATE_INDICES:
+            for seed in SEEDS:
+                rows = [r for r in attempts if r['case']['task_id'] == task
+                        and r['case']['init_state_idx'] == init and r['case']['seed'] == seed]
+                case_coverage.append(dict(task_id=task, init_state_idx=init, seed=seed,
+                                          attempted=len(rows),
+                                          missing_nominal=not any(r['replay_passed'] for r in rows)))
+    write_json(RUN_DIR / 'coverage_by_case.json', case_coverage)
+    print('All ten tasks have a replay-verified nominal:',
+          all(not row['missing_nominal'] for row in coverage))
+    print('Requested cases without verified nominal:',
+          sum(row['missing_nominal'] for row in case_coverage), '/', len(case_coverage))
     with (RUN_DIR / 'attempts.csv').open('w', newline='', encoding='utf-8') as handle:
         columns = ['task_id', 'init_state_idx', 'seed', 'variant_id', 'status', 'success',
                    'replay_passed', 'steps', 'seconds', 'error', 'replay_error']
