@@ -7,3 +7,7 @@ episodes, then writes small Git manifests. Existing identical extracted files ca
 be reused; conflicting raw files or an existing manifest are never overwritten.
 `check_mppi_reference.py` resolves one exact task/init/seed from the reference index,
 with an explicit `--allow-provisional` opt-in for an authorized development case.
+
+`verify_nominal_data.py [--run-id <run>]` checks all downloaded files against the
+committed byte counts and SHA-256 inventory. Run it after `git lfs pull`; it exits
+with status 1 for missing files, unresolved LFS pointers or changed bytes.

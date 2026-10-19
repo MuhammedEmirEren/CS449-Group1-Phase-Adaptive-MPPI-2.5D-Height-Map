@@ -5,7 +5,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from phase_mppi.vla.dataset import audit_episode, extract_run, file_hash, register_run, write_json
+from phase_mppi.vla.dataset import (
+    audit_episode, extract_run, file_hash, register_run, verify_run_files, write_json,
+)
 from phase_mppi.vla.trajectory import save_trajectory
 from test_trajectory import fixture_trace
 
@@ -91,3 +93,35 @@ def test_register_run_preserves_raw_failures_and_indexes_exact_case(tmp_path):
     assert index["references"][0]["validation_status"] == "unavailable"
     with pytest.raises(FileExistsError):
         register_run(archive, repo)
+
+
+def test_download_verification_detects_pointers_missing_and_corrupt_files(tmp_path):
+    run = tmp_path / "data/nominal/demo"
+    manifest = tmp_path / "data/manifests/demo"
+    run.mkdir(parents=True)
+    manifest.mkdir(parents=True)
+    contents = {"camera.npz": b"camera" * 100, "metadata.json": b"original", "scene.gz": b"scene"}
+    inventory = []
+    for name, content in contents.items():
+        path = run / name
+        path.write_bytes(content)
+        inventory.append(dict(path=name, bytes=len(content), sha256=file_hash(path)))
+    write_json(manifest / "file_inventory.json", inventory)
+    assert verify_run_files(tmp_path, "demo")["passed"]
+    (run / "camera.npz").write_bytes(b"version https://git-lfs.github.com/spec/v1\n")
+    (run / "metadata.json").write_bytes(b"modified")  # Same length; hash must catch this.
+    (run / "scene.gz").unlink()
+    result = verify_run_files(tmp_path, "demo")
+    assert not result["passed"] and result["verified_files"] == 0
+    assert {p["reason"] for p in result["problems"]} == {
+        "lfs_pointer", "sha256_mismatch", "missing",
+    }
+
+
+@pytest.mark.parametrize("name", ["../escape", "/absolute", "C:/absolute", "dir\\escape"])
+def test_download_verification_rejects_unsafe_inventory_paths(tmp_path, name):
+    manifest = tmp_path / "data/manifests/demo"
+    manifest.mkdir(parents=True)
+    write_json(manifest / "file_inventory.json", [dict(path=name, bytes=0, sha256="unused")])
+    with pytest.raises(ValueError, match="unsafe"):
+        verify_run_files(tmp_path, "demo")

@@ -6,3 +6,9 @@
 *.ipynb text eol=lf
 *.pdf binary
 
+# Preserve every imported byte; large recordings are stored in Git LFS.
+data/nominal/20261019T210917210892Z/** -text
+data/nominal/20261019T210917210892Z/**/*.npz filter=lfs diff=lfs merge=lfs -text
+data/nominal/20261019T210917210892Z/**/*.gz filter=lfs diff=lfs merge=lfs -text
+data/nominal/20261019T210917210892Z/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+

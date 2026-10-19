@@ -4,7 +4,44 @@ The ZIP `20261019T210917210892Z.zip` is extracted under
 `data/nominal/20261019T210917210892Z/`. All 30 episodes, including failures, are
 preserved. The tracked [run manifest](../../data/manifests/20261019T210917210892Z/README.md)
 contains the archive checksum, every file's checksum, original reports and audit.
-The archive and large recordings stay outside Git; their small manifests are committed.
+All extracted files are now shared in this repository. Large NPZ arrays, compressed
+runtime snapshots and videos use Git LFS; small metadata uses ordinary Git.
+The original archive remains an external backup.
+
+## Get the data as a teammate
+
+Install Git with Git LFS (Git for Windows includes it), then run:
+
+```powershell
+git lfs install
+git clone https://github.com/MuhammedEmirEren/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map.git
+cd CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map
+git lfs pull
+python -m venv .venv
+.venv\Scripts\python -m pip install -e .
+.venv\Scripts\python scripts/verify_nominal_data.py
+```
+
+For an existing checkout, run `git pull --ff-only`, `git lfs install`, and
+`git lfs pull`, then run the same verification command. On Linux/macOS use
+`.venv/bin/python` in place of `.venv\Scripts\python`.
+
+The collection contains 470 files (about 1.71 GiB): 270 binary recordings use LFS
+and 200 small files use ordinary Git. Files appear directly under
+`data/nominal/20261019T210917210892Z/`, including every successful and failed
+episode. You do not need the ZIP, Google Drive access, Colab, the model or a GPU.
+Do not use GitHub's source ZIP as the data-download procedure: use Git with LFS.
+
+Verification must report `passed: true` and `verified_files: 470`. It streams
+SHA-256 checks over the original inventory without changing any recording or
+reference decision. If it reports `lfs_pointer` or missing files, check that
+`git lfs pull` completed successfully; a pointer is not the actual recording.
+
+GitHub Free/Pro currently includes 10 GiB of LFS storage and 10 GiB of monthly
+download bandwidth. Each full teammate download uses about 1.71 GiB of the
+repository owner's bandwidth allowance, shared with their other LFS usage.
+Keep these recordings immutable: uploading modified binary files stores another
+version. See [GitHub's LFS billing documentation](https://docs.github.com/en/billing/concepts/product-billing/git-lfs).
 
 ## Collection results versus reference availability
 
@@ -88,3 +125,5 @@ compatible LIBERO/robosuite/MuJoCo and the separate runtime checks.
 Keep this run unchanged. Import a new run into its own directory/manifest; record
 its actual success and replay evidence. A new verified case can then be selected
 without changing the first collection's original outcomes or denominator.
+New run directories remain ignored until their sharing policy is explicitly
+added to `.gitignore` and `.gitattributes` after audit.

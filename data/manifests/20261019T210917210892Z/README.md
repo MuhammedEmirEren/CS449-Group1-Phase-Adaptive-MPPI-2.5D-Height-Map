@@ -1,7 +1,7 @@
 # Nominal collection 20261019T210917210892Z
 
 Imported and audited on 2026-10-20. Raw recordings are preserved unchanged under
-`data/nominal/20261019T210917210892Z/`, ignored by Git. The original ZIP remains at
+`data/nominal/20261019T210917210892Z/`, shared through Git LFS. The original ZIP remains at
 `C:\2026 Fall\CS449\20261019T210917210892Z.zip`.
 
 | Item | Recorded value |
@@ -17,8 +17,10 @@ Imported and audited on 2026-10-20. Raw recordings are preserved unchanged under
 
 The ZIP was copied to the user's Google Drive at
 `My Drive/CS449/exports/20261019T210917210892Z.zip` before local download. A team
-share URL has not been provided; `archive.json` leaves it unset rather than
-inventing a download link. A collaborator needs that archive and this checkout.
+archive share URL has not been provided; `archive.json` leaves it unset. Teammates
+can obtain all extracted files directly with `git lfs pull`, without that archive.
+`distribution.json` records the Git/LFS storage split; `file_inventory.json` remains
+the original source of truth for the bytes of every file.
 
 ## What was validated locally
 
@@ -74,6 +76,7 @@ state arrays. Results are in `video_validation.json`.
 ## Important manifest files
 
 - `archive.json`, `file_inventory.json`: identity, storage and reproducibility.
+- `distribution.json`: extracted-data sharing through Git and Git LFS.
 - `validation_report.json`: local audit of all 30 episodes and pose diagnostics.
 - `episode_metadata.json`, `replay_reports.json`: small copies of raw per-episode evidence.
 - `coverage.json`, `coverage_by_case.json`, `attempts.*`: original Colab outcomes.
@@ -81,13 +84,18 @@ state arrays. Results are in `video_validation.json`.
 - `run_config.json`, `runtime_manifest.json`, `worker.json`, package inventories:
   actual frozen model and installed source/runtime versions.
 
-To reconstruct locally, place the ZIP at an accessible path and run:
+To download this already registered run after cloning:
 
 ```powershell
-.venv\Scripts\python scripts/register_nominal_run.py --archive 'C:\path\20261019T210917210892Z.zip'
+git lfs install
+git lfs pull
+.venv\Scripts\python scripts/verify_nominal_data.py
 ```
 
-This command refuses to overwrite a registered manifest. In a checkout where
-manifests already exist, extract the ZIP under the matching `data/nominal/` run
-directory and use the reference/inspection commands instead. Preserve all failed
-episodes and the complete directory hierarchy.
+See [teammate setup](../../../docs/setup/nominal_dataset.md#get-the-data-as-a-teammate)
+for the Python installation commands. The checksum command verifies all 470 files
+against the original inventory and detects missing LFS downloads.
+
+`register_nominal_run.py --archive <zip>` remains the import command for a new run;
+it refuses to overwrite an existing manifest. Do not re-register this collection
+or regenerate its reference decisions after downloading it.

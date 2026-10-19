@@ -32,6 +32,38 @@ def read_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def verify_run_files(repo_root, run_id):
+    """Check a teammate's downloaded files against the immutable import inventory."""
+    if not run_id or run_id in (".", "..") or any(c in run_id for c in "/\\:"):
+        raise ValueError("run_id must be a single directory name")
+    repo_root = Path(repo_root).resolve()
+    run = (repo_root / "data/nominal" / run_id).resolve()
+    inventory = read_json(repo_root / "data/manifests" / run_id / "file_inventory.json")
+    problems, verified_files, verified_bytes, seen = [], 0, 0, set()
+    for entry in inventory:
+        name = entry["path"]
+        relative = PurePosixPath(name)
+        path = (run / name).resolve()
+        key = str(path).casefold()
+        if (relative.is_absolute() or ".." in relative.parts or "\\" in name or ":" in name
+                or not path.is_relative_to(run) or key in seen):
+            raise ValueError(f"unsafe or duplicate inventory path: {name}")
+        seen.add(key)
+        if not path.is_file():
+            problems.append(dict(path=name, reason="missing"))
+        elif path.stat().st_size != entry["bytes"]:
+            with path.open("rb") as stream:
+                pointer = stream.read(128).startswith(b"version https://git-lfs.github.com/spec/v1\n")
+            problems.append(dict(path=name, reason="lfs_pointer" if pointer else "size_mismatch"))
+        elif file_hash(path) != entry["sha256"]:
+            problems.append(dict(path=name, reason="sha256_mismatch"))
+        else:
+            verified_files += 1
+            verified_bytes += entry["bytes"]
+    return dict(run_id=run_id, passed=not problems, expected_files=len(inventory),
+                verified_files=verified_files, verified_bytes=verified_bytes, problems=problems)
+
+
 def extract_run(archive_path, target):
     """Validate ZIP paths and CRC, preserve existing identical extracted files."""
     target = Path(target).resolve()

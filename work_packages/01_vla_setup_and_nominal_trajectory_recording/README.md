@@ -18,7 +18,7 @@ task-0-only pilot remains optional. Read the original [package A](../../docs/sou
 | `src/phase_mppi/environment/` | Installed task registry, explicit fixed reset, scene-state reading |
 | `third_party/legacy_adapters/` | Earlier image/action/worker and full snapshot compatibility helpers |
 | `configs/vla/` | Pinned Spatial checkpoint and editable pilot configuration |
-| `data/nominal/` | Downloaded successful/failed bundles, ignored by Git |
+| `data/nominal/` | Complete first collection shared through Git LFS; later runs ignored until registered |
 
 ## Run sequence
 

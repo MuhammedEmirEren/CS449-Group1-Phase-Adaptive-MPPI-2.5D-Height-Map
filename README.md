@@ -24,7 +24,9 @@ Later controllers remain planned; no MPPI success or speedup has been measured.
    Load its public NPZ/JSON traces locally before implementing the FSM.
 5. Use [the study guide](docs/presentation/README.md) for presentation preparation.
 
-The downloaded collection is already extracted locally. See
+The complete collection is shared in this repository through Git LFS. After cloning,
+run `git lfs install` and `git lfs pull` to download all recordings (about 1.71 GiB).
+See [teammate setup](docs/setup/nominal_dataset.md#get-the-data-as-a-teammate) and
 [using the registered references](docs/setup/nominal_dataset.md) for loader examples,
 including the task-5 provisional policy. Successful references stay tied to their
 exact task/init/seed; missing cases are not replaced with a different initialization.
@@ -54,7 +56,7 @@ environment does not install OpenVLA, TensorFlow, LeRobot or MuJoCo.
 | `scripts/` | Notebook builder and environment inspection |
 | `configs/` | Model identity, nominal-run settings and future component configs |
 | `docs/` | Architecture, setup, source provenance and presentation preparation |
-| `data/` | Small manifests; downloaded nominal caches stay out of Git |
+| `data/` | Reproducibility manifests and the complete nominal collection using Git LFS |
 | `outputs/` | Local videos, figures and metrics, ignored except README files |
 | `tests/` | Meaningful IO/alignment, recording and notebook-packaging checks |
 | `third_party/` | Minimal earlier environment/worker/state adapters with file hashes |

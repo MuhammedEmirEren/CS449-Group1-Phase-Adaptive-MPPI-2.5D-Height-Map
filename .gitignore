@@ -13,6 +13,7 @@ dist/
 !.env.example
 data/nominal/*
 !data/nominal/README.md
+!data/nominal/20261019T210917210892Z/
 outputs/**
 !outputs/**/
 !outputs/**/README.md
