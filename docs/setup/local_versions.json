@@ -1,0 +1,15 @@
+{
+  "checked_on": "2026-10-19",
+  "purpose": "Windows local core development; no model/simulator installation",
+  "python": "3.12.14",
+  "packages": {
+    "cs449-phase-mppi": "0.1.0",
+    "numpy": "2.5.4",
+    "pytest": "8.4.2",
+    "ruff": "0.17.1",
+    "matplotlib": "3.11.2",
+    "imageio": "2.38.1",
+    "imageio-ffmpeg": "0.6.0",
+    "pillow": "13.0.0"
+  }
+}
