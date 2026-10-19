@@ -27,6 +27,9 @@ def source_bundle():
                     *ROOT.glob("third_party/legacy_adapters/**/*.py"),
                     *ROOT.glob("configs/vla/*.json"),
                     ROOT / "third_party/legacy_adapters/provenance.json"])
+    # Dataset registration/reference selection run locally, not in the collection runtime.
+    paths = [p for p in paths if p.relative_to(ROOT).as_posix() not in {
+        "src/phase_mppi/vla/dataset.py", "src/phase_mppi/vla/references.py"}]
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in paths:
@@ -372,12 +375,21 @@ def main():
     args = parser.parse_args()
     expected = json.dumps(build(), indent=1, ensure_ascii=False) + "\n"
     if args.check:
-        if not TARGET.exists() or TARGET.read_text(encoding="utf-8") != expected:
+        if not TARGET.exists() or not notebook_sources_match(
+                json.loads(TARGET.read_text(encoding="utf-8")), json.loads(expected)):
             raise SystemExit("Notebook is stale: run scripts/build_nominal_notebook.py")
         print("Notebook source bundle and all code cells are current and compile.")
     else:
         TARGET.write_text(expected, encoding="utf-8", newline="\n")
         print(f"Built {TARGET}")
+
+
+def notebook_sources_match(actual, expected):
+    """Preserve saved outputs and appended user rescue cells while checking generated source."""
+    if len(actual["cells"]) < len(expected["cells"]):
+        return False
+    return all(a["cell_type"] == b["cell_type"] and a["source"] == b["source"]
+               for a, b in zip(actual["cells"], expected["cells"]))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,366 @@
+{
+  "schema_version": 1,
+  "run_id": "20261019T210917210892Z",
+  "references": [
+    {
+      "case": {
+        "task_id": 0,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task00_init000_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 0,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task00_init001_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 0,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task00_init002_seed0",
+      "validation_status": "unavailable",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 1,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task01_init000_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 1,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task01_init001_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 1,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task01_init002_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 2,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task02_init000_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 2,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task02_init001_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 2,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task02_init002_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 3,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task03_init000_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 3,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task03_init001_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 3,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task03_init002_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 4,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task04_init000_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 4,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task04_init001_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 4,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task04_init002_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 5,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task05_init000_seed0",
+      "validation_status": "unavailable",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 5,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task05_init001_seed0",
+      "validation_status": "unavailable",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 5,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task05_init002_seed0",
+      "validation_status": "unavailable",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 6,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task06_init000_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 6,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task06_init001_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 6,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task06_init002_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 7,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task07_init000_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 7,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task07_init001_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 7,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task07_init002_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 8,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task08_init000_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 8,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task08_init001_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 8,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task08_init002_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 9,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task09_init000_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 9,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task09_init001_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    },
+    {
+      "case": {
+        "task_id": 9,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "episode_path": "data/nominal/20261019T210917210892Z/task09_init002_seed0",
+      "validation_status": "verified",
+      "provisional_authorization": null
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "model": {
+    "repo_id": "moojink/openvla-7b-oft-finetuned-libero-spatial",
+    "revision": "6d0231af0e48c5985f1ff86908f4674b84bc049b",
+    "unnorm_key": "libero_spatial_no_noops"
+  },
+  "actual_model_path": "/root/.cache/huggingface/hub/models--moojink--openvla-7b-oft-finetuned-libero-spatial/snapshots/6d0231af0e48c5985f1ff86908f4674b84bc049b",
+  "startup": {
+    "load_seconds": 29.496000012000422,
+    "action_chunk_size": 8
+  }
+}

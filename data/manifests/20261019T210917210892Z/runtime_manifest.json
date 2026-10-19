@@ -1,0 +1,66 @@
+{
+  "python": "3.13.15 (main, Aug  6 2026, 11:06:22) [GCC 13.3.0]",
+  "executable": "/usr/bin/python3",
+  "platform": "linux",
+  "modules": {
+    "lerobot": {
+      "path": "/usr/local/lib/python3.13/dist-packages/lerobot/__init__.py",
+      "source_git": null
+    },
+    "libero": {
+      "path": "/usr/local/lib/python3.13/dist-packages/libero/__init__.py",
+      "source_git": null
+    },
+    "robosuite": {
+      "path": "/usr/local/lib/python3.13/dist-packages/robosuite/__init__.py",
+      "source_git": null
+    },
+    "mujoco": {
+      "path": "/usr/local/lib/python3.13/dist-packages/mujoco/__init__.py",
+      "source_git": null
+    },
+    "PIL": {
+      "path": "/usr/local/lib/python3.13/dist-packages/PIL/__init__.py",
+      "source_git": null
+    },
+    "numpy": {
+      "path": "/usr/local/lib/python3.13/dist-packages/numpy/__init__.py",
+      "source_git": null
+    }
+  },
+  "environment": {
+    "MUJOCO_GL": "egl",
+    "MUJOCO_EGL_DEVICE_ID": null,
+    "CUDA_VISIBLE_DEVICES": null
+  },
+  "oft_repository": "/content/cs449_nominal/openvla-oft",
+  "bundle_sha256": "ea7b7521aca36336af44c94bb2c4a546d6f41312f479d8e8ac7489996f4de3d2",
+  "model": {
+    "repo_id": "moojink/openvla-7b-oft-finetuned-libero-spatial",
+    "revision": "6d0231af0e48c5985f1ff86908f4674b84bc049b",
+    "unnorm_key": "libero_spatial_no_noops"
+  },
+  "oft_setup": {
+    "fresh_install": true,
+    "python": "/content/cs449_nominal/openvla_oft_env/bin/python",
+    "repository": "/content/cs449_nominal/openvla-oft",
+    "actual_oft_revision": "e4287e94541f459edc4feabc4e181f537cd569a8",
+    "dirty": "",
+    "requested_sources": {
+      "resolved_on": "2026-10-19",
+      "historical_colab_revision_known": false,
+      "openvla_oft": {
+        "url": "https://github.com/moojink/openvla-oft.git",
+        "revision": "e4287e94541f459edc4feabc4e181f537cd569a8"
+      },
+      "transformers": {
+        "url": "https://github.com/moojink/transformers-openvla-oft.git",
+        "revision": "bc339d9ad707454c0c115970db43c260067c61ab"
+      },
+      "dlimp": {
+        "url": "https://github.com/moojink/dlimp_openvla.git",
+        "revision": "040105d256bd28866cc6620621a3d5f7b6b91b46"
+      }
+    }
+  }
+}

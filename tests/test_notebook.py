@@ -20,7 +20,8 @@ def builder():
 def test_notebook_is_current_self_contained_and_compiles():
     notebook = json.loads((ROOT / "notebooks/01_nominal_trajectory_recording.ipynb").read_text(
         encoding="utf-8"))
-    assert notebook == builder().build()
+    module = builder()
+    assert module.notebook_sources_match(notebook, module.build())
     for i, cell in enumerate(notebook["cells"]):
         if cell["cell_type"] == "code":
             compile("".join(cell["source"]), f"cell{i}", "exec")
