@@ -81,3 +81,17 @@ predicted action chunks including unused suffixes, sidecar integrity hashes,
 copied task BDDL and per-case coverage reports. The exact inventory and limits
 are documented in docs/architecture/recorded_data.md. Colab execution is still
 pending; these changes prepare collection rather than creating a dataset.
+
+## Imported collection - 2026-10-20
+
+Imported the user-provided 1,806,160,342-byte ZIP and preserved all 30 raw episodes
+under ignored data/nominal/20261019T210917210892Z. ZIP CRC, file hashes, state/action
+alignment, full snapshot/contact/geometry streams, chunk predictions and all 60
+video frame counts passed local checks. Original outcomes remain 28 successes
+and 26 strict references across nine tasks. The user explicitly authorized task 5
+init 2 for provisional MPPI development; a separate bound reference decision makes
+it available with opt-in, without changing its original strict-replay failure.
+
+This import/audit did not run a new simulator or model. The executed notebook and
+its user-added rescue cells/outputs were preserved and excluded from these commits.
+See [dataset usage](nominal_dataset.md) and the tracked run manifest for evidence.

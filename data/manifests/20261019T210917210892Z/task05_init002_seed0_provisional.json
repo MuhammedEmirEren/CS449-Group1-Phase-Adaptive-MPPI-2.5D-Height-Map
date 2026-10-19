@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "case": {
+    "task_id": 5,
+    "init_state_idx": 2,
+    "seed": 0,
+    "variant_id": "nominal",
+    "suite": "libero_spatial"
+  },
+  "allowed_usage": "mppi_development",
+  "benchmark_eligible": false,
+  "strict_replay_verified": false,
+  "requires_live_rollout_preflight": true,
+  "reason": "User explicitly requested task 5 initialization 2 to be usable with MPPI for now. The original recording and replay both succeeded; recorded actions, termination, physics trajectory and EE path match. Strict initial object-pose consistency failed. Allow this exact trace for provisional development while preserving all original validation labels.",
+  "evidence": {
+    "original_success": true,
+    "replay_official_success": true,
+    "identical_actions": true,
+    "matching_termination": true,
+    "initial_errors": {
+      "sim_state": 0.0,
+      "ee_xyz": 0.0,
+      "ee_quat_xyzw": 0.0,
+      "proprio": 0.0,
+      "object_poses_wxyz": 0.0022152435898502125
+    },
+    "max_sim_state_error": 0.0,
+    "max_coordinate_error_m": 0.0,
+    "independent_initial_camera_result": "not separately recorded by original replay checker"
+  },
+  "trajectory_sha256": "f41283ee17af8d5328237c63a11fc762aace9b890cfc71eff735ca56aa965f6e",
+  "replay_sha256": "b348a921e3ac91c528e976cb57ecdcb9ce0900b9156d6cf8565643db33f02a07",
+  "source_archive_sha256": "1bf803a8cab2018a8efc42c9c78afc40d42347d270792fad998ae5a5ebc001c5",
+  "limitations": [
+    "Initial object-pose consistency did not pass the strict gate.",
+    "Read live current object/goal poses for FSM and map targets.",
+    "Actual candidate rollout isolation must be verified separately.",
+    "Do not count this reference as strictly replay-verified."
+  ]
+}

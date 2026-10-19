@@ -215,8 +215,8 @@
         "suite": "libero_spatial"
       },
       "episode_path": "data/nominal/20261019T210917210892Z/task05_init002_seed0",
-      "validation_status": "unavailable",
-      "provisional_authorization": null
+      "validation_status": "provisional",
+      "provisional_authorization": "data/manifests/20261019T210917210892Z/task05_init002_seed0_provisional.json"
     },
     {
       "case": {

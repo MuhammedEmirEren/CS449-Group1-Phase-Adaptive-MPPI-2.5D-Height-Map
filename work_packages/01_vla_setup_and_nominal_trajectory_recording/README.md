@@ -1,7 +1,9 @@
 # 01 - VLA setup and nominal trajectory recording
 
 **Owners:** Emir, Ata. **Execution:** Google Colab notebook, as requested.
-**Status:** recording/IO/notebook workflow provided; real GPU execution pending.
+**Status:** first real Colab collection imported and audited: 30 episodes, 28
+original successes, 26 strict references and task 5 init 2 provisionally enabled
+for development. See [dataset usage](../../docs/setup/nominal_dataset.md).
 
 ## Objective and files
 

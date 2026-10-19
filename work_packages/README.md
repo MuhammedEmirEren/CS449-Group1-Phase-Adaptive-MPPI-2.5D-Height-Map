@@ -28,9 +28,9 @@ independent programs with incompatible action conventions.
 | Gate | Evidence required | Current status |
 | --- | --- | --- |
 | G0: repository | Sources, provenance, component plans | Prepared |
-| G1: runtime | Colab import/CUDA report, installed versions and source revisions | Notebook prepared; GPU run pending |
-| G2: task-0 nominal | Official success, complete trace/video, repeated-reset and replay report | Pending Colab |
-| G3: suite coverage | IDs 0-9 smoke tests, coverage/missing-demo ledger | Pending Colab |
+| G1: runtime | Colab import/CUDA report, installed versions and source revisions | First Colab run imported; actual runtime manifests saved |
+| G2: task-0 nominal | Official success, complete trace/video, repeated-reset and replay report | Init 0/1 strictly verified; init 2 remains unverified |
+| G3: suite coverage | IDs 0-9 smoke tests, coverage/missing-demo ledger | All ten tasks recorded; nine have strict references, task 5 init 2 provisional |
 | G4: cases | Frozen feasible nominal and ±5/±10 cm manifests with invalid reasons | Planned |
 | G5: geometry and FSM | Offline phase checks, live shifted targets, map overlays | Planned |
 | G6: task-0 integration | One valid shifted end-to-end MPPI run; state isolation verified | Planned |

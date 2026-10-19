@@ -1,0 +1,366 @@
+{
+  "video_count": 60,
+  "frame_alignment": "passed",
+  "videos": [
+    {
+      "path": "task00_init000_seed0/agent.mp4",
+      "frames": 79,
+      "expected_states": 79,
+      "duration_seconds": 3.95
+    },
+    {
+      "path": "task00_init000_seed0/wrist.mp4",
+      "frames": 79,
+      "expected_states": 79,
+      "duration_seconds": 3.95
+    },
+    {
+      "path": "task00_init001_seed0/agent.mp4",
+      "frames": 78,
+      "expected_states": 78,
+      "duration_seconds": 3.9
+    },
+    {
+      "path": "task00_init001_seed0/wrist.mp4",
+      "frames": 78,
+      "expected_states": 78,
+      "duration_seconds": 3.9
+    },
+    {
+      "path": "task00_init002_seed0/agent.mp4",
+      "frames": 82,
+      "expected_states": 82,
+      "duration_seconds": 4.1
+    },
+    {
+      "path": "task00_init002_seed0/wrist.mp4",
+      "frames": 82,
+      "expected_states": 82,
+      "duration_seconds": 4.1
+    },
+    {
+      "path": "task01_init000_seed0/agent.mp4",
+      "frames": 105,
+      "expected_states": 105,
+      "duration_seconds": 5.25
+    },
+    {
+      "path": "task01_init000_seed0/wrist.mp4",
+      "frames": 105,
+      "expected_states": 105,
+      "duration_seconds": 5.25
+    },
+    {
+      "path": "task01_init001_seed0/agent.mp4",
+      "frames": 105,
+      "expected_states": 105,
+      "duration_seconds": 5.25
+    },
+    {
+      "path": "task01_init001_seed0/wrist.mp4",
+      "frames": 105,
+      "expected_states": 105,
+      "duration_seconds": 5.25
+    },
+    {
+      "path": "task01_init002_seed0/agent.mp4",
+      "frames": 120,
+      "expected_states": 120,
+      "duration_seconds": 6.0
+    },
+    {
+      "path": "task01_init002_seed0/wrist.mp4",
+      "frames": 120,
+      "expected_states": 120,
+      "duration_seconds": 6.0
+    },
+    {
+      "path": "task02_init000_seed0/agent.mp4",
+      "frames": 94,
+      "expected_states": 94,
+      "duration_seconds": 4.7
+    },
+    {
+      "path": "task02_init000_seed0/wrist.mp4",
+      "frames": 94,
+      "expected_states": 94,
+      "duration_seconds": 4.7
+    },
+    {
+      "path": "task02_init001_seed0/agent.mp4",
+      "frames": 97,
+      "expected_states": 97,
+      "duration_seconds": 4.85
+    },
+    {
+      "path": "task02_init001_seed0/wrist.mp4",
+      "frames": 97,
+      "expected_states": 97,
+      "duration_seconds": 4.85
+    },
+    {
+      "path": "task02_init002_seed0/agent.mp4",
+      "frames": 88,
+      "expected_states": 88,
+      "duration_seconds": 4.4
+    },
+    {
+      "path": "task02_init002_seed0/wrist.mp4",
+      "frames": 88,
+      "expected_states": 88,
+      "duration_seconds": 4.4
+    },
+    {
+      "path": "task03_init000_seed0/agent.mp4",
+      "frames": 84,
+      "expected_states": 84,
+      "duration_seconds": 4.2
+    },
+    {
+      "path": "task03_init000_seed0/wrist.mp4",
+      "frames": 84,
+      "expected_states": 84,
+      "duration_seconds": 4.2
+    },
+    {
+      "path": "task03_init001_seed0/agent.mp4",
+      "frames": 83,
+      "expected_states": 83,
+      "duration_seconds": 4.15
+    },
+    {
+      "path": "task03_init001_seed0/wrist.mp4",
+      "frames": 83,
+      "expected_states": 83,
+      "duration_seconds": 4.15
+    },
+    {
+      "path": "task03_init002_seed0/agent.mp4",
+      "frames": 82,
+      "expected_states": 82,
+      "duration_seconds": 4.1
+    },
+    {
+      "path": "task03_init002_seed0/wrist.mp4",
+      "frames": 82,
+      "expected_states": 82,
+      "duration_seconds": 4.1
+    },
+    {
+      "path": "task04_init000_seed0/agent.mp4",
+      "frames": 119,
+      "expected_states": 119,
+      "duration_seconds": 5.95
+    },
+    {
+      "path": "task04_init000_seed0/wrist.mp4",
+      "frames": 119,
+      "expected_states": 119,
+      "duration_seconds": 5.95
+    },
+    {
+      "path": "task04_init001_seed0/agent.mp4",
+      "frames": 127,
+      "expected_states": 127,
+      "duration_seconds": 6.35
+    },
+    {
+      "path": "task04_init001_seed0/wrist.mp4",
+      "frames": 127,
+      "expected_states": 127,
+      "duration_seconds": 6.35
+    },
+    {
+      "path": "task04_init002_seed0/agent.mp4",
+      "frames": 120,
+      "expected_states": 120,
+      "duration_seconds": 6.0
+    },
+    {
+      "path": "task04_init002_seed0/wrist.mp4",
+      "frames": 120,
+      "expected_states": 120,
+      "duration_seconds": 6.0
+    },
+    {
+      "path": "task05_init000_seed0/agent.mp4",
+      "frames": 321,
+      "expected_states": 321,
+      "duration_seconds": 16.05
+    },
+    {
+      "path": "task05_init000_seed0/wrist.mp4",
+      "frames": 321,
+      "expected_states": 321,
+      "duration_seconds": 16.05
+    },
+    {
+      "path": "task05_init001_seed0/agent.mp4",
+      "frames": 321,
+      "expected_states": 321,
+      "duration_seconds": 16.05
+    },
+    {
+      "path": "task05_init001_seed0/wrist.mp4",
+      "frames": 321,
+      "expected_states": 321,
+      "duration_seconds": 16.05
+    },
+    {
+      "path": "task05_init002_seed0/agent.mp4",
+      "frames": 98,
+      "expected_states": 98,
+      "duration_seconds": 4.9
+    },
+    {
+      "path": "task05_init002_seed0/wrist.mp4",
+      "frames": 98,
+      "expected_states": 98,
+      "duration_seconds": 4.9
+    },
+    {
+      "path": "task06_init000_seed0/agent.mp4",
+      "frames": 105,
+      "expected_states": 105,
+      "duration_seconds": 5.25
+    },
+    {
+      "path": "task06_init000_seed0/wrist.mp4",
+      "frames": 105,
+      "expected_states": 105,
+      "duration_seconds": 5.25
+    },
+    {
+      "path": "task06_init001_seed0/agent.mp4",
+      "frames": 100,
+      "expected_states": 100,
+      "duration_seconds": 5.0
+    },
+    {
+      "path": "task06_init001_seed0/wrist.mp4",
+      "frames": 100,
+      "expected_states": 100,
+      "duration_seconds": 5.0
+    },
+    {
+      "path": "task06_init002_seed0/agent.mp4",
+      "frames": 96,
+      "expected_states": 96,
+      "duration_seconds": 4.8
+    },
+    {
+      "path": "task06_init002_seed0/wrist.mp4",
+      "frames": 96,
+      "expected_states": 96,
+      "duration_seconds": 4.8
+    },
+    {
+      "path": "task07_init000_seed0/agent.mp4",
+      "frames": 114,
+      "expected_states": 114,
+      "duration_seconds": 5.7
+    },
+    {
+      "path": "task07_init000_seed0/wrist.mp4",
+      "frames": 114,
+      "expected_states": 114,
+      "duration_seconds": 5.7
+    },
+    {
+      "path": "task07_init001_seed0/agent.mp4",
+      "frames": 108,
+      "expected_states": 108,
+      "duration_seconds": 5.4
+    },
+    {
+      "path": "task07_init001_seed0/wrist.mp4",
+      "frames": 108,
+      "expected_states": 108,
+      "duration_seconds": 5.4
+    },
+    {
+      "path": "task07_init002_seed0/agent.mp4",
+      "frames": 111,
+      "expected_states": 111,
+      "duration_seconds": 5.55
+    },
+    {
+      "path": "task07_init002_seed0/wrist.mp4",
+      "frames": 111,
+      "expected_states": 111,
+      "duration_seconds": 5.55
+    },
+    {
+      "path": "task08_init000_seed0/agent.mp4",
+      "frames": 99,
+      "expected_states": 99,
+      "duration_seconds": 4.95
+    },
+    {
+      "path": "task08_init000_seed0/wrist.mp4",
+      "frames": 99,
+      "expected_states": 99,
+      "duration_seconds": 4.95
+    },
+    {
+      "path": "task08_init001_seed0/agent.mp4",
+      "frames": 101,
+      "expected_states": 101,
+      "duration_seconds": 5.05
+    },
+    {
+      "path": "task08_init001_seed0/wrist.mp4",
+      "frames": 101,
+      "expected_states": 101,
+      "duration_seconds": 5.05
+    },
+    {
+      "path": "task08_init002_seed0/agent.mp4",
+      "frames": 92,
+      "expected_states": 92,
+      "duration_seconds": 4.6
+    },
+    {
+      "path": "task08_init002_seed0/wrist.mp4",
+      "frames": 92,
+      "expected_states": 92,
+      "duration_seconds": 4.6
+    },
+    {
+      "path": "task09_init000_seed0/agent.mp4",
+      "frames": 112,
+      "expected_states": 112,
+      "duration_seconds": 5.6
+    },
+    {
+      "path": "task09_init000_seed0/wrist.mp4",
+      "frames": 112,
+      "expected_states": 112,
+      "duration_seconds": 5.6
+    },
+    {
+      "path": "task09_init001_seed0/agent.mp4",
+      "frames": 117,
+      "expected_states": 117,
+      "duration_seconds": 5.85
+    },
+    {
+      "path": "task09_init001_seed0/wrist.mp4",
+      "frames": 117,
+      "expected_states": 117,
+      "duration_seconds": 5.85
+    },
+    {
+      "path": "task09_init002_seed0/agent.mp4",
+      "frames": 118,
+      "expected_states": 118,
+      "duration_seconds": 5.9
+    },
+    {
+      "path": "task09_init002_seed0/wrist.mp4",
+      "frames": 118,
+      "expected_states": 118,
+      "duration_seconds": 5.9
+    }
+  ]
+}

@@ -54,6 +54,23 @@ Original `coverage.json`, `coverage_by_case.json`, attempt ledger, metadata and
 replay reports are preserved. Development-only reference decisions, if enabled,
 are recorded separately in `reference_index.json` and an explicit authorization.
 
+## Task-5 provisional MPPI selection
+
+As explicitly requested by the user, `task05_init002_seed0` is now registered as
+`provisional` for MPPI development. Its 97 executable actions and all recorded
+states are accessible with `allow_provisional=True`; strict loaders still reject
+it. The decision is bound to the original trajectory and replay SHA-256 hashes
+in `task05_init002_seed0_provisional.json`.
+
+`reference_availability.json` reports 26 verified + 1 provisional + 3 unavailable
+cases: ten tasks covered for development including the opt-in. Benchmark eligibility
+for the provisional case is false; strict coverage remains nine tasks and original
+reports remain unchanged. Actual candidate-rollout isolation must pass separately.
+See [loading examples](../../../docs/setup/nominal_dataset.md).
+
+All 60 videos were additionally checked to have exactly T+1 frames, matching their
+state arrays. Results are in `video_validation.json`.
+
 ## Important manifest files
 
 - `archive.json`, `file_inventory.json`: identity, storage and reproducibility.

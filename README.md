@@ -5,9 +5,11 @@ scene shifts, using manipulation phases to restrict MPPI perturbations and a
 2.5D height map to penalize insufficient clearance. Compare against fresh
 OpenVLA-OFT and full continuous-arm MPPI on the same cases.
 
-**Current status:** repository initialization, documented implementation contracts,
-and a Colab nominal-recording workflow. No robot-task success or speedup has been
-measured in this repository. Later controllers are planned, not implemented.
+**Current status:** the first Colab collection is imported and audited: 30 episodes,
+28 original task successes and 26 strictly replay-verified references. Task 5 init 2
+is additionally available through an explicit provisional MPPI-development opt-in.
+See [the dataset record](data/manifests/20261019T210917210892Z/README.md).
+Later controllers remain planned; no MPPI success or speedup has been measured.
 
 ## Start here
 
@@ -21,6 +23,11 @@ measured in this repository. Later controllers are planned, not implemented.
 4. Download the complete run bundle, including failures and replay reports.
    Load its public NPZ/JSON traces locally before implementing the FSM.
 5. Use [the study guide](docs/presentation/README.md) for presentation preparation.
+
+The downloaded collection is already extracted locally. See
+[using the registered references](docs/setup/nominal_dataset.md) for loader examples,
+including the task-5 provisional policy. Successful references stay tied to their
+exact task/init/seed; missing cases are not replaced with a different initialization.
 
 Step 1 runs in **Google Colab**, as in the earlier project. Local Python covers
 trajectory loading, tests, plotting and later component development. Local

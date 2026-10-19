@@ -40,3 +40,17 @@ The [official LIBERO repository](https://github.com/Lifelong-Robot-Learning/LIBE
 has its own historical training setup. Mixing that recipe into the inherited
 LeRobot parent environment would create a new unvalidated stack.
 
+
+## Observed first Colab run, imported 2026-10-20
+
+The imported run records a Python 3.13.15 simulator parent with LeRobot 0.6.1,
+robosuite 1.4.0, MuJoCo 3.8.1, NumPy 1.26.4 and Torch 2.11.0+cu130. The separate
+OFT package inventory records Torch 2.8.0+cu128, Transformers 4.40.1 (the pinned
+fork), timm 0.9.10, tokenizers 0.19.1, TensorFlow 2.15.0, Protobuf 3.20.3 and
+W&B 0.17.7. Parent and child package versions intentionally differ.
+
+These are observed saved inventories, not a recommendation to upgrade either
+environment. The full records are under
+[data/manifests/20261019T210917210892Z](../../data/manifests/20261019T210917210892Z/README.md).
+The same run produced 28 original successes and 26 strict replay-verified traces;
+initial object-pose consistency still needs investigation for two successful cases.

@@ -5,6 +5,10 @@ local `.venv` for NumPy cache loading, development tests, notebook generation an
 plots. Read [dependency provenance](dependencies.md) before changing pins, and
 [initialization evidence](initialization.md) for what was actually tested here.
 
+The first completed collection is already imported. Read
+[using the nominal dataset](nominal_dataset.md) for exact-case reference loading,
+validation outcomes and the explicit task-5 provisional-development policy.
+
 Local full-simulator execution later should use a separate Linux/WSL environment.
 Ubuntu 22.04 WSL2 and GPU access are available on the development laptop, but no
 robotics stack was installed there during initialization. Do not use the default
