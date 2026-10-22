@@ -67,7 +67,8 @@ def frozen_cases(repo, run_id, manifest_path):
     index = read_config(index_path)
     manifest = read_config(manifest_path)
     if (manifest["schema_version"] != 1 or manifest["run_id"] != run_id
-            or index["run_id"] != run_id or manifest["reference_index_sha256"] != file_hash(index_path)):
+            or index["run_id"] != run_id
+            or manifest["reference_index_content_sha256"] != content_hash(index)):
         raise ValueError("frozen case manifest does not match this run/reference index")
     entries = {}
     for row in index["references"]:
@@ -290,7 +291,7 @@ def evaluate_offline(repo, run_id, config_dir, case_manifest, output, *,
         component_provider=provider, allow_provisional=allow_provisional,
         configuration=dict(sha256=config.sha256, files=plain(config.file_hashes), missing=list(config.missing))
                       if config else dict(error=startup_error),
-        case_manifest_sha256=file_hash(case_manifest), data_integrity=data,
+        case_manifest_content_sha256=content_hash(read_config(case_manifest)), data_integrity=data,
         requested_cases=len(rows), executed_cases=executed, error_cases=errors,
         reference_counts=dict(Counter(r["reference_status"] for r in rows)),
         original_native_successes=sum(r["original_native_success"] is True for r in rows),
@@ -314,7 +315,7 @@ def evaluate_online_preflight(repo, config_dir, case_manifest, output):
     if not run_id or run_id in (".", "..") or any(c in run_id for c in "/\\:"):
         raise ValueError("pilot run_id must be a single directory name")
     index_path = repo / "data/manifests" / run_id / "reference_index.json"
-    if manifest["reference_index_sha256"] != file_hash(index_path):
+    if manifest["reference_index_content_sha256"] != content_hash(read_config(index_path)):
         raise ValueError("pilot reference index identity changed")
     reference_entries = read_config(index_path)["references"]
     rows, identities = [], set()
@@ -346,7 +347,7 @@ def evaluate_online_preflight(repo, config_dir, case_manifest, output):
     config = load_configuration(config_dir)
     summary = dict(schema_version=1, mode="online_preflight", requested_cases=len(rows), executed_cases=0,
         error_cases=0, acceptance_passed=False, source_identity=source_identity(repo),
-        case_manifest_sha256=file_hash(case_manifest), config_hash=config.sha256,
+        case_manifest_content_sha256=content_hash(manifest), config_hash=config.sha256,
         gates=dict(variant_validity="blocked", online_driver="blocked", phase_components="blocked"),
         limitations=["This preflight performs no reset, object teleport, simulator step or VLA call.",
                      "Pending pilot requests are not a frozen valid-case benchmark."])

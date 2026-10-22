@@ -22,6 +22,8 @@ continuations, or put each command on one line.
 
 The audit checks every raw file's SHA-256 and size against the original inventory,
 verifies the frozen case list/reference-index identity, and retains all 30 cases.
+The index/selection identities use canonical JSON content hashes so Windows/Linux
+line endings do not change the frozen selection; raw recordings use exact bytes.
 With the current missing component configs/providers, phase execution is blocked
 and all computed phase/event/timing fields remain unavailable. The run still
 records original success/replay and reference status; these are not phase results.

@@ -2,7 +2,6 @@
   "schema_version": 1,
   "run_id": "20261019T210917210892Z",
   "frozen_on": "2026-10-22",
-  "reference_index_sha256": "57a2446008ada13daf3623667df94446d6c88fae22a44013b94c7856bb6bde95",
   "purpose": "Threshold development and consistency checks; not an independent benchmark.",
   "cases": [
     {
@@ -305,5 +304,6 @@
       },
       "split": "consistency"
     }
-  ]
+  ],
+  "reference_index_content_sha256": "5b842770e9f980556768b5a0579a931b53908ba7bf12f95c53b5b43028afb002"
 }

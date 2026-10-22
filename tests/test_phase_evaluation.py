@@ -9,6 +9,7 @@ from phase_mppi.common.contracts import CaseKey
 from phase_mppi.evaluation import phases
 from phase_mppi.phases import ControllerSpec, PhaseObservation, Pose
 from phase_mppi.phases.configuration import POLICY
+from phase_mppi.phases.contracts import content_hash
 from phase_mppi.vla.dataset import file_hash, read_json, write_json
 from phase_mppi.vla.references import authorize_development_reference
 from phase_mppi.vla.trajectory import save_trajectory
@@ -92,7 +93,7 @@ def setup_run(tmp_path, monkeypatch, *, full=False, configs=False):
         selected.append(dict(case=case, split=split))
     cases = tmp_path / "cases.json"
     write_json(cases, dict(schema_version=1, run_id="demo", cases=selected,
-                           reference_index_sha256=file_hash(manifest / "reference_index.json")))
+                           reference_index_content_sha256=content_hash(read_json(manifest / "reference_index.json"))))
     config_dir = tmp_path / "config"
     config_dir.mkdir()
     write_json(config_dir / "integration.json", POLICY)
@@ -189,7 +190,7 @@ def test_frozen_manifest_rejects_case_loss_reclassification_or_unsafe_paths(tmp_
         index = read_json(index_path)
         index["references"][0]["episode_path"] = "../escape"
         write_json(index_path, index)
-        data["reference_index_sha256"] = file_hash(index_path)
+        data["reference_index_content_sha256"] = content_hash(index)
     write_json(cases, data)
     with pytest.raises(ValueError):
         phases.frozen_cases(tmp_path, "demo", cases)
@@ -203,7 +204,7 @@ def test_online_mode_is_explicit_preflight_not_a_simulated_result(tmp_path, monk
              dict(case=CaseKey(0, 0, 0, variant_id="shift").to_dict(), family="object_only",
                   requested_shift_m=[0.05, 0, 0])]
     write_json(manifest, dict(schema_version=1, run_id="demo", driver="nominal_replay_observer",
-                             reference_index_sha256=file_hash(index), cases=specs))
+                             reference_index_content_sha256=content_hash(read_json(index)), cases=specs))
     report = phases.evaluate_online_preflight(tmp_path, config, manifest, tmp_path / "online")
     assert report["mode"] == "online_preflight" and report["executed_cases"] == 0
     assert not report["acceptance_passed"]
@@ -211,7 +212,7 @@ def test_online_mode_is_explicit_preflight_not_a_simulated_result(tmp_path, monk
     assert all(r["realized_shift_m"] is None and r["original_native_success"] is None for r in rows)
     specs[1]["requested_shift_m"] = [-0.05, 0, 0]
     write_json(manifest, dict(schema_version=1, run_id="demo", driver="nominal_replay_observer",
-                             reference_index_sha256=file_hash(index), cases=specs))
+                             reference_index_content_sha256=content_hash(read_json(index)), cases=specs))
     with pytest.raises(ValueError):
         phases.evaluate_online_preflight(tmp_path, config, manifest, tmp_path / "invalid")
 
@@ -227,3 +228,14 @@ def test_cli_exit_codes_distinguish_diagnostics_errors_and_strict_acceptance(mon
     assert module.main(["--output", str(tmp_path), "--strict-acceptance"]) == 2
     report["error_cases"] = 1
     assert module.main(["--output", str(tmp_path)]) == 1
+
+
+def test_frozen_index_identity_survives_windows_linux_line_endings(tmp_path, monkeypatch):
+    cases, config, run = setup_run(tmp_path, monkeypatch)
+    index = tmp_path / "data/manifests/demo/reference_index.json"
+    payload = index.read_bytes().replace(b"\r\n", b"\n")
+    index.write_bytes(payload)
+    before = phases.frozen_cases(tmp_path, "demo", cases)
+    index.write_bytes(payload.replace(b"\n", b"\r\n"))
+    after = phases.frozen_cases(tmp_path, "demo", cases)
+    assert before == after
