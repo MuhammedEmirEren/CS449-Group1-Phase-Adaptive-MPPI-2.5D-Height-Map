@@ -5,9 +5,10 @@ from phase_mppi.phases.contracts import (
     NominalReference, Phase, PhaseComponents, PhaseContext, PhaseDecision,
     PhaseObservation, PhaseOutput, PhaseStatus, Pose,
 )
+from phase_mppi.phases.service import FSM
 
 __all__ = [
-    "AlignmentResult", "Contact", "ControllerSpec", "HeldObject", "IntendedContact",
+    "FSM", "AlignmentResult", "Contact", "ControllerSpec", "HeldObject", "IntendedContact",
     "NominalReference", "Phase", "PhaseComponents", "PhaseContext", "PhaseDecision",
     "PhaseObservation", "PhaseOutput", "PhaseStatus", "Pose",
 ]

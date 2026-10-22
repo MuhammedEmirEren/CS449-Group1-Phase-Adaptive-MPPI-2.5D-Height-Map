@@ -3,7 +3,7 @@
 from phase_mppi.common.contracts import CaseKey
 from phase_mppi.phases.configuration import CONTROLLER
 from phase_mppi.phases.contracts import (
-    AlignmentResult, ControllerSpec, NominalReference, Phase, PhaseComponents,
+    AlignmentResult, ControllerSpec, HeldObject, NominalReference, Phase, PhaseComponents,
     PhaseDecision, PhaseObservation, PhaseStatus, Pose,
 )
 
@@ -20,15 +20,22 @@ def observation(index=0, case=None, order=None, **kwargs):
     return PhaseObservation(**{**data, **kwargs})
 
 
-def reference(case=None, status="verified"):
+def reference(case=None, status="verified", controller=None):
     return NominalReference(case=case or CaseKey(0, 0, 0), trajectory_sha256="a"*64,
-                            validation_status=status, actions=[(0.1, 0.2, 0.3, 0.1, -0.1, 0.2, 1)]*5)
+                            validation_status=status, actions=[(0.1, 0.2, 0.3, 0.1, -0.1, 0.2, 1)]*5,
+                            controller=controller or observation().controller)
+
+
+def held_object(name="bowl"):
+    return HeldObject(name, Pose((0, 0, -0.05), (0, 0, 0, 1), "ee"),
+                      ((-0.01, -0.01), (0.01, -0.01), (0, 0.01)), (0, 0, -0.08), "synthetic")
 
 
 def components(advance=None, align=None, mask=None, observe=None):
     def default_advance(obs, memory):
         return PhaseDecision(phase=Phase.LIFT, status=PhaseStatus.RUNNING,
                              reason="synthetic fixture", target_pose=obs.ee_pose,
+                             held_object=held_object(),
                              next_memory={"calls": memory.get("calls", 0) + 1})
 
     def default_align(obs, decision, ref, memory):

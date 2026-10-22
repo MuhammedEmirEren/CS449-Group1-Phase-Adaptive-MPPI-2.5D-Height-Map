@@ -79,3 +79,42 @@ Missing component files are reported; uncalibrated thresholds are not invented.
 Invalid portable data/configuration raises ValueError at the boundary. Operational
 unsupported/fallback/failed decisions are status records. The integration runner
 must record unexpected errors separately from these expected statuses.
+
+## Composition service
+
+`FSM(components, config_hash, allow_provisional=False)` implements the public
+facade. Call `update(observation, previous_output, nominal_reference)` and retain
+the returned output. Pass `FSM.reset()` (None) at every reset. The service has
+no hidden episode counters; decision/alignment memory is in `next_context`.
+It supplies phase in decision memory automatically. Component memory cannot
+contradict the selected phase.
+
+The service composes advance, align and mask, validates their boundaries, and
+records separate durations. It does not choose geometric guards or implement a
+second transition graph. A higher-level WorldState must first be projected to
+PhaseObservation by the environment component. The optional observe callback
+provides the corresponding offline adapter.
+
+Repeated identical state input returns the same previous output without calling
+components again. A changed observation at the same index, backward index/time,
+or changed episode/reset/config/reference is rejected. A new episode must reset
+explicitly. Reference controller order, bounds, scale and frequency must match.
+
+Running held phases require named carried geometry. Native success stops
+planning, and a complete/DONE decision cannot invent success. Missing references,
+unsupported/fallback phases, missing segments and exhausted horizons all disable
+planning with zero output masks and explicit reasons. This does not authorize
+execution of any fallback or action; the external driver owns that decision.
+
+Active masks are checked by semantic name and must preserve rotation/gripper in
+version 1. Same-phase reference segments cannot change or move the cursor
+backward. The actual reference horizon stops at its phase boundary. The service
+does not modify cached actions or apply noise: downstream candidate construction
+uses `reference + mask * noise`. Freeze this live output over the initial short
+planning horizon. Candidate simulation must not call the live service with its
+mutable episode context.
+
+`benchmark_eligible` describes only the source reference's strict status. It does
+not certify native success, phase correctness, candidate isolation or a benchmark.
+The integration tests use explicitly synthetic providers, including all-task
+unsupported responses. Real phase guards/targets/alignment/masks remain pending.

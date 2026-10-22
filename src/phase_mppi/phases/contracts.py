@@ -268,6 +268,7 @@ class NominalReference:
     trajectory_sha256: str
     validation_status: str
     actions: tuple
+    controller: ControllerSpec
 
     def __post_init__(self):
         if self.case.variant_id != "nominal" or self.validation_status not in ("verified", "provisional"):
@@ -276,6 +277,11 @@ class NominalReference:
         actions = tuple(vector(a, 7, "reference action") for a in self.actions)
         if not actions:
             raise ValueError("reference must contain actions")
+        if not isinstance(self.controller, ControllerSpec):
+            raise ValueError("reference requires controller semantics")
+        if any(not lo <= value <= hi for action in actions
+               for value, lo, hi in zip(action, self.controller.low, self.controller.high)):
+            raise ValueError("reference action outside controller bounds")
         object.__setattr__(self, "actions", actions)
 
     @classmethod
@@ -283,7 +289,8 @@ class NominalReference:
         metadata = reference.trajectory.metadata
         return cls(case=CaseKey(**metadata["case"]),
                    trajectory_sha256=metadata["trajectory_sha256"],
-                   validation_status=reference.validation_status, actions=reference.actions)
+                   validation_status=reference.validation_status, actions=reference.actions,
+                   controller=ControllerSpec.from_metadata(metadata["action_metadata"]))
 
     @property
     def benchmark_eligible(self):

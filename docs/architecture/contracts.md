@@ -69,7 +69,7 @@ trace can be studied without restoring that snapshot.
 | `run_vla(env, policy, case, ...)` | Complete or partial recorded episode | Nominal implemented |
 | `load_nominal(path)` | Validated successful replay-verified trace | Implemented |
 | `reset_case / apply_variant / validate_variant` | Read-only WorldState and VariantReport | Planned step 2 |
-| `FSM.update` | PhaseOutput: phase, world target, mask[D], cursor/progress, held state, reason/status | Planned step 3 |
+| `FSM.update` | PhaseOutput: phase, world target, mask[D], cursor/progress, held state, reason/status | Portable facade/types implemented; live providers pending |
 | `build_map / clearance_features` | HeightMap and batched diagnostics | Planned step 4 |
 | `MPPI.act` | Executable action + cost/timing/sample diagnostics | Planned step 5 |
 | `evaluate` | Paired ledger with counts, failure/invalid reasons | Planned step 2/5 |
@@ -79,6 +79,10 @@ contact/grasp flags and controller/time metadata without allowing consumers to
 mutate the live simulator. Map records have origin/resolution, occupancy height,
 validity/layers, frame and source-state identity. Candidate diagnostics retain
 cost components, actual simulator steps, violations, K/H and backend.
+
+The [phase integration contract](phases.md) freezes the portable step-3 types,
+configuration envelope and composition API. It distinguishes tested interface
+validation from the pending live guards, target geometry, alignment and masks.
 
 ## Verification tolerances
 
