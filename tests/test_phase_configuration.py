@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_missing_algorithm_configs_are_reported_without_inventing_thresholds():
     config = load_configuration(ROOT / "configs/phases")
-    assert config.missing == ("fsm.json", "masks.json", "alignment.json")
+    assert config.missing == ("masks.json", "alignment.json")
+    assert config.components["fsm"]["kind"] == "fsm"
     assert len(config.sha256) == 64
     assert config.policy["freeze_horizon_phase"] is True
 
