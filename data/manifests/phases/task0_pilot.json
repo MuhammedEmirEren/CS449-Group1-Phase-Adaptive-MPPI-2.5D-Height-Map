@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "run_id": "20261019T210917210892Z",
+  "reference_index_sha256": "57a2446008ada13daf3623667df94446d6c88fae22a44013b94c7856bb6bde95",
+  "plan_status": "requests_only_not_validated",
+  "driver": "nominal_replay_observer",
+  "cases": [
+    {
+      "case": {
+        "task_id": 0,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "family": "nominal",
+      "requested_shift_m": [
+        0,
+        0,
+        0
+      ],
+      "realized_shift_m": null,
+      "reset_hash": null,
+      "validity_status": "pending_runtime_validation",
+      "validation_evidence": null
+    },
+    {
+      "case": {
+        "task_id": 0,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "object_only_x_pos005",
+        "suite": "libero_spatial"
+      },
+      "family": "object_only",
+      "requested_shift_m": [
+        0.05,
+        0,
+        0
+      ],
+      "realized_shift_m": null,
+      "reset_hash": null,
+      "validity_status": "pending_runtime_validation",
+      "validation_evidence": null
+    }
+  ]
+}

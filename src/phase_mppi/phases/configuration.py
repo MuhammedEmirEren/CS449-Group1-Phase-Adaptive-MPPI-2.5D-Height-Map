@@ -57,7 +57,8 @@ def validate_component_config(config, kind):
         raise ValueError("component config has missing or unknown top-level fields")
     if type(config["schema_version"]) is not int or config["schema_version"] != 1:
         raise ValueError("unsupported phase configuration schema")
-    if config["kind"] != kind or kind not in COMPONENT_KINDS or config["controller"] != CONTROLLER:
+    if (config["kind"] != kind or kind not in COMPONENT_KINDS or config["controller"] != CONTROLLER
+            or type(config["controller"].get("relative")) is not bool):
         raise ValueError("phase config kind/controller semantics mismatch")
     params = config["parameters"]
     if not isinstance(params, dict) or not REQUIRED_PARAMETERS[kind] <= params.keys():
@@ -94,6 +95,9 @@ def validate_component_config(config, kind):
                 raise ValueError("timeout must exceed minimum dwell")
             for key in ("max_retries", "grasp_confirm_steps", "loss_confirm_steps"):
                 natural(values[key], key)
+                unit = "count" if key == "max_retries" else "steps"
+                if {**params, **override}[key]["unit"] != unit:
+                    raise ValueError(f"{key} must use {unit}")
                 if key != "max_retries" and values[key] == 0:
                     raise ValueError("contact confirmation requires positive steps")
             guards = values["hysteresis"]
@@ -111,7 +115,8 @@ def validate_component_config(config, kind):
             if not isinstance(masks, dict) or set(masks) != {p.value for p in Phase}:
                 raise ValueError("phase_coordinates must document every phase")
             for active in masks.values():
-                if (not isinstance(active, list) or len(active) != len(set(active))
+                if (not isinstance(active, list) or any(not isinstance(x, str) for x in active)
+                        or len(active) != len(set(active))
                         or not set(active) <= ACTION_NAMES - {"drot_x", "drot_y", "drot_z", "gripper"}):
                     raise ValueError("phase-adaptive masks may perturb named translations only")
         else:
@@ -140,8 +145,12 @@ class PhaseConfiguration:
 def load_configuration(directory):
     directory = Path(directory)
     policy = read_config(directory / "integration.json")
-    if policy != POLICY or type(policy.get("schema_version")) is not int:
+    if (policy != POLICY or type(policy.get("schema_version")) is not int
+            or type(policy.get("freeze_horizon_phase")) is not bool):
         raise ValueError("unsupported integration policy; version 1 freezes phase and rotation/gripper")
+    schema = read_config(directory / "schema.json")
+    if schema.get("$id") != "urn:cs449:phase-component-config:v1":
+        raise ValueError("phase configuration schema identity is missing or unsupported")
     hashes = {name: file_hash(directory / name) for name in ("integration.json", "schema.json")}
     components, missing = {}, []
     for kind in COMPONENT_KINDS:

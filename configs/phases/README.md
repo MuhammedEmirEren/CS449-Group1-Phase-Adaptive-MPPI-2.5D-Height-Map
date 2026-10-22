@@ -25,6 +25,8 @@ integers with positive confirmation windows. A hysteresis value maps each guard
 name to finite distinct enter/exit thresholds and its unit; direction belongs
 to the documented guard. Task overrides use explicit string IDs 0-9 and the
 same parameter records. Every effective profile is validated after merging.
+The retry parameter uses unit `count`; contact confirmation parameters use
+`steps`. Boolean values are not accepted as numeric counts or durations.
 
 Version 1 permits perturbations of named translations only; rotation and
 gripper remain nominal. Every phase must have a mask entry, including explicit

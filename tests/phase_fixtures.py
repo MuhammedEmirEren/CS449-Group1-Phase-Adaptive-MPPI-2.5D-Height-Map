@@ -57,8 +57,8 @@ def component_config(kind):
     parameters = {
         "fsm": dict(hysteresis=parameter({"distance": dict(enter=0.01, exit=0.02, unit="m")}),
                     min_dwell_s=parameter(0.1, "s"), timeout_s=parameter(2, "s"),
-                    max_retries=parameter(1), grasp_confirm_steps=parameter(2),
-                    loss_confirm_steps=parameter(2)),
+                    max_retries=parameter(1, "count"), grasp_confirm_steps=parameter(2, "steps"),
+                    loss_confirm_steps=parameter(2, "steps")),
         "masks": dict(phase_coordinates=parameter({p.value: [] for p in Phase}, "action_names")),
         "alignment": dict(cursor_policy=parameter("phase_monotonic"),
                           horizon_end_policy=parameter("truncate"),
