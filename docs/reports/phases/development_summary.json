@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "mode": "offline",
+  "run_id": "20261019T210917210892Z",
+  "source_identity": {
+    "code_revision": "371d113a3bac81ba0171871d136fc0e5fc48e58b",
+    "worktree_dirty": true,
+    "python": "3.12.14",
+    "numpy": "2.5.4",
+    "implementation_hash": "76d4196b13f48a1343f081e7cacb4bd77f5b28ce50505b9ace1e9fcb4ac65077",
+    "scope": "Portable integration audit; no VLA or simulator execution inferred."
+  },
+  "component_provider": null,
+  "allow_provisional": true,
+  "configuration": {
+    "sha256": "b128a07c4635cc10384954bbbaa4670a44672da72cde7fbf235f3e9a7ff21646",
+    "files": {
+      "integration.json": "5bf275ec73bea9e449487834ced3030b46e14bbdedd4a4ced07ed7d7b9f71775",
+      "schema.json": "f35347b83b94cfcec32a3d2968e826ba9f1604b71f3b65462ce50cb6fcecb481",
+      "fsm.json": null,
+      "masks.json": null,
+      "alignment.json": null
+    },
+    "missing": [
+      "fsm.json",
+      "masks.json",
+      "alignment.json"
+    ]
+  },
+  "case_manifest_content_sha256": "da4da8a62ee63669171af7d9355c24b7424a290e0f11c75edc4e70b03ada733a",
+  "data_integrity": {
+    "run_id": "20261019T210917210892Z",
+    "passed": true,
+    "expected_files": 470,
+    "verified_files": 470,
+    "verified_bytes": 1837500532,
+    "problems": []
+  },
+  "requested_cases": 30,
+  "executed_cases": 0,
+  "error_cases": 0,
+  "reference_counts": {
+    "verified": 26,
+    "unavailable": 3,
+    "provisional": 1
+  },
+  "original_native_successes": 28,
+  "split_counts": {
+    "development": 9,
+    "consistency": 17,
+    "diagnostic": 3,
+    "provisional_development": 1
+  },
+  "analysis_counts": {
+    "blocked": 30
+  },
+  "strict_reference_tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    6,
+    7,
+    8,
+    9
+  ],
+  "gates": {
+    "data_integrity": "passed",
+    "component_configuration": "blocked",
+    "offline_execution": "blocked",
+    "semantic_guard_tests": "blocked",
+    "video_review": "blocked",
+    "online_nominal_shift": "blocked"
+  },
+  "acceptance_passed": false,
+  "limitations": [
+    "No phase accuracy or controller success rate is inferred from reference coverage.",
+    "Manual video review and real semantic guard tests require the component implementations.",
+    "Real task-0 nominal/+5 cm validation requires the step-2 runtime and valid variants."
+  ]
+}

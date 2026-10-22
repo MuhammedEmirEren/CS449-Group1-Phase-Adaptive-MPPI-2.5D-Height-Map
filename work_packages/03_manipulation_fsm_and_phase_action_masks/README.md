@@ -1,7 +1,13 @@
 # 03 - Manipulation FSM and phase action masks
 
-**Owners:** Sude, Ata, Emir. **Status:** design contract; FSM not implemented.
+**Owners:** Sude, Ata, Emir. **Status:** portable integration implemented; live providers pending.
 Read [package C](../../docs/sources/03_manipulation_fsm_and_phase_action_masks.pdf).
+
+The [integration guide](../../docs/setup/phase_integration.md) describes the
+implemented contracts, composition service and audit CLI. The
+[validation record](../../docs/reports/phases/acceptance.md) retains all 30 cases
+and documents the remaining semantic/video/runtime gates; no live phase success
+is claimed by the interface implementation.
 
 ## Implement here
 

@@ -3,6 +3,9 @@
 Start with each numbered work-package README's questions, then use the sequence
 below. Distinguish a method hypothesis, implemented code and measured evidence.
 
+For a step-by-step explanation of the implemented contracts, context, reference
+policy, masks and audit statuses, read [understanding phase integration](phase_integration.md).
+
 ## Explain the project in a minute
 
 A frozen VLA provides a successful nominal manipulation trajectory. When object
