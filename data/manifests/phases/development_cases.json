@@ -1,0 +1,309 @@
+{
+  "schema_version": 1,
+  "run_id": "20261019T210917210892Z",
+  "frozen_on": "2026-10-22",
+  "purpose": "Threshold development and consistency checks; not an independent benchmark.",
+  "cases": [
+    {
+      "case": {
+        "task_id": 0,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "development"
+    },
+    {
+      "case": {
+        "task_id": 0,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    },
+    {
+      "case": {
+        "task_id": 0,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "diagnostic"
+    },
+    {
+      "case": {
+        "task_id": 1,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "development"
+    },
+    {
+      "case": {
+        "task_id": 1,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    },
+    {
+      "case": {
+        "task_id": 1,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    },
+    {
+      "case": {
+        "task_id": 2,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "development"
+    },
+    {
+      "case": {
+        "task_id": 2,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    },
+    {
+      "case": {
+        "task_id": 2,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    },
+    {
+      "case": {
+        "task_id": 3,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "development"
+    },
+    {
+      "case": {
+        "task_id": 3,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    },
+    {
+      "case": {
+        "task_id": 3,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    },
+    {
+      "case": {
+        "task_id": 4,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "development"
+    },
+    {
+      "case": {
+        "task_id": 4,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    },
+    {
+      "case": {
+        "task_id": 4,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    },
+    {
+      "case": {
+        "task_id": 5,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "diagnostic"
+    },
+    {
+      "case": {
+        "task_id": 5,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "diagnostic"
+    },
+    {
+      "case": {
+        "task_id": 5,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "provisional_development"
+    },
+    {
+      "case": {
+        "task_id": 6,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "development"
+    },
+    {
+      "case": {
+        "task_id": 6,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    },
+    {
+      "case": {
+        "task_id": 6,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    },
+    {
+      "case": {
+        "task_id": 7,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "development"
+    },
+    {
+      "case": {
+        "task_id": 7,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    },
+    {
+      "case": {
+        "task_id": 7,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    },
+    {
+      "case": {
+        "task_id": 8,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "development"
+    },
+    {
+      "case": {
+        "task_id": 8,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    },
+    {
+      "case": {
+        "task_id": 8,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    },
+    {
+      "case": {
+        "task_id": 9,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "development"
+    },
+    {
+      "case": {
+        "task_id": 9,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    },
+    {
+      "case": {
+        "task_id": 9,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "split": "consistency"
+    }
+  ],
+  "reference_index_content_sha256": "5b842770e9f980556768b5a0579a931b53908ba7bf12f95c53b5b43028afb002"
+}

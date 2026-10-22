@@ -11,3 +11,9 @@ with an explicit `--allow-provisional` opt-in for an authorized development case
 `verify_nominal_data.py [--run-id <run>]` checks all downloaded files against the
 committed byte counts and SHA-256 inventory. Run it after `git lfs pull`; it exits
 with status 1 for missing files, unresolved LFS pointers or changed bytes.
+
+`evaluate_phases.py --mode offline --output <new-directory>` audits every frozen
+case and optionally executes explicit phase components. `--strict-acceptance`
+returns status 2 while required gates are blocked. `--mode online` currently
+produces a request-validation preflight, not a simulator run. See
+[phase integration](../docs/setup/phase_integration.md) for provider and report schemas.

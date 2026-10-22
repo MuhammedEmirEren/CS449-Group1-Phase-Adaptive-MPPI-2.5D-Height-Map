@@ -1,0 +1,120 @@
+# Phase integration contract, version 1
+
+The portable types and configuration validation are implemented in
+`src/phase_mppi/phases/`. They import no simulator, model or GPU library.
+Live transition guards, observation extraction, event alignment and mask selection
+are supplied separately. Contract validation does not prove those algorithms work.
+
+## Data boundary
+
+`PhaseObservation` is a read-only projection of the environment's WorldState,
+not another environment API. All sequences are copied to immutable tuples and
+JSON-like mappings are copied and frozen. It contains CaseKey/reset identity,
+state index/time, controller specification, EE and named object poses, resolved
+bowl/plate roles, native success, optional gripper/grasp/contact evidence and
+optional support geometry. Missing contact/support evidence is unknown, not a
+positive grasp or clearance result.
+
+Positions are world metres. EE/target `Pose` uses XYZW; archived object poses
+use XYZ/WXYZ. `Pose.from_wxyz` performs the explicit reorder. A held-object
+transform uses frame `ee`; a planning target must use frame `world`.
+Held footprints and lower-surface points are expressed in the EE frame and need
+the live EE transform before world-grid queries. `geometry_source` identifies
+the approximation. Contact distances are available; contact forces are not.
+
+`ControllerSpec` requires the seven unique named OSC_POSE coordinates and actual
+input/output bounds/frequency. Code resolves names, including permutations,
+rather than relying on integer indices. Actions remain normalized controller
+inputs. Gripper conversion is +1 close / -1 open and is applied only once.
+
+## Component interfaces
+
+`PhaseComponents` declares pure callables:
+
+```python
+advance(observation, decision_memory) -> PhaseDecision
+align(observation, decision, nominal_reference, alignment_memory) -> AlignmentResult
+mask(observation, decision) -> seven_coordinate_mask
+observe(trajectory, state_index) -> PhaseObservation  # Offline runner only.
+```
+
+The implementation name/version are mandatory. A factory receives the validated
+configuration bundle. No built-in placeholder claims to implement manipulation.
+Component memory must be finite JSON-like data; arrays, objects and hidden live
+simulator handles do not belong in the portable context.
+
+`PhaseDecision` carries phase/status/reason, a live target, verified held-object
+geometry, bounded named intended-contact pairs, measured guards and next decision
+memory. Status values are running, complete, failed, unsupported, invalid_input
+and fallback_required. The phase enum includes the manipulation stages plus
+START, RECOVER, DONE and conditional PRE_EXTRACT. A defined enum does not imply
+validated drawer handling.
+
+`AlignmentResult` uses half-open action intervals `[start, stop)`, an absolute
+cursor, progress in [0,1] and actual usable horizon. `cursor == stop` requires
+zero horizon. End padding must not repeat a nonzero action indefinitely.
+States/video frames are indexed 0..T and precede actions 0..T-1.
+
+`NominalReference.from_registered` wraps the existing strict/provisional loader
+result. An active reference must match suite/task/init/seed; a varied live scene
+can use that exact initialization's nominal reference. It cannot borrow another
+initialization. A provisional source is never benchmark eligible. Runtime
+rollout-isolation validation remains a separate prerequisite for MPPI.
+
+`PhaseOutput` groups observation, decision, alignment, mask, reference status,
+planning permission/reason, timings and next context. Consumers use these typed
+fields without task-name branches. Native success stays in the observation;
+DONE/complete labels do not rewrite it. Nonplanning results are explicit and
+must never be executed merely because a mask is zero.
+
+## Configuration
+
+[The configuration guide](../../configs/phases/README.md) defines a common
+versioned envelope for fsm.json, masks.json and alignment.json. Every parameter
+requires units, rationale and evidence identifiers. Task overrides are validated
+after merging with base parameters. The policy/config/schema file hashes are
+combined into a reproducible configuration identity, including missing files.
+Missing component files are reported; uncalibrated thresholds are not invented.
+
+Invalid portable data/configuration raises ValueError at the boundary. Operational
+unsupported/fallback/failed decisions are status records. The integration runner
+must record unexpected errors separately from these expected statuses.
+
+## Composition service
+
+`FSM(components, config_hash, allow_provisional=False)` implements the public
+facade. Call `update(observation, previous_output, nominal_reference)` and retain
+the returned output. Pass `FSM.reset()` (None) at every reset. The service has
+no hidden episode counters; decision/alignment memory is in `next_context`.
+It supplies phase in decision memory automatically. Component memory cannot
+contradict the selected phase.
+
+The service composes advance, align and mask, validates their boundaries, and
+records separate durations. It does not choose geometric guards or implement a
+second transition graph. A higher-level WorldState must first be projected to
+PhaseObservation by the environment component. The optional observe callback
+provides the corresponding offline adapter.
+
+Repeated identical state input returns the same previous output without calling
+components again. A changed observation at the same index, backward index/time,
+or changed episode/reset/config/reference is rejected. A new episode must reset
+explicitly. Reference controller order, bounds, scale and frequency must match.
+
+Running held phases require named carried geometry. Native success stops
+planning, and a complete/DONE decision cannot invent success. Missing references,
+unsupported/fallback phases, missing segments and exhausted horizons all disable
+planning with zero output masks and explicit reasons. This does not authorize
+execution of any fallback or action; the external driver owns that decision.
+
+Active masks are checked by semantic name and must preserve rotation/gripper in
+version 1. Same-phase reference segments cannot change or move the cursor
+backward. The actual reference horizon stops at its phase boundary. The service
+does not modify cached actions or apply noise: downstream candidate construction
+uses `reference + mask * noise`. Freeze this live output over the initial short
+planning horizon. Candidate simulation must not call the live service with its
+mutable episode context.
+
+`benchmark_eligible` describes only the source reference's strict status. It does
+not certify native success, phase correctness, candidate isolation or a benchmark.
+The integration tests use explicitly synthetic providers, including all-task
+unsupported responses. Real phase guards/targets/alignment/masks remain pending.

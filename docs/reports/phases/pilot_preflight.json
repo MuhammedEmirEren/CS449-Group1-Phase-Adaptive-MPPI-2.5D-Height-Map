@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "mode": "online_preflight",
+  "requested_cases": 2,
+  "executed_cases": 0,
+  "error_cases": 0,
+  "acceptance_passed": false,
+  "source_identity": {
+    "code_revision": "371d113a3bac81ba0171871d136fc0e5fc48e58b",
+    "worktree_dirty": true,
+    "python": "3.12.14",
+    "numpy": "2.5.4",
+    "implementation_hash": "76d4196b13f48a1343f081e7cacb4bd77f5b28ce50505b9ace1e9fcb4ac65077",
+    "scope": "Portable integration audit; no VLA or simulator execution inferred."
+  },
+  "case_manifest_content_sha256": "4875d2f8cd4e9cfad958daa90c10b86ad05b21bb9235659dba06d4311293a892",
+  "config_hash": "b128a07c4635cc10384954bbbaa4670a44672da72cde7fbf235f3e9a7ff21646",
+  "gates": {
+    "variant_validity": "blocked",
+    "online_driver": "blocked",
+    "phase_components": "blocked"
+  },
+  "limitations": [
+    "This preflight performs no reset, object teleport, simulator step or VLA call.",
+    "Pending pilot requests are not a frozen valid-case benchmark."
+  ]
+}

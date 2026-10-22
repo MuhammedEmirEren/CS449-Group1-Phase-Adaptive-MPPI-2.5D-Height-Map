@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "freeze_horizon_phase": true,
+  "preserve_coordinates": ["drot_x", "drot_y", "drot_z", "gripper"]
+}

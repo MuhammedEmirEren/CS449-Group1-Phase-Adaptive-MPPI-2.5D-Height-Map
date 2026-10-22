@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "recorded_on": "2026-10-22",
+  "tested_code_revision": "371d113a3bac81ba0171871d136fc0e5fc48e58b",
+  "report_text_normalization": "CRLF converted to LF; source and tracked artifact hashes are both retained.",
+  "test_verification": {
+    "pytest_passed": 108,
+    "ruff": "passed",
+    "notebook_bundle": "passed"
+  },
+  "runs": [
+    {
+      "name": "strict_offline",
+      "observed_exit_code": 2,
+      "expected_exit_code": 2,
+      "source_reference_available_cases": 26,
+      "source_references_loaded": 0,
+      "executed_phase_cases": 0,
+      "output_directory": "outputs/phases/integration_20261022_verified_portable",
+      "command": [
+        ".venv/Scripts/python",
+        "scripts/evaluate_phases.py",
+        "--mode",
+        "offline",
+        "--strict-acceptance",
+        "--output",
+        "outputs/phases/integration_20261022_verified_portable"
+      ],
+      "artifacts": [
+        {
+          "source_artifact": "summary.json",
+          "source_sha256": "da38fbbf385eda4fd58a1b89b251145535652e3a1ee4665c6117d00c1f4dd828",
+          "tracked_artifact": "strict_summary.json",
+          "tracked_sha256": "532205120b485c3e8e2ff91675d2b586f29505842def7d884ccb40ec1dfdadba"
+        },
+        {
+          "source_artifact": "cases.jsonl",
+          "source_sha256": "412934b54ec54276298376941eba23e3a5b96ad9c8b0e63f44612c2bcfca6b67",
+          "tracked_artifact": "strict_cases.jsonl",
+          "tracked_sha256": "b97e9cf2c50b8df84c4d65b5c340791f4f5d4bd583d8cfcfa23f376168160232"
+        },
+        {
+          "source_artifact": "cases.csv",
+          "source_sha256": "68432f516f520ce4c8ba966dcaae9dfc5bcfb7c9a1cae4bfa27e76e9c607c792",
+          "tracked_artifact": "strict_cases.csv",
+          "tracked_sha256": "682a86ba4c16181aed4aa46a6d22c6a39d25ab064037f09585a0b741ac8d66f8"
+        }
+      ]
+    },
+    {
+      "name": "provisional_development",
+      "observed_exit_code": 0,
+      "expected_exit_code": 0,
+      "source_reference_available_cases": 27,
+      "source_references_loaded": 0,
+      "executed_phase_cases": 0,
+      "output_directory": "outputs/phases/integration_20261022_development_portable",
+      "command": [
+        ".venv/Scripts/python",
+        "scripts/evaluate_phases.py",
+        "--mode",
+        "offline",
+        "--allow-provisional",
+        "--output",
+        "outputs/phases/integration_20261022_development_portable"
+      ],
+      "artifacts": [
+        {
+          "source_artifact": "summary.json",
+          "source_sha256": "80809bf95687af76540dae00e587fd463a438c427023202052d29c6cd13c32f6",
+          "tracked_artifact": "development_summary.json",
+          "tracked_sha256": "d79b74c7eb064ea8d8ed46b73847e93feba88b108c1fc9b95f4f40f055cb96f2"
+        }
+      ]
+    },
+    {
+      "name": "online_preflight",
+      "observed_exit_code": 2,
+      "expected_exit_code": 2,
+      "source_reference_available_cases": 0,
+      "source_references_loaded": 0,
+      "executed_phase_cases": 0,
+      "output_directory": "outputs/phases/integration_20261022_pilot_portable",
+      "command": [
+        ".venv/Scripts/python",
+        "scripts/evaluate_phases.py",
+        "--mode",
+        "online",
+        "--strict-acceptance",
+        "--output",
+        "outputs/phases/integration_20261022_pilot_portable"
+      ],
+      "artifacts": [
+        {
+          "source_artifact": "summary.json",
+          "source_sha256": "2636a880ddc442693a567312e186b7ef34290a51c6f51eee049b67a6fb390741",
+          "tracked_artifact": "pilot_preflight.json",
+          "tracked_sha256": "c5c6cd46a3a1726d564edb72e75dedc8021b1a100d1f713073a9a8988e1560e7"
+        },
+        {
+          "source_artifact": "cases.jsonl",
+          "source_sha256": "c58a903b7a67352bc28a9ae2f4e6391fc274c084e1202526d4245c2b8c0a9e95",
+          "tracked_artifact": "pilot_cases.jsonl",
+          "tracked_sha256": "69a6ebc3bdc025b8566363d377411814885b414490013c163ca9cfa18adebc1a"
+        }
+      ]
+    }
+  ]
+}

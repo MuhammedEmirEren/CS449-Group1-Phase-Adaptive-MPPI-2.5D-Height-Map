@@ -11,6 +11,11 @@ is additionally available through an explicit provisional MPPI-development opt-i
 See [the dataset record](data/manifests/20261019T210917210892Z/README.md).
 Later controllers remain planned; no MPPI success or speedup has been measured.
 
+Portable phase contracts, configuration validation, a composition facade and
+an all-case audit runner are implemented. Live phase providers and the online
+pilot remain pending. See [phase integration](docs/setup/phase_integration.md)
+and [its validation record](docs/reports/phases/acceptance.md).
+
 ## Start here
 
 1. Read [the implementation roadmap](work_packages/README.md).

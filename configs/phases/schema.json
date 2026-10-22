@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cs449:phase-component-config:v1",
+  "title": "Phase component configuration envelope, version 1",
+  "description": "configuration.py additionally checks duration, hysteresis, mask and cursor invariants on every effective task profile.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "kind", "controller", "parameters", "task_overrides", "provenance"],
+  "properties": {
+    "schema_version": {"const": 1, "type": "integer"},
+    "kind": {"enum": ["fsm", "masks", "alignment"]},
+    "controller": {"const": {"name": "OSC_POSE", "relative": true, "frame": "world", "gripper_convention": "+1_close_-1_open"}},
+    "parameters": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/parameter"}},
+    "task_overrides": {
+      "type": "object", "propertyNames": {"pattern": "^[0-9]$"},
+      "additionalProperties": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/parameter"}}
+    },
+    "provenance": {
+      "type": "object", "additionalProperties": false,
+      "required": ["calibration_cases_sha256", "code_revision"],
+      "properties": {"calibration_cases_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "code_revision": {"type": "string", "minLength": 1}}
+    }
+  },
+  "$defs": {
+    "parameter": {
+      "type": "object", "additionalProperties": false,
+      "required": ["value", "unit", "rationale", "evidence"],
+      "properties": {
+        "value": {}, "unit": {"type": "string", "minLength": 1}, "rationale": {"type": "string", "minLength": 1},
+        "evidence": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+      }
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"kind": {"const": "fsm"}}}, "then": {"properties": {"parameters": {"required": ["hysteresis", "min_dwell_s", "timeout_s", "max_retries", "grasp_confirm_steps", "loss_confirm_steps"]}}}},
+    {"if": {"properties": {"kind": {"const": "masks"}}}, "then": {"properties": {"parameters": {"required": ["phase_coordinates"]}}}},
+    {"if": {"properties": {"kind": {"const": "alignment"}}}, "then": {"properties": {"parameters": {"required": ["cursor_policy", "horizon_end_policy", "progress_features"]}}}}
+  ]
+}

@@ -9,6 +9,10 @@ The first completed collection is already imported. Read
 [using the nominal dataset](nominal_dataset.md) for exact-case reference loading,
 validation outcomes and the explicit task-5 provisional-development policy.
 
+[Phase integration](phase_integration.md) documents the portable contracts,
+component callbacks, frozen case audits, artifact schemas and strict acceptance
+exit codes. The current online mode is an explicit request preflight.
+
 Local full-simulator execution later should use a separate Linux/WSL environment.
 Ubuntu 22.04 WSL2 and GPU access are available on the development laptop, but no
 robotics stack was installed there during initialization. Do not use the default
