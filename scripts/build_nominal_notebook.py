@@ -27,9 +27,11 @@ def source_bundle():
                     *ROOT.glob("third_party/legacy_adapters/**/*.py"),
                     *ROOT.glob("configs/vla/*.json"),
                     ROOT / "third_party/legacy_adapters/provenance.json"])
-    # Dataset registration/reference selection run locally, not in the collection runtime.
+    # Local integration/evaluation code is outside the frozen collection runtime.
     paths = [p for p in paths if p.relative_to(ROOT).as_posix() not in {
-        "src/phase_mppi/vla/dataset.py", "src/phase_mppi/vla/references.py"}]
+        "src/phase_mppi/vla/dataset.py", "src/phase_mppi/vla/references.py"}
+        and not p.relative_to(ROOT).as_posix().startswith(
+            ("src/phase_mppi/phases/", "src/phase_mppi/evaluation/"))]
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in paths:
