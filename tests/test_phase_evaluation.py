@@ -71,6 +71,8 @@ def setup_run(tmp_path, monkeypatch, *, full=False, configs=False):
             termination_matches=True, success_matches=True, max_sim_state_error=0.0,
             max_coordinate_error_m=0.0, initial_errors=dict(sim_state=0.0, ee_xyz=0.0,
                 ee_quat_xyzw=0.0, proprio=0.0, object_poses_wxyz=0.0 if strict else 0.002)))
+        if failure:
+            (episode / "replay.json").unlink()  # Recorder replays original successes only.
         entries.append(dict(case=case.to_dict(), episode_path=episode.relative_to(tmp_path).as_posix(),
                             validation_status="verified" if strict else "unavailable",
                             provisional_authorization=None))
@@ -111,6 +113,9 @@ def test_all_thirty_cases_and_failed_originals_remain_in_blocked_ledger(tmp_path
     assert not summary["acceptance_passed"] and summary["gates"]["offline_execution"] == "blocked"
     rows = [json.loads(line) for line in (tmp_path / "report/cases.jsonl").read_text().splitlines()]
     assert len(rows) == 30 and len([r for r in rows if r["original_native_success"] is False]) == 2
+    failed = [r for r in rows if r["original_native_success"] is False]
+    assert all(r["original_replay_passed"] is None and r["original_replay_status"] == "not_run_original_failure"
+               and r["analysis_status"] == "blocked" for r in failed)
     assert not rows[17]["reference_available"]
     assert summary["data_integrity"]["passed"]
 
@@ -157,6 +162,16 @@ def test_output_is_append_only_and_cannot_be_written_inside_data(tmp_path, monke
     phases.evaluate_offline(tmp_path, "demo", config, cases, tmp_path / "report")
     with pytest.raises(FileExistsError):
         phases.evaluate_offline(tmp_path, "demo", config, cases, tmp_path / "report")
+
+
+def test_missing_successful_replay_is_an_error_even_if_inventory_omits_it(tmp_path, monkeypatch):
+    cases, config, run = setup_run(tmp_path, monkeypatch)
+    (run / "task00_init000_seed0/replay.json").unlink()
+    inventory_path = tmp_path / "data/manifests/demo/file_inventory.json"
+    inventory = [p for p in read_json(inventory_path) if not p["path"].endswith("/replay.json")]
+    write_json(inventory_path, inventory)
+    report = phases.evaluate_offline(tmp_path, "demo", config, cases, tmp_path / "report")
+    assert report["data_integrity"]["passed"] and report["error_cases"] == 1
 
 
 @pytest.mark.parametrize("problem", ["duplicate", "missing", "split", "path"])

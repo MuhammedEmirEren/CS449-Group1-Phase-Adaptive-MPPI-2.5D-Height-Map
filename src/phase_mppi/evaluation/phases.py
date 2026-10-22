@@ -103,6 +103,7 @@ def _row(case, entry, split):
     return dict(case=case.to_dict(), split=split, reference_status=entry["validation_status"],
         benchmark_eligible=entry["validation_status"] == "verified", reference_loaded=False,
         reference_available=False, original_native_success=None, original_replay_passed=None,
+        original_replay_status="not_evaluated",
         reset_hash=None, source_trajectory_sha256=None, requested_shift_m=[0.0]*3,
         variation_family="nominal",
         realized_shift_m=[0.0]*3, analysis_status="blocked", reason=None,
@@ -231,13 +232,20 @@ def evaluate_offline(repo, run_id, config_dir, case_manifest, output, *,
             if problems:
                 raise ValueError(f"data integrity failure: {problems}")
             episode = repo / entry["episode_path"]
-            metadata, replay = read_json(episode / "metadata.json"), read_json(episode / "replay.json")
+            metadata = read_json(episode / "metadata.json")
             if CaseKey(**metadata["case"]) != case:
                 raise ValueError("raw metadata belongs to another case")
-            row.update(original_native_success=metadata["success"], original_replay_passed=replay["passed"],
+            replay_path = episode / "replay.json"
+            replay = read_json(replay_path) if replay_path.is_file() else None
+            row.update(original_native_success=metadata["success"],
+                       original_replay_passed=replay["passed"] if replay is not None else None,
+                       original_replay_status=("passed" if replay["passed"] else "failed")
+                                             if replay is not None else "not_run_original_failure",
                        reset_hash=metadata["reset_hash"], source_trajectory_sha256=metadata["trajectory_sha256"],
                        action_count=metadata["steps"], state_count=metadata["steps"]+1)
             status = entry["validation_status"]
+            if replay is None and (metadata["success"] or status != "unavailable"):
+                raise ValueError("successful or permitted reference is missing its required replay report")
             row["reference_available"] = status == "verified" or (status == "provisional" and allow_provisional)
             if status == "verified" and (not replay["passed"] or not metadata["success"]
                     or replay["trajectory_sha256"] != metadata["trajectory_sha256"]):

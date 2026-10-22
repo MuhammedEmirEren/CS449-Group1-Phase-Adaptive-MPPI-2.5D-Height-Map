@@ -76,6 +76,10 @@ It records component errors as error rows rather than silently skipping cases.
 Every analysis has summary.json, cases.jsonl and cases.csv. Each case retains
 source/reset/config/code identity, native outcome, reference eligibility,
 execution/support/review status, failure reasons, timings and artifact links.
+Original failures may have no replay report because the recorder replays only
+successful episodes. They retain null original_replay_passed with explicit
+not_run_original_failure status. A missing replay on a successful/permitted
+reference remains an error; it is not silently treated as an ordinary failure.
 Coverage counts are separated into verified, provisional and unavailable sources.
 Unknown events, semantic illegal-transition counts and unperformed video review
 remain unknown; no zero counts or reviewers are fabricated.
