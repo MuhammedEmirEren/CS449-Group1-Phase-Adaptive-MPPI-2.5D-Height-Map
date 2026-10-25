@@ -8,3 +8,4 @@ these components. The work-package READMEs own detailed implementation plans.
 
 
 See [the saved-data inventory](recorded_data.md) for the concrete nominal archive and its downstream consumers.
+The [height-map contract](heightmaps.md) defines map layers, queries and clearance features.

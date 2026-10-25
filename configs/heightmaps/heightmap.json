@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "kind": "heightmap",
+  "parameters": {
+    "resolution_m": {"value": 0.005, "unit": "m", "rationale": "Package D initial 5-10 mm range; 5 mm keeps bowl rims (about 5 mm thick boxes) visible.", "evidence": ["spec:package_D:typical_initial_resolution_5_10mm"]},
+    "bounds": {"value": "table", "unit": "m", "rationale": "Grid covers the table collision top face; points beyond it are out of bounds. An explicit [xmin, xmax, ymin, ymax] list is also accepted.", "evidence": ["measured:all_cases:table_collision_box_half_extent_0.5x0.6_top_z_0.900"]},
+    "supersample": {"value": 3, "unit": "count", "rationale": "Samples per cell axis; a cell stores the maximum sampled top height, so missed geometry is bounded by resolution/(2*supersample).", "evidence": ["unvalidated_default:rasterization_accuracy_tradeoff"]},
+    "max_object_height_m": {"value": 0.6, "unit": "m", "rationale": "Guard against wrong Z sign or corrupt poses; the tallest Spatial fixture (cabinet) is below 0.35 m above the table.", "evidence": ["measured:task09_init000_seed0:cabinet_top_below_table_plus_0.35m"]},
+    "overhang_min_gap_m": {"value": 0.02, "unit": "m", "rationale": "A free vertical gap at least this large below a cell's top surface marks a 2.5D undercut (drawer cavity, cabinet lip) where exact collision checks are required.", "evidence": ["unvalidated_default:2.5D_fidelity_flag"]},
+    "query_mode": {"value": "cell", "unit": "enum", "rationale": "Conservative per-cell maximum; 'bilinear' is offered for smooth plots, not for collision costs.", "evidence": ["unvalidated_default:conservative_collision_query"]},
+    "xy_inflation_m": {"value": 0.0, "unit": "m", "rationale": "Additional grey dilation of forbidden obstacles; footprint sampling already models the gripper and carried bowl.", "evidence": ["unvalidated_default:footprint_sampling_preferred"]},
+    "out_of_bounds_policy": {"value": "penalty", "unit": "enum", "rationale": "Off-map or unsupported cells get a fixed violation so MPPI weights stay finite; 'reject' returns an infinite cost.", "evidence": ["unvalidated_default:finite_mppi_costs"]},
+    "out_of_bounds_violation_m": {"value": 0.05, "unit": "m", "rationale": "Equivalent to 5 cm penetration, larger than any phase margin.", "evidence": ["unvalidated_default:dominates_phase_margins"]},
+    "gripper_points_ee_m": {"value": {"finger_x": [-0.0105, 0.0105], "finger_thickness_y": 0.0265, "finger_bottom_z": 0.0093, "open_qpos": 0.0389, "hand_box": [[-0.0316, 0.0316], [-0.104, 0.1004], -0.031]}, "unit": "m", "rationale": "Finger collision bounds in the EE frame (EE +z points down): finger 1 spans y in [q0, q0+thickness], finger 2 y in [q1-thickness, q1], bottom at finger_bottom_z; the hand bottom face is 3.1 cm above the EE. Without measured gripper_qpos the recorded open width is used (conservative).", "evidence": ["measured:task00_init000_seed0:states0-78:finger_inner_face_y_equals_gripper_qpos_within_0.2mm", "measured:task05_init001_seed0:state0:identical_bounds", "measured:task09_init000_seed0:state0:identical_bounds"]},
+    "gripper_disk_radius_m": {"value": 0.066, "unit": "m", "rationale": "Rotation-invariant fallback footprint (open finger half-span) when a rollout supplies no EE orientation.", "evidence": ["measured:task00_init000_seed0:state0:finger_half_span_0.0653m"]},
+    "gripper_lowest_below_ee_m": {"value": 0.0093, "unit": "m", "rationale": "Finger lowest point below the EE for the rotation-invariant fallback.", "evidence": ["measured:task00_init000_seed0:state0:finger_ee_frame_max_z_0.0093m"]},
+    "footprint_spacing_m": {"value": 0.005, "unit": "m", "rationale": "Spacing of gripper and carried-object footprint samples; must not exceed resolution_m so no map cell under a footprint is skipped (thinnest Spatial obstacle parts: stove 4.4 mm, ramekin 7.5 mm).", "evidence": ["measured:task04_init000_seed0:state0:thinnest_projected_box_widths", "spec:package_D:footprint_sampling"]},
+    "carried_base_band_m": {"value": 0.01, "unit": "m", "rationale": "Carried-object points within this height of its lowest point form its base; the base polygon is filled at footprint spacing so a narrow obstacle cannot pass between box corners.", "evidence": ["unvalidated_default:bowl_base_box_thickness"]},
+    "phase_profiles": {
+      "value": {
+        "START": {"margin_m": 0.02, "weight": 1.0, "gripper_contacts": {}, "carried_contacts": {}},
+        "MOVE_ABOVE": {"margin_m": 0.03, "weight": 1.0, "gripper_contacts": {}, "carried_contacts": {}},
+        "APPROACH": {"margin_m": 0.01, "weight": 1.0, "gripper_contacts": {"bowl": 0.05}, "carried_contacts": {}},
+        "GRASP": {"margin_m": 0.005, "weight": 1.0, "gripper_contacts": {"bowl": 0.05}, "carried_contacts": {}},
+        "LIFT": {"margin_m": 0.01, "weight": 1.0, "gripper_contacts": {}, "carried_contacts": {"support": 0.005}},
+        "TRANSPORT": {"margin_m": 0.03, "weight": 1.0, "gripper_contacts": {}, "carried_contacts": {}},
+        "PLACE": {"margin_m": 0.01, "weight": 1.0, "gripper_contacts": {}, "carried_contacts": {"plate": 0.005}},
+        "RELEASE": {"margin_m": 0.005, "weight": 1.0, "gripper_contacts": {"bowl": 0.05}, "carried_contacts": {"plate": 0.005}},
+        "RETREAT": {"margin_m": 0.02, "weight": 1.0, "gripper_contacts": {"bowl": 0.05}, "carried_contacts": {}},
+        "PRE_EXTRACT": {"margin_m": 0.02, "weight": 1.0, "gripper_contacts": {}, "carried_contacts": {}},
+        "RECOVER": {"margin_m": 0.02, "weight": 1.0, "gripper_contacts": {}, "carried_contacts": {}},
+        "DONE": {"margin_m": 0.02, "weight": 1.0, "gripper_contacts": {}, "carried_contacts": {}}
+      },
+      "unit": "m",
+      "rationale": "Per-phase clearance margin, relative weight, and intended contacts as role -> maximum allowed penetration (m). The FSM's own intended-contact pairs are added at query time. The held bowl is never a static obstacle. Gripper/bowl tolerance (0.05 m) covers fingers beside the rim wall inside a 5 mm cell whose stored maximum is the rim top: nominal grasps reach 0.044 m below it, so this term only bounds gross penetration; plate/support tolerance matches the FSM penetration_limit_m.",
+      "evidence": ["measured:tasks0-3,6-9_init000_seed0:nominal_grasp_finger_depth_below_bowl_cell_max_0.044m", "unvalidated_default:margins_pending_online_calibration", "spec:package_D:phase_specific_margins_and_intended_contacts", "config:phases/fsm.json:penetration_limit_m=0.005"]
+    }
+  },
+  "task_overrides": {
+    "4": {
+      "fidelity": {"value": "cavity_fallback_required", "unit": "enum", "rationale": "The target bowl starts inside the top drawer under the cabinet top; a single-valued height map cannot represent that free space. Costs remain conservative and every sample touching an undercut is flagged for exact geometry or constrained fallback.", "evidence": ["spec:package_D:task4_drawer_cavity_limitation"]}
+    }
+  },
+  "provenance": {"measurement_cases": ["task00_init000_seed0", "task05_init001_seed0", "task09_init000_seed0"], "code_revision": "heightmaps-clearance"}
+}

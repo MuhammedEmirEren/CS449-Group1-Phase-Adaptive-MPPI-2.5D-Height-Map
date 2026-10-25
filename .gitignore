@@ -22,3 +22,5 @@ outputs/**
 *.safetensors
 .ipynb_checkpoints/
 
+project_specs/
+

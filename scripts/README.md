@@ -17,3 +17,7 @@ case and optionally executes explicit phase components. `--strict-acceptance`
 returns status 2 while required gates are blocked. `--mode online` currently
 produces a request-validation preflight, not a simulator run. See
 [phase integration](../docs/setup/phase_integration.md) for provider and report schemas.
+
+`evaluate_heightmaps.py --output <directory>` builds maps for every recorded episode and
+writes contact agreement, nominal clearance by live FSM phase, candidate-cost ordering,
+shift tracking and overlay figures. It exits 1 on a case error or failed hard check.
