@@ -14,7 +14,7 @@ from phase_mppi.heightmaps import (ArchiveScenes, scene_from_sim, task_from_sim,
 scenes = ArchiveScenes(episode_dir)               # recorded, checksummed scene archive
 scene, task = scenes.at(t), scenes.task           # or scene_from_sim(env), task_from_sim(env, id)
 hmap = build_map(scene, task)                     # SceneGeometry, TaskSpec -> HeightMap
-hmap, report = refresh_map(hmap, new_scene)       # rebuild only if an obstacle layer moved
+hmap, report = refresh_map(hmap, new_scene)       # rebuild unless no obstacle pose changed
 features = clearance_features(rollout, phase_decision, hmap)
 features.cost            # (K,) m^2, lower is better; step 5 applies its own weight
 features.candidate(k)    # JSON diagnostics for one candidate
@@ -113,11 +113,19 @@ smoothness and nominal-deviation terms; MPPI needs no gradients.
 
 ## Refresh
 
-`refresh_map` compares every obstacle layer's geom positions with the map source.
-Robot motion alone never rebuilds. Any layer moving more than 0.1 mm (the carried
-bowl, a pushed object, a new variant) triggers a full rebuild from the current
-scene, so the old bowl location is never kept as a phantom obstacle. A different
-case/variant always rebuilds. Rebuild after every reset/variation.
+`refresh_map` compares every obstacle layer's geom membership, positions and
+orientations with the map source, exactly. Robot motion alone never rebuilds. Any
+change at all (the carried bowl, a pushed object, settling jitter, a new variant)
+triggers a full rebuild from the current scene, so the result always equals
+`build_map(scene, task)`: the map depends on the current state only, never on how it
+was reached, and the old bowl location is never kept as a phantom obstacle. A
+different case/variant always rebuilds. Rebuild after every reset/variation.
+
+There is deliberately no tolerance. A former 0.1 mm threshold, accumulated since the
+last rebuild, left 1-7 cells stale by up to 62 mm (one-cell edge shifts) in tasks 4
+and 5, and for 80 steps when an object stopped below the threshold. In simulation,
+resting objects jitter by about 1e-9 m per step, so in practice the map is rebuilt
+once per real control step (about 50 ms), not per MPPI candidate.
 
 ## Limitations
 

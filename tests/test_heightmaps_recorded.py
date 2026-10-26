@@ -78,6 +78,21 @@ def test_refresh_follows_carried_bowl_without_phantom():
     assert np.isfinite(later.layers[later.layer_index(scenes.task.plate), i, j])   # over plate
 
 
+@pytest.mark.parametrize("task, init, states", [(4, 0, range(40, 61)), (5, 0, range(236, 260))])
+def test_refreshed_map_equals_fresh_build_along_recorded_runs(task, init, states):
+    """A refreshed map depends on the current state only, not on how it was reached.
+
+    The windows held cells stale under the former 0.1 mm refresh tolerance.
+    """
+    scenes = episode(task, init)
+    height_map = build_map(scenes.at(states[0]), scenes.task)
+    for index in states[1:]:
+        height_map, report = refresh_map(height_map, scenes.at(index), scenes.task)
+        if not report["rebuilt"]:
+            fresh = build_map(scenes.at(index), scenes.task)
+            np.testing.assert_array_equal(height_map.layers, fresh.layers, err_msg=str(index))
+
+
 def test_batched_candidates_rank_safe_above_colliding():
     scenes = episode(0)
     with np.load(scenes.path / "trajectory.npz", allow_pickle=False) as arrays:

@@ -81,6 +81,7 @@ class HeightMap:
     fidelity: str
     source: Mapping
     layer_geom_xpos: Mapping
+    layer_geom_xmat: Mapping
     provenance: Mapping
     config: HeightMapConfig
     frame: str = "world"
@@ -208,6 +209,20 @@ class HeightMap:
         for name in set(layers) - set(self.layer_geom_xpos):
             result[name] = math.inf
         return result
+
+    def changed_layers(self, scene: SceneGeometry):
+        """Layers whose geoms differ from the map source at all, with their displacement.
+
+        Exact comparison of membership, positions and orientations: a sub-millimetre move
+        can still flip a cell, so any tolerance would make the map depend on history.
+        """
+        xmat = np.asarray(scene.geom_xmat).reshape(-1, 9)
+        changed = {}
+        for name, moved in self.displacement(scene).items():
+            if moved > 0 or not np.array_equal(
+                    xmat[list(self.layer_geom_xpos[name][0])], self.layer_geom_xmat[name]):
+                changed[name] = moved
+        return changed
 
     def footprint_centroid(self, name, min_height_m=0.001):
         """XY centroid of cells where a layer rises above the table (diagnostics)."""
@@ -368,6 +383,8 @@ def build_map(scene: SceneGeometry, task: TaskSpec, config: HeightMapConfig | No
         raise ValueError("map has no supported cells")
     layer_xpos = {n: (tuple(sorted(groups[n])), _frozen_array(scene.geom_xpos[sorted(groups[n])]))
                   for n in names}
+    xmat = np.asarray(scene.geom_xmat).reshape(-1, 9)
+    layer_xmat = {n: _frozen_array(xmat[sorted(groups[n])]) for n in names}
     source = dict(scene_identity=scene.identity(), scene_source=scene.source,
                   case=None if scene.case is None else scene.case.to_dict(),
                   state_index=scene.state_index, time_s=scene.time_s)
@@ -385,24 +402,25 @@ def build_map(scene: SceneGeometry, task: TaskSpec, config: HeightMapConfig | No
         overhang=_frozen_array(overhang),
         roles=MappingProxyType(dict(bowl=task.bowl, plate=task.plate, support=task.support)),
         task_id=task.task_id, fidelity=config.fidelity, source=MappingProxyType(source),
-        layer_geom_xpos=MappingProxyType(layer_xpos), provenance=MappingProxyType(provenance),
+        layer_geom_xpos=MappingProxyType(layer_xpos),
+        layer_geom_xmat=MappingProxyType(layer_xmat), provenance=MappingProxyType(provenance),
         config=config)
 
 
-def refresh_map(height_map: HeightMap, scene: SceneGeometry, task: TaskSpec | None = None,
-                tolerance_m=1e-4):
-    """Rebuild when any layer moved or the scene changed; never keep phantom obstacles.
+def refresh_map(height_map: HeightMap, scene: SceneGeometry, task: TaskSpec | None = None):
+    """Rebuild when any layer pose changed or the scene changed; never keep stale cells.
 
-    Robot motion alone does not trigger a rebuild. Returns (map, report); when no layer
-    moved by more than ``tolerance_m`` the same map object is returned.
+    Robot motion alone does not trigger a rebuild. Returns (map, report); the same map
+    object is returned only when every layer geom pose is unchanged, so the result always
+    equals ``build_map(scene, task)``.
     """
     task = task or TaskSpec(height_map.task_id, height_map.roles["bowl"],
                             height_map.roles["plate"], height_map.roles["support"])
     if scene.case is not None and height_map.source["case"] not in (None, scene.case.to_dict()):
         return build_map(scene, task, height_map.config), dict(rebuilt=True, moved={},
                                                                reason="different case/variant")
-    moved = {name: d for name, d in height_map.displacement(scene).items() if d > tolerance_m}
+    moved = height_map.changed_layers(scene)
     if not moved:
-        return height_map, dict(rebuilt=False, moved={}, reason="no layer moved")
+        return height_map, dict(rebuilt=False, moved={}, reason="no layer pose changed")
     return build_map(scene, task, height_map.config), dict(rebuilt=True, moved=moved,
-                                                           reason="layer motion")
+                                                           reason="layer pose change")

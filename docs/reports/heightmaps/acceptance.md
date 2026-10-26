@@ -1,9 +1,11 @@
 # Height maps and clearance: validation record
 
 Recorded 2026-10-25 on branch `heightmaps-clearance` (base `9026b01`), Python 3.12.14,
-NumPy 2.x, against the Git LFS collection `20261019T210917210892Z`. All checks are
-offline on recorded simulator state. No live simulator, shifted variant or MPPI
-run was executed, so this record supports the map/cost interface, not task success.
+NumPy 2.x, against the Git LFS collection `20261019T210917210892Z`. The checks below
+are offline on recorded simulator state; a live-simulator check was added on
+2026-10-26 (see [Live simulator check](#live-simulator-check)). No step-2 shifted
+variant or MPPI run was executed, so this record supports the map/cost interface,
+not task success.
 
 Reproduce: `python scripts/evaluate_heightmaps.py --output <new-dir>`, which writes
 `summary.json`, `cases.jsonl` (one row per episode) and `figures/`, then
@@ -18,8 +20,12 @@ Reproduce: `python scripts/evaluate_heightmaps.py --output <new-dir>`, which wri
 | Camera overlay | Map tops land on the recorded objects for tasks 0/3/4/5/7/9 (figures); plate-minus-bowl intensity 44-72 for all ten tasks | Mirrored-u convention; other conventions fail on some tasks |
 | Shift tracking | 420/420 rigid +x/+y shifts of 3.3/5/10 cm: footprint centroid error <= 3.0 mm | Synthetic translations of the recorded geometry; tolerance one cell |
 | Candidate ordering | 49/49 measured cases monotone; highest path free, lowest colliding | 8-step nominal XY path at +15...-3 cm about the tallest obstacle; MOVE_ABOVE and TRANSPORT |
-| Carried-object refresh | Bowl layer rebuilt as it moves; old location empty | Robot-only motion never rebuilds |
-| Tests | 48 new height-map tests pass (24 synthetic, 24 recorded) | Full suite: 224 passed; 1 pre-existing notebook-staleness failure on `main` |
+| Carried-object refresh | Bowl layer rebuilt as it moves; old location empty; refreshed map equals a fresh build | Robot-only motion never rebuilds; exact pose comparison (see calibration) |
+| Tests | 51 height-map tests pass (25 synthetic, 26 recorded) | Full suite: 227 passed; 1 pre-existing notebook-staleness failure on `main` |
+
+`cases.jsonl` was regenerated on 2026-10-26 after the exact refresh. Every table in
+this record is unchanged; only map rebuild counts and sub-micrometre clearance values
+differ, and `summary.json` is identical.
 
 ### MuJoCo contact agreement (bowl support contacts, all states, 30 episodes)
 
@@ -66,6 +72,35 @@ Interpretation, not a map defect:
 - Finger-to-bowl penetration needed up to 44 mm below the per-cell rim maximum,
   which set the 50 mm finger/bowl tolerance (see limitations).
 
+## Live simulator check
+
+Recorded 2026-10-26 on macOS (arm64), Python 3.12.14, robosuite 1.4.0, MuJoCo 3.8.1,
+hf-libero 0.1.4, no VLA. Reproduce: `python scripts/check_heightmaps_live.py` (writes
+`outputs/heightmaps_live/`: JSON, live overlays and side-by-side replay videos).
+
+| Case | Live vs archived map at reset | Replay | Map error over replay | Stale cells | Live shifts |
+| --- | --- | --- | --- | --- | --- |
+| task 0 init 0 | 6e-14 m | 78 steps, success | <= 6e-9 m | 0 | 12/12, error < 1e-16 m |
+| task 3 init 0 | 1e-13 m | 83 steps, success | <= 5e-9 m | 0 | 12/12 |
+| task 4 init 0 | 4e-11 m | 118 steps, success | <= 2e-8 m | 0 | 12/12 |
+| task 5 init 2 | not comparable (see note) | 97 steps, success | <= 1e-7 m | 0 | 12/12 |
+| task 7 init 0 | 3e-13 m | 113 steps, success | <= 4e-8 m | 0 | 12/12 |
+| task 9 init 0 | 3e-13 m | 111 steps, success | <= 3e-8 m | 0 | 12/12 |
+
+- The restored live frame equals the recorded agentview frame in every case, and the
+  plate-minus-bowl overlay contrast is 44-72, as offline.
+- Replay map error compares a fresh live build with a build of the archived state at
+  every step; robot EE paths agree within 1e-9 m. Stale cells count cells where the
+  refreshed map differs from a fresh build. Before the exact refresh (below) they
+  were nonzero in tasks 4 (2 steps, up to 309 cells) and 5 (6 steps, up to 366 cells).
+- Live shifts translate the bowl and plate free joints by +-5 cm in X/Y and +10 cm in
+  X and Y, then call `sim.forward()` without a physics step: they confirm the live map
+  follows the simulator, not that the shifted scene is stable.
+- Task 5 init 2's archived initial bowl geometry differs from its restored snapshot by
+  0.38 mm (the known initial-pose inconsistency of this provisional case), which flips
+  edge cells; from step 1 on the live and archived maps agree. Task 5 inits 0/1 are
+  recorded failures without replay and are not used.
+
 ## Calibration decisions made from this data
 
 - The gripper footprint uses measured collision bounds in the EE frame; the finger
@@ -76,11 +111,19 @@ Interpretation, not a map defect:
   spacing after a synthetic test showed corner-only points could straddle a post.
 - Under the carried bowl, a forbidden surface below an intended-contact surface (the
   table under the plate) is skipped; fingers keep the table forbidden under the bowl.
+- `refresh_map` compares layer poses exactly instead of with a 0.1 mm accumulated
+  tolerance. Across all 3,476 recorded states the tolerance left a cached map that
+  differed from a fresh build in 4 states of tasks 4/5 (1-7 cells, 28-62 mm one-cell
+  edge shifts) and in 80 consecutive task-5 states (1 cell, 1.3 mm). Stale values were
+  within the 0.8 mm rasterization bound sideways, so collision safety was not at risk,
+  but the map depended on history, breaking reproducibility and the planned 1e-7 MPPI
+  isolation checks. Resting objects jitter every step, so maps are now rebuilt about
+  once per control step (~50 ms), not per candidate.
 
 ## Not yet validated
 
-- Live simulator maps (`scene_from_sim`) and real step-2 shifted variants: the code
-  mirrors the recording archive's field access but has not run against LIBERO here.
+- Real step-2 shifted variants, settled by physics. Live maps were checked on macOS
+  only (six cases above); the Colab/Linux runtime has not run the live script.
 - Margins and weights are unvalidated defaults until MPPI runs online.
 - Task 4 needs exact collision checks or a constrained fallback (every candidate is
   flagged `requires_exact_check`). The FSM also marks it unsupported.

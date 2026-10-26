@@ -228,6 +228,17 @@ def test_refresh_ignores_robot_motion_and_removes_phantom_obstacles(height_map):
     assert at(fresh, 0.3, -0.2) == pytest.approx(TABLE_Z + 0.05)
 
 
+def test_refresh_rebuilds_on_any_obstacle_pose_change(height_map):
+    nudged = scene(bowl_g0=dict(pos=(.1 + 1e-7, 0, TABLE_Z + .025)))
+    fresh, report = refresh_map(height_map, nudged)
+    assert report["rebuilt"] and report["moved"]["bowl"] == pytest.approx(1e-7)
+    turned = scene(cookies_g0=dict(rot=rot_z(.3)))         # rotation in place, centre fixed
+    fresh, report = refresh_map(height_map, turned)
+    assert report["rebuilt"] and report["moved"] == {"cookies": 0.0}
+    np.testing.assert_array_equal(fresh.layers, build_map(turned, TASK).layers)
+    assert not np.array_equal(fresh.layers, height_map.layers)
+
+
 def test_shifted_obstacles_translate_by_measured_amount(height_map):
     rows = shift_check(scene(), TASK, height_map, shifts_m=(0.05, 0.10, 0.033))
     assert all(r["status"] == "measured" for r in rows)

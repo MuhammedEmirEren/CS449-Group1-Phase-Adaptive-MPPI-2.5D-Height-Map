@@ -132,7 +132,7 @@ def replay(env, scenes, task, live_map, video):
 
     Map errors are only scored on steps whose live geometry equals the recorded geometry:
     elsewhere a sub-millimetre pose difference can flip a whole cell. Cells where the
-    refreshed map differs from a fresh build are counted separately (refresh tolerance).
+    refreshed map differs from a fresh build are counted separately (stale refresh).
     """
     trace = np.load(scenes.path / "trajectory.npz", allow_pickle=False)
     roles = scene_roles(env)
