@@ -9,7 +9,7 @@ from typing import Mapping
 import numpy as np
 
 from phase_mppi.phases.guards import (
-    grasp_evidence, guard_metrics, hysteresis, load_profile, motion_metrics,
+    grasp_evidence, guard_metrics, hysteresis, in_descent_corridor, load_profile, motion_metrics,
 )
 from phase_mppi.phases.targets import capture_held, phase_target, relative_transform
 
@@ -163,6 +163,31 @@ def _phase_error(phase, metrics, observation, target, profile):
     return 1.0
 
 
+def _descent_handoff(observation, previous, metrics, profile, phase):
+    """Confirm consecutive observed descent intervals toward the phase's live goal."""
+    before = dict(previous.guard_metrics)
+    approach = phase == "MOVE_ABOVE"
+    height_key = "ee_z_m" if approach else "bowl_bottom_m"
+    distance_key = "approach_distance_m" if approach else "placement_distance_m"
+    streak_key = "approach_descent_steps" if approach else "placement_descent_steps"
+    xy = metrics["grasp_xy_error_m" if approach else "placement_xy_error_m"]
+    height = (metrics["grasp_height_error_m"] if approach else
+              metrics["plate_gap_m"] - profile.value("placement_gap_m"))
+    same_phase = previous.phase == phase and previous.status == "running"
+    observed = height_key in before and distance_key in before
+    descending = (same_phase and observed
+                  and (before[height_key] - metrics[height_key]) / observation.dt + 1e-9
+                  >= profile.value("descent_speed_m_s")
+                  and metrics[distance_key] <= before[distance_key] + 1e-9
+                  and in_descent_corridor(xy, height, profile))
+    # A pending loss/unknown contact frame cannot contribute to a placement handoff.
+    if not approach and not previous.planning_allowed:
+        descending = False
+    steps = int(before.get(streak_key, 0)) + 1 if descending else 0
+    metrics[streak_key] = steps
+    return steps >= profile.value("descent_confirm_steps")
+
+
 def advance(observation, memory=None, task_profile=None):
     """Consume one real state; candidate rollouts must use separate memory."""
     previous = reset_memory() if memory is None else memory
@@ -227,6 +252,7 @@ def advance(observation, memory=None, task_profile=None):
                       profile_status=profile.calibration.get("status", "uncalibrated"),
                       source_identity=observation.source_identity, status="running")
     metrics = guard_metrics(observation, profile, current.held_object)
+    metrics.update(approach_descent_steps=0, placement_descent_steps=0)
     if observation.success:
         unobserved = tuple(phase for phase in NORMAL_PATH[1:-1] if phase not in current.history
                            or (phase == "RELEASE" and not current.release_observed))
@@ -294,10 +320,11 @@ def advance(observation, memory=None, task_profile=None):
         aligned = hysteresis(metrics["grasp_xy_error_m"], profile.value("xy_enter_m"),
                              profile.value("xy_exit_m"), current.guard_active)
         current = replace(current, guard_active=aligned)
-        if ready and aligned and observation.ee.xyz[2] >= (
-                phase_target("APPROACH", observation, None, profile).xyz[2]
-                - profile.value("grasp_z_enter_m")):
-            current = _transition(current, "APPROACH", observation.time_s, "aligned_for_approach")
+        descending = _descent_handoff(observation, previous, metrics, profile, phase)
+        if (ready and (aligned or descending)
+                and metrics["grasp_height_error_m"] >= -profile.value("grasp_z_enter_m")):
+            reason = "approach_descent_corridor" if descending and not aligned else "aligned_for_approach"
+            current = _transition(current, "APPROACH", observation.time_s, reason)
     elif phase == "APPROACH":
         aligned = hysteresis(metrics["grasp_xy_error_m"], profile.value("xy_enter_m"),
                              profile.value("xy_exit_m"), current.guard_active)
@@ -345,10 +372,13 @@ def advance(observation, memory=None, task_profile=None):
             aligned = hysteresis(metrics["placement_xy_error_m"], profile.value("xy_enter_m"),
                                  profile.value("xy_exit_m"), current.guard_active)
             current = replace(current, guard_active=aligned)
-            safe_height = (metrics["bowl_bottom_m"] + 1e-9 >= max(observation.support_height_m,
-                           observation.plate_height_m) + profile.value("lift_clearance_m"))
-            if ready and aligned and safe_height:
-                current = _transition(current, "PLACE", observation.time_s, "above_live_plate")
+            descending = _descent_handoff(observation, previous, metrics, profile, phase)
+            # LIFT already verified source clearance. Destination descent must not
+            # require climbing back above the source's old support height.
+            nonpenetrating = metrics["plate_gap_m"] >= -profile.value("penetration_limit_m")
+            if ready and (aligned or descending) and nonpenetrating:
+                reason = "placement_descent_corridor" if descending and not aligned else "above_live_plate"
+                current = _transition(current, "PLACE", observation.time_s, reason)
         elif phase == "PLACE":
             if metrics["plate_gap_m"] < -profile.value("penetration_limit_m"):
                 current = replace(current, status="fallback_required", reason="plate_penetration")
