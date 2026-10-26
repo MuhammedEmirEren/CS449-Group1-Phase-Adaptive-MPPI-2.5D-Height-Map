@@ -21,3 +21,11 @@ produces a request-validation preflight, not a simulator run. See
 `evaluate_heightmaps.py --output <directory>` builds maps for every recorded episode and
 writes contact agreement, nominal clearance by live FSM phase, candidate-cost ordering,
 shift tracking and overlay figures. It exits 1 on a case error or failed hard check.
+
+`check_heightmaps_live.py [--cases <slug> ...] [--no-video]` repeats the map checks in a
+live LIBERO simulator (no VLA/GPU): live versus archived maps, a replay of the recorded
+actions with per-step refresh, and bowl/plate translations through their free joints.
+Writes `outputs/heightmaps_live/` (JSON, overlay PNGs, side-by-side MP4s). On macOS,
+`lerobot[libero]` skips LIBERO, so install `robosuite==1.4.0`, `bddl==1.0.1`,
+`mujoco<3.9` and `hydra-core`, then `hf-libero==0.1.4 robomimic==0.2.0` with `--no-deps`
+(their EGL probe does not build on macOS); the script sets `MUJOCO_GL=cgl`.
