@@ -26,6 +26,8 @@ PARAMETER_UNITS = {
     "recovery_timeout_s": "s", "progress_epsilon_m": "m",
     "recovery_limit": "count", "reach_xy_m": "m",
     "reach_z_min_m": "m", "reach_z_max_m": "m",
+    "descent_corridor_slope": "ratio", "descent_speed_m_s": "m/s",
+    "descent_confirm_steps": "steps",
 }
 
 
@@ -68,6 +70,11 @@ class TaskProfile:
                 or not 0 < self.parameters["motion_drift_fraction"] < 1
                 or self.parameters["grasp_confirm_s"] <= 0
                 or self.parameters["loss_confirm_s"] <= 0
+                or self.parameters["descent_corridor_slope"] <= 0
+                or self.parameters["descent_speed_m_s"] <= 0
+                or self.parameters["descent_confirm_steps"] < 1
+                or self.parameters["descent_confirm_steps"]
+                != int(self.parameters["descent_confirm_steps"])
                 or self.parameters["phase_timeout_s"] <= 0
                 or self.parameters["stall_timeout_s"] <= 0
                 or self.parameters["recovery_timeout_s"] <= 0):
@@ -173,6 +180,13 @@ def hysteresis(value, enter, exit, active=False):
     return bool(value <= (exit if active else enter))
 
 
+def in_descent_corridor(xy_error_m, height_above_goal_m, profile):
+    """Destination-relative phase region; obstacle clearance remains a separate check."""
+    radius = max(profile.value("xy_enter_m"),
+                 profile.value("descent_corridor_slope") * max(0.0, height_above_goal_m))
+    return bool(xy_error_m <= radius + 1e-9)
+
+
 def rotation_distance(first, second):
     cosine = (np.trace(np.asarray(first).T @ np.asarray(second)) - 1) / 2
     return float(np.arccos(np.clip(cosine, -1, 1)))
@@ -205,15 +219,21 @@ def guard_metrics(observation, profile, held_object=None):
     points = bowl_world_points(observation)
     bottom = float(np.min(points[:, 2]))
     relative = relative_transform(observation.ee, observation.bowl)
+    approach_delta = np.asarray(observation.ee.xyz) - np.asarray(grasp.xyz)
+    plate_xy = float(np.linalg.norm(
+        np.asarray(observation.bowl.xyz)[:2] - np.asarray(observation.plate.xyz)[:2]))
+    placement_height = bottom - observation.plate_height_m - profile.value("placement_gap_m")
     values = {
-        "grasp_xy_error_m": float(np.linalg.norm(
-            np.asarray(observation.ee.xyz)[:2] - np.asarray(grasp.xyz)[:2])),
+        "grasp_xy_error_m": float(np.linalg.norm(approach_delta[:2])),
         "grasp_z_error_m": abs(float(observation.ee.xyz[2] - grasp.xyz[2])),
+        "grasp_height_error_m": float(approach_delta[2]),
+        "approach_distance_m": float(np.linalg.norm(approach_delta)),
+        "ee_z_m": float(observation.ee.xyz[2]),
         "bowl_bottom_m": bottom,
         "support_clearance_m": bottom - observation.support_height_m,
         "plate_gap_m": bottom - observation.plate_height_m,
-        "placement_xy_error_m": float(np.linalg.norm(
-            np.asarray(observation.bowl.xyz)[:2] - np.asarray(observation.plate.xyz)[:2])),
+        "placement_xy_error_m": plate_xy,
+        "placement_distance_m": float(np.hypot(plate_xy, placement_height)),
         "grasp_evidence": grasp_evidence(observation),
         "reachable": bool(
             np.linalg.norm(np.asarray(grasp.xyz)[:2]) <= profile.value("reach_xy_m")

@@ -510,3 +510,107 @@ def test_malformed_configuration_is_rejected(tmp_path, problem):
     malformed.write_text(json.dumps(config), encoding="utf-8")
     with pytest.raises(ValueError):
         load_profile(0, malformed)
+
+
+def at_transport(source_height_m=0.8):
+    obs, decision, task_profile = while_held()
+    if source_height_m != obs.support_height_m:
+        obs = next_frame(obs, support_height_m=source_height_m)
+        decision = advance(obs, decision.next_memory, task_profile)
+        assert decision.phase == "LIFT"
+    assert decision.guard_metrics["support_clearance_m"] < task_profile.value("lift_clearance_m")
+    target = decision.target
+    obs = next_frame(obs, ee=target, support_contact=False,
+                     bowl=shift(obs.bowl, np.asarray(target.xyz) - obs.ee.xyz))
+    decision = advance(obs, decision.next_memory, task_profile)
+    assert decision.phase == "TRANSPORT"
+    return obs, decision, task_profile
+
+
+def descent_case(phase):
+    if phase == "MOVE_ABOVE":
+        task_profile = profile()
+        obs = replace(observation(), ee=Pose((0.18, 0.0, 0.98), (0, 0, 0, 1)))
+        decision = advance(obs, task_profile=task_profile)
+    else:
+        obs, decision, task_profile = at_transport()
+        delta = np.array([0.48, 0.1, 0.94]) - obs.bowl.xyz
+        obs = next_frame(obs, ee=shift(obs.ee, delta), bowl=shift(obs.bowl, delta))
+        decision = advance(obs, decision.next_memory, task_profile)
+    assert decision.phase == phase
+    return obs, decision, task_profile
+
+
+@pytest.mark.parametrize("phase,following", [("MOVE_ABOVE", "APPROACH"), ("TRANSPORT", "PLACE")])
+def test_two_goal_directed_descents_handoff_before_tight_xy_alignment(phase, following):
+    obs, decision, task_profile = descent_case(phase)
+    previous_target_z = decision.target.xyz[2]
+    for index in range(2):
+        changes = {"ee": shift(obs.ee, [-0.005, 0, -0.004])}
+        if phase == "TRANSPORT":
+            changes["bowl"] = shift(obs.bowl, [-0.005, 0, -0.004])
+        obs = next_frame(obs, **changes)
+        decision = advance(obs, decision.next_memory, task_profile)
+        metric = "grasp_xy_error_m" if phase == "MOVE_ABOVE" else "placement_xy_error_m"
+        assert decision.guard_metrics[metric] > task_profile.value("xy_enter_m")
+        if index == 0:
+            assert decision.phase == phase
+            duplicate = advance(obs, decision.next_memory, task_profile)
+            assert duplicate == decision and duplicate.next_memory is decision.next_memory
+    assert decision.phase == following
+    assert decision.target.xyz[2] < previous_target_z
+
+
+@pytest.mark.parametrize("phase", ["MOVE_ABOVE", "TRANSPORT"])
+@pytest.mark.parametrize("problem", ["outside_corridor", "moving_away"])
+def test_descent_outside_the_corridor_or_away_from_the_goal_does_not_handoff(phase, problem):
+    obs, decision, task_profile = descent_case(phase)
+    if problem == "outside_corridor":
+        changes = {"ee": shift(obs.ee, [0.1, 0, 0])}
+        if phase == "TRANSPORT":
+            changes["bowl"] = shift(obs.bowl, [0.1, 0, 0])
+        obs = next_frame(obs, **changes)
+        decision = advance(obs, decision.next_memory, task_profile)
+    delta = [0, 0, -0.004] if problem == "outside_corridor" else [0.008, 0, -0.002]
+    for _ in range(3):
+        changes = {"ee": shift(obs.ee, delta)}
+        if phase == "TRANSPORT":
+            changes["bowl"] = shift(obs.bowl, delta)
+        obs = next_frame(obs, **changes)
+        decision = advance(obs, decision.next_memory, task_profile)
+        assert decision.phase == phase
+
+
+@pytest.mark.parametrize("plate_gap_m", [0.02, -0.01])
+def test_placement_handoff_uses_plate_height_after_source_clearance(plate_gap_m):
+    obs, decision, task_profile = at_transport(source_height_m=1.0)
+    destination = np.array([*obs.plate.xyz[:2], obs.plate_height_m + 0.02 + plate_gap_m])
+    delta = destination - obs.bowl.xyz
+    obs = next_frame(obs, ee=shift(obs.ee, delta), bowl=shift(obs.bowl, delta))
+    decision = advance(obs, decision.next_memory, task_profile)
+    assert decision.guard_metrics["support_clearance_m"] < 0
+    assert decision.held_object is not None
+    if plate_gap_m >= 0:
+        assert decision.phase == "PLACE"
+    else:
+        assert decision.phase != "PLACE"
+
+
+@pytest.mark.parametrize("possession", ["missing", "lost", "unknown"])
+def test_diagonal_placement_handoff_requires_current_possession(possession):
+    obs, decision, task_profile = descent_case("TRANSPORT")
+    if possession == "missing":
+        missing = replace(decision.next_memory, held_object=None)
+        rejected = advance(next_frame(obs), missing, task_profile)
+        assert rejected.status == "invalid_input" and rejected.next_memory is missing
+        assert not rejected.planning_allowed
+        return
+    evidence = (False, False) if possession == "lost" else (None, None)
+    for _ in range(3):
+        obs = next_frame(obs, ee=shift(obs.ee, [-0.005, 0, -0.004]),
+                         bowl=shift(obs.bowl, [-0.005, 0, -0.004]),
+                         finger_contacts=evidence, target_grasped=evidence[0])
+        decision = advance(obs, decision.next_memory, task_profile)
+        assert "PLACE" not in decision.next_memory.history
+        assert not decision.planning_allowed
+    assert (decision.held_object is None) == (possession == "lost")
