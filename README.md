@@ -11,6 +11,10 @@ is additionally available through an explicit provisional MPPI-development opt-i
 See [the dataset record](data/manifests/20261019T210917210892Z/README.md).
 Later controllers remain planned; no MPPI success or speedup has been measured.
 
+2.5D height maps and phase-aware clearance features are implemented and validated
+offline on all 30 recorded episodes; see [the height-map contract](docs/architecture/heightmaps.md)
+and [its validation record](docs/reports/heightmaps/acceptance.md).
+
 Portable phase contracts, configuration validation, a composition facade and
 an all-case audit runner are implemented. Live phase providers and the online
 pilot remain pending. See [phase integration](docs/setup/phase_integration.md)
@@ -75,7 +79,7 @@ environment does not install OpenVLA, TensorFlow, LeRobot or MuJoCo.
 | 1 | [VLA and nominal trajectories](work_packages/01_vla_setup_and_nominal_trajectory_recording/README.md) | Emir, Ata | Frozen baseline, synchronized successful and failed traces |
 | 2 | [Scene variations and environment](work_packages/02_scene_variations_and_environment_integration/README.md) | Yiğit, Serdar | Valid cases, repeatable reset, common evaluation |
 | 3 | [FSM and action masks](work_packages/03_manipulation_fsm_and_phase_action_masks/README.md) | Sude, Ata, Emir | Live phase, target, perturbation mask |
-| 4 | [Height maps and clearance](work_packages/04_2.5d_height_maps_and_clearance_costs/README.md) | Serdar, Yiğit | Current geometry grid, footprint clearance costs |
+| 4 | [Height maps and clearance](work_packages/04_2.5d_height_maps_and_clearance_costs/README.md) | Serdar, Yiğit | Current geometry grid, footprint clearance costs (implemented offline) |
 | 5 | [Phase-adaptive and full-space MPPI](work_packages/05_phase_adaptive_and_full_space_mppi/README.md) | Emir, Ata, Sude | Paired controllers, evaluation and plots |
 
 ## Repository map

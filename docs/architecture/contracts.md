@@ -70,7 +70,7 @@ trace can be studied without restoring that snapshot.
 | `load_nominal(path)` | Validated successful replay-verified trace | Implemented |
 | `reset_case / apply_variant / validate_variant` | Read-only WorldState and VariantReport | Planned step 2 |
 | `FSM.update` | PhaseOutput: phase, world target, mask[D], cursor/progress, held state, reason/status | Portable facade/types implemented; live providers pending |
-| `build_map / clearance_features` | HeightMap and batched diagnostics | Planned step 4 |
+| `build_map / clearance_features` | HeightMap and batched diagnostics | Implemented offline; [contract](heightmaps.md) |
 | `MPPI.act` | Executable action + cost/timing/sample diagnostics | Planned step 5 |
 | `evaluate` | Paired ledger with counts, failure/invalid reasons | Planned step 2/5 |
 

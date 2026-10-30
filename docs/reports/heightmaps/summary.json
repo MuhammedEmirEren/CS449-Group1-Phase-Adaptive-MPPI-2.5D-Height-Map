@@ -1,0 +1,15 @@
+{
+  "run_id": "20261019T210917210892Z",
+  "cases": 30,
+  "errors": 0,
+  "failures": [],
+  "shift_tolerance_m": 0.005,
+  "ordering_offsets_m": [
+    0.15,
+    0.1,
+    0.05,
+    0.02,
+    0.0,
+    -0.03
+  ]
+}
