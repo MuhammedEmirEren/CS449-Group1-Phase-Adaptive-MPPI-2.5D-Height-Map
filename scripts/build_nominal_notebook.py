@@ -31,7 +31,8 @@ def source_bundle():
     paths = [p for p in paths if p.relative_to(ROOT).as_posix() not in {
         "src/phase_mppi/vla/dataset.py", "src/phase_mppi/vla/references.py"}
         and not p.relative_to(ROOT).as_posix().startswith(
-            ("src/phase_mppi/phases/", "src/phase_mppi/evaluation/"))]
+            ("src/phase_mppi/phases/", "src/phase_mppi/evaluation/",
+             "src/phase_mppi/heightmaps/", "src/phase_mppi/controllers/"))]
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in paths:
