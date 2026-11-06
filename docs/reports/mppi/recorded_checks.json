@@ -1,0 +1,276 @@
+{
+  "recorded_date": "2026-11-06",
+  "implementation_revision": "931edf15fe086a166eb385977e0d1dd2f2dc0a7b",
+  "source_hash_format": "SHA-256 of Git LF-normalized text",
+  "source_sha256": {
+    "src/phase_mppi/controllers/__init__.py": "ee1558cf596cb36b9283ebfb46590a635ea349fccc53828e8f3df2b2a80d56dd",
+    "src/phase_mppi/controllers/config.py": "6ed4b71d1efa6e9e4f7cbb02bfee558b57d59ba49b7fa20dc76d83dfea1b0cbd",
+    "src/phase_mppi/controllers/costs.py": "bbabde5380530c43591ee9585d07fc21ebf0f10f88e9b375e83608a64a37865a",
+    "src/phase_mppi/controllers/mppi.py": "df143a7b1a08a6db1f8afc28affa99aff4fe36b80ba027a0c6da78a5da7d4049",
+    "src/phase_mppi/controllers/rollouts.py": "8586b5d38a71fc681a900f1df095cc1c8f2f4d0fb6c0ac194a7155da1edc97a3",
+    "src/phase_mppi/controllers/simulator.py": "f898bac2db3939fea48281321f4a4398ccf7725d807365a2545418c144d4760f",
+    "configs/mppi/core.json": "bcf964db70a4aa7c788e0d642d603a9265f8d0f90fed10990e3b407867d1f749",
+    "scripts/check_mppi_core.py": "c653da21c4416aabe7922040d8231be44adaaa9b258bc974f0141bc9c141b751",
+    "notebooks/05_phase_adaptive_mppi.ipynb": "7b7fbac29c6091341a67126e95adb03de999d5cee270f42483ca0bc63d515f92",
+    "scripts/build_nominal_notebook.py": "16f72dcd7a9a9a9496481f68e2f83591477aae674eb520a47f4dd9e57dd706e8"
+  },
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "purpose": "recorded-data contract diagnostic; no native task benchmark",
+  "phase_source": "diagnostic fixtures",
+  "native_experiments": 0,
+  "benchmark_acceptance_passed": false,
+  "expected_task4_fallback": true,
+  "rows": [
+    {
+      "case": {
+        "task_id": 0,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "status": "optimized",
+      "reason": "ready",
+      "reference_status": "verified",
+      "reference_sha256": "7c9564dbf4559c7b0a5c126db398645d8a03fb42336f87770dc85d9cb9a93c47",
+      "config_sha256": "b4ca70f98134fb6382ec6f712b2427f6cb8a62a601c8711df81e87c67737579d",
+      "samples": 64,
+      "horizon": 12,
+      "active_coordinates": [
+        "dx",
+        "dy"
+      ],
+      "simulator_steps": 0,
+      "surrogate_steps": 768,
+      "step_unit": "environment control steps",
+      "protected_coordinates_preserved": true,
+      "official_success": null
+    },
+    {
+      "case": {
+        "task_id": 1,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "status": "optimized",
+      "reason": "ready",
+      "reference_status": "verified",
+      "reference_sha256": "408570df92db1bdb93c14e2f8030be2a1f6d84cce83ee523d03528e6ab441dfb",
+      "config_sha256": "b4ca70f98134fb6382ec6f712b2427f6cb8a62a601c8711df81e87c67737579d",
+      "samples": 64,
+      "horizon": 12,
+      "active_coordinates": [
+        "dx",
+        "dy"
+      ],
+      "simulator_steps": 0,
+      "surrogate_steps": 768,
+      "step_unit": "environment control steps",
+      "protected_coordinates_preserved": true,
+      "official_success": null
+    },
+    {
+      "case": {
+        "task_id": 2,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "status": "optimized",
+      "reason": "ready",
+      "reference_status": "verified",
+      "reference_sha256": "9fba194223ba047b1f9115132e6eee714b44069e3e993f69e1b6397385862e0d",
+      "config_sha256": "b4ca70f98134fb6382ec6f712b2427f6cb8a62a601c8711df81e87c67737579d",
+      "samples": 64,
+      "horizon": 12,
+      "active_coordinates": [
+        "dx",
+        "dy"
+      ],
+      "simulator_steps": 0,
+      "surrogate_steps": 768,
+      "step_unit": "environment control steps",
+      "protected_coordinates_preserved": true,
+      "official_success": null
+    },
+    {
+      "case": {
+        "task_id": 3,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "status": "optimized",
+      "reason": "ready",
+      "reference_status": "verified",
+      "reference_sha256": "aa5ddb2c81d78eda59f56b38eb80771ebfcb8dbc32db8b8bfafb3c875e3d42c8",
+      "config_sha256": "b4ca70f98134fb6382ec6f712b2427f6cb8a62a601c8711df81e87c67737579d",
+      "samples": 64,
+      "horizon": 12,
+      "active_coordinates": [
+        "dx",
+        "dy"
+      ],
+      "simulator_steps": 0,
+      "surrogate_steps": 768,
+      "step_unit": "environment control steps",
+      "protected_coordinates_preserved": true,
+      "official_success": null
+    },
+    {
+      "case": {
+        "task_id": 4,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "status": "fallback",
+      "reason": "all_candidates_invalid",
+      "reference_status": "verified",
+      "reference_sha256": "1cc998b439a5d62bed644d8b5d0ce83479bb6c8a88d5421cd1bea629127ffdf6",
+      "config_sha256": "b4ca70f98134fb6382ec6f712b2427f6cb8a62a601c8711df81e87c67737579d",
+      "samples": 64,
+      "horizon": 12,
+      "active_coordinates": [
+        "dx",
+        "dy"
+      ],
+      "simulator_steps": 0,
+      "surrogate_steps": 768,
+      "step_unit": "environment control steps",
+      "protected_coordinates_preserved": true,
+      "official_success": null
+    },
+    {
+      "case": {
+        "task_id": 5,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "status": "optimized",
+      "reason": "ready",
+      "reference_status": "provisional",
+      "reference_sha256": "f41283ee17af8d5328237c63a11fc762aace9b890cfc71eff735ca56aa965f6e",
+      "config_sha256": "b4ca70f98134fb6382ec6f712b2427f6cb8a62a601c8711df81e87c67737579d",
+      "samples": 64,
+      "horizon": 12,
+      "active_coordinates": [
+        "dx",
+        "dy"
+      ],
+      "simulator_steps": 0,
+      "surrogate_steps": 768,
+      "step_unit": "environment control steps",
+      "protected_coordinates_preserved": true,
+      "official_success": null
+    },
+    {
+      "case": {
+        "task_id": 6,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "status": "optimized",
+      "reason": "ready",
+      "reference_status": "verified",
+      "reference_sha256": "5b1101bd935447b635a836a302461343b14ebc4dfa00533a491ccf3f58d61bc6",
+      "config_sha256": "b4ca70f98134fb6382ec6f712b2427f6cb8a62a601c8711df81e87c67737579d",
+      "samples": 64,
+      "horizon": 12,
+      "active_coordinates": [
+        "dx",
+        "dy"
+      ],
+      "simulator_steps": 0,
+      "surrogate_steps": 768,
+      "step_unit": "environment control steps",
+      "protected_coordinates_preserved": true,
+      "official_success": null
+    },
+    {
+      "case": {
+        "task_id": 7,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "status": "optimized",
+      "reason": "ready",
+      "reference_status": "verified",
+      "reference_sha256": "19168f291580204dea9757714b37c2e4b58a8c7aec9aab4d98ed8023f4c03220",
+      "config_sha256": "b4ca70f98134fb6382ec6f712b2427f6cb8a62a601c8711df81e87c67737579d",
+      "samples": 64,
+      "horizon": 12,
+      "active_coordinates": [
+        "dx",
+        "dy"
+      ],
+      "simulator_steps": 0,
+      "surrogate_steps": 768,
+      "step_unit": "environment control steps",
+      "protected_coordinates_preserved": true,
+      "official_success": null
+    },
+    {
+      "case": {
+        "task_id": 8,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "status": "optimized",
+      "reason": "ready",
+      "reference_status": "verified",
+      "reference_sha256": "51d2d3451861af7f0bcefa24063901696233fd324ee9a20ee120b6a13997a63d",
+      "config_sha256": "b4ca70f98134fb6382ec6f712b2427f6cb8a62a601c8711df81e87c67737579d",
+      "samples": 64,
+      "horizon": 12,
+      "active_coordinates": [
+        "dx",
+        "dy"
+      ],
+      "simulator_steps": 0,
+      "surrogate_steps": 768,
+      "step_unit": "environment control steps",
+      "protected_coordinates_preserved": true,
+      "official_success": null
+    },
+    {
+      "case": {
+        "task_id": 9,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "status": "optimized",
+      "reason": "ready",
+      "reference_status": "verified",
+      "reference_sha256": "a89c94a53f1cd111ea9b0555f99783f023ef658f1f8f6fc5fde95a8c056e1af1",
+      "config_sha256": "b4ca70f98134fb6382ec6f712b2427f6cb8a62a601c8711df81e87c67737579d",
+      "samples": 64,
+      "horizon": 12,
+      "active_coordinates": [
+        "dx",
+        "dy"
+      ],
+      "simulator_steps": 0,
+      "surrogate_steps": 768,
+      "step_unit": "environment control steps",
+      "protected_coordinates_preserved": true,
+      "official_success": null
+    }
+  ]
+}

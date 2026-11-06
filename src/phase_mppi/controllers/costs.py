@@ -1,0 +1,60 @@
+"""Dimensionless goal, existing footprint clearance, smoothness and VLA deviation."""
+
+import numpy as np
+
+from phase_mppi.heightmaps import clearance_features
+
+
+def trajectory_costs(rollouts, actions, nominal, previous_action, phase_output, height_map, config):
+    """Return K costs and per-candidate terms; invalid predictions receive +inf.
+
+    Use the map's phase weight once, and average running terms over actually
+    executed steps. Frozen phase/held geometry and the current map are shared by
+    every candidate. An exact-check flag requires evidence from the backend.
+    """
+    k, h = actions.shape[:2]
+    if rollouts.ee_xyz.shape[:2] != (k, h):
+        raise ValueError("backend candidate count/horizon does not match the action batch")
+    terms = {name: np.full(k, np.inf) for name in ("goal", "clearance", "smoothness", "nominal")}
+    valid = rollouts.finite_candidates()
+    ids = np.flatnonzero(valid)
+    exact_required = np.zeros(k, dtype=bool)
+    if len(ids):
+        positions = rollouts.ee_xyz[ids]
+        lengths = rollouts.lengths[ids]
+        used = np.arange(h)[None, :] < lengths[:, None]
+        predicted = {"ee_xyz": positions}
+        for name in ("ee_quat_xyzw", "gripper_qpos"):
+            value = getattr(rollouts, name)
+            if value is not None:
+                predicted[name] = value[ids]
+        features = clearance_features(predicted, phase_output, height_map)
+        exact_required[ids] = features.requires_exact_check
+        # A finite 2.5D cost cannot certify free space under a drawer/overhang.
+        valid[ids] &= ~features.requires_exact_check | rollouts.exact_collision_checked[ids]
+        axes = ["xyz".index(axis) for axis in config.goal_axes]
+        final = positions[np.arange(len(ids)), lengths - 1]
+        error = final[:, axes] - np.asarray(phase_output.target_pose.xyz)[axes]
+        terms["goal"][ids] = np.sum(error**2, axis=1) / config.costs.goal_scale_m**2
+        # np.where avoids 0 * inf for terminal padding and rejected map cells.
+        terms["clearance"][ids] = (np.where(used, features.step_cost, 0).sum(axis=1)
+                                    * features.weight / lengths / config.costs.clearance_scale_m**2)
+        valid[ids] &= np.isfinite(terms["clearance"][ids])
+        order = phase_output.observation.controller.order
+        arm = [order.index(name) for name in ("dx", "dy", "dz")]
+        low = np.asarray(phase_output.observation.controller.low)[arm]
+        high = np.asarray(phase_output.observation.controller.high)[arm]
+        scale = (high - low) / 2
+        selected = actions[ids][:, :, arm]
+        before = np.broadcast_to(np.asarray(previous_action)[arm], (len(ids), 1, 3))
+        change = np.diff(np.concatenate((before, selected), axis=1), axis=1) / scale
+        deviation = (selected - nominal[:, arm]) / scale
+        terms["smoothness"][ids] = (np.sum(change**2, axis=-1) * used).sum(1) / lengths
+        terms["nominal"][ids] = (np.sum(deviation**2, axis=-1) * used).sum(1) / lengths
+    total = np.zeros(k)
+    for name, value in terms.items():
+        weight = getattr(config.costs, name)
+        if weight:
+            total += weight * value
+    total[~valid | ~np.isfinite(total)] = np.inf
+    return total, terms, exact_required

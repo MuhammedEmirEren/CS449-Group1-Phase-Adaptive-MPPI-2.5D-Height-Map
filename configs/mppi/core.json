@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "seed": 0,
+  "samples": 64,
+  "horizon": 12,
+  "temperature": 1.0,
+  "noise_std": [0.25, 0.25, 0.25],
+  "goal_axes": ["x", "y", "z"],
+  "costs": {
+    "goal": 1.0,
+    "clearance": 1.0,
+    "smoothness": 0.01,
+    "nominal": 0.01,
+    "goal_scale_m": 0.05,
+    "clearance_scale_m": 0.01
+  },
+  "phase_overrides": {
+    "MOVE_ABOVE": {"goal_axes": ["x", "y"]},
+    "TRANSPORT": {"goal_axes": ["x", "y"]},
+    "LIFT": {"goal_axes": ["z"]}
+  }
+}

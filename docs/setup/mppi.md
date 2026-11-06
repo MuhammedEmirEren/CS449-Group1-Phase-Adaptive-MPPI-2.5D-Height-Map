@@ -1,0 +1,161 @@
+# Phase-adaptive MPPI core
+
+The controller refines a phase-aligned cached VLA sequence and returns its first
+action. It uses the merged height-map/clearance implementation and the portable
+PhaseOutput contract. The alignment/mask provider is a required input; no second
+phase implementation is hidden inside this controller. Full-dimensional MPPI is
+outside this implementation.
+
+## Read the implementation in this order
+
+1. `configs/mppi/core.json`: K, horizon, temperature, diagonal noise and cost scales.
+2. `src/phase_mppi/controllers/mppi.py`, `MPPI.act`: the complete planning update.
+3. `costs.py`: four physical/control cost terms and their normalization.
+4. `rollouts.py`: what a predictor must return.
+5. `simulator.py`: native LIBERO prediction and its isolation preflight.
+
+## One planning step, intuitively
+
+Suppose the bowl moved. The phase provider supplies a current target, a permitted
+reference interval/cursor and a mask such as XY. The controller slices the
+reference at that cursor and truncates H at the available phase boundary.
+
+The first proposal is the reference. On the next real step, a remaining correction
+from the previous plan can warm-start the proposal. It is reused only when the
+same episode/phase/segment/mask continues with the next state and next cursor.
+Stalled or jumping cursors and phase changes discard it and re-anchor to VLA.
+
+Sample Gaussian noise only for named, active translation coordinates. Candidate 0
+is the exact original VLA sequence; candidate 1 is the warm proposal. Other
+candidates vary around the proposal. Clip active actions to actual controller
+bounds and preserve every inactive nominal coordinate exactly. With K=1 the only
+candidate is VLA; with K=2 there is no random exploration.
+
+Each candidate is predicted from the same current state. The controller freezes
+the live phase, target, carried geometry and current map across this short horizon;
+it never calls the live FSM on imagined candidates. Score, weight and average the
+candidate perturbations, return the first action, and shift the remaining
+correction by one. The driver executes once, observes again, refreshes the map and
+phase, and replans. No action is executed by `MPPI.act` itself.
+
+## Costs and weighting
+
+For executed length L, the lower-is-better task score is:
+
+```text
+goal       = squared terminal target error on selected world axes / goal_scale_m^2
+clearance  = map phase weight * sum(step clearance violations^2) / (L * clearance_scale_m^2)
+smoothness = mean(sum(((u[t] - u[t-1]) / input_half_range)^2)) over XYZ
+nominal    = mean(sum(((u[t] - original_VLA[t]) / input_half_range)^2)) over XYZ
+task_cost  = w_goal*goal + w_clearance*clearance + w_smooth*smoothness + w_nominal*nominal
+```
+
+The first smoothness difference uses `previous_action` when supplied; otherwise
+the previously returned action on consecutive steps, or the first reference
+action at a fresh/discontinuous start. Costs use actual terminal lengths and
+exclude padding. The map handles gripper/carried footprints and intended contacts.
+Out-of-bounds rejection and the requirement for exact undercut/drawer checking
+remain rejection conditions even if clearance's scalar weight is zero.
+
+Let r=proposal-original_VLA and e=candidate-proposal on active coordinates. Add
+`importance = temperature * sum(r * e / noise_variance)` before weighting. This
+is the Gaussian proposal-to-nominal-prior log-ratio correction, up to a
+candidate-independent constant. It vanishes on an uncorrected proposal. The
+separate nominal cost is an explicit manual task regularizer.
+
+```text
+score[k]  = task_cost[k] + importance[k]
+weight[k] = exp(-(score[k] - minimum_finite_score)/temperature), normalized
+updated   = proposal + sum(weight[k] * (candidate[k] - proposal))
+```
+
+This follows the weighted-sampling update in
+[Williams et al., Information Theoretic MPC (2017)](https://homes.cs.washington.edu/~bboots/files/InformationTheoreticMPC.pdf).
+Clipping uses effective executable perturbations, and two samples are deterministic
+anchors. These are practical projected-MPPI approximations to an unconstrained
+Gaussian estimator; no exact path-integral optimality guarantee is claimed.
+Noise is independent across time, with diagonal covariance on active translations.
+
+NaN/Inf/failed-terminal candidates receive zero weight. If none remains, return
+bounded reference action 0 with status=fallback/all_candidates_invalid and clear
+the warm start. The driver must log and handle that status; it may stop/recover.
+Backend exceptions propagate and clear corrections. Nonplanning phases, missing
+references, exhausted references and native completion return action=None: do not
+call env.step(None). A zero mask on a permitted reference returns the nominal
+action without sampling. It still opens/closes the gripper according to VLA.
+
+## Connecting the native simulator
+
+Use the existing compatible LIBERO/robosuite/MuJoCo environment from step 1 or the
+live height-map check. No model download or GPU is needed to simulate cached
+actions. Add `third_party/legacy_adapters` to Python's import path, as in the
+existing live scripts. The Windows NumPy environment is sufficient for core
+development, not evidence of compatibility with that robotics runtime.
+
+Open and reset two LiberoEnvironment instances with identical configuration.
+Only the driver steps the live instance. The worker is private to prediction.
+Before calling the controller:
+
+```python
+from phase_mppi.controllers import MPPI, LiberoRollouts, load_config
+
+# observation and phase_output come from the completed shared phase provider.
+# nominal_ref is the portable NominalReference.from_registered(...) result.
+# height_map was built/refreshed from the current live scene.
+rollouts = LiberoRollouts(live_env, worker_env)
+cursor = phase_output.alignment.cursor
+preflight = rollouts.preflight(observation, nominal_ref.actions[cursor:cursor+3])
+controller = MPPI(rollouts, load_config())
+action, diagnostics = controller.act(observation, nominal_ref, phase_output, height_map)
+```
+
+Call preflight only for a running phase with an available prefix. It runs two
+short candidates in both orders using native env.step, compares predicted poses,
+lengths/failures and complete terminal snapshot hashes, and checks that live state
+and host RNG are unchanged. Every candidate restores the full live snapshot into
+the private worker, including controller/sensor state and Python/NumPy RNG. The
+worker's original snapshot and host RNG are restored even after a step error.
+There is no physics-only shortcut requiring a different stepping-equivalence test.
+Preflight is required again after every case/reset change, and its cost is
+reported separately. The adapter is serial because host RNG is process-global.
+Simulator/surrogate step counters count environment control steps (one env.step
+per action), not the lower-level MuJoCo integration substeps inside each action.
+
+After every successful real action, obtain a fresh observation, call the phase
+provider, refresh the map and call act again. Pass the action actually executed
+as previous_action if the driver modified the returned action. Reset MPPI at
+every environment reset. The remaining phase provider must convert the merged
+live core's observation/decision types into the agreed portable PhaseOutput,
+including reference alignment and masks; raw live PhaseDecision is not that output.
+
+Merely running MuJoCo does not certify collision checks. The native adapter leaves
+exact_collision_checked false: task 4/undercuts therefore stay invalid until an
+explicit geometry/contact policy supplies that evidence. Current-map clearance
+also assumes other obstacles remain approximately static over the short horizon;
+contacts/pushed objects need simulator checks and fresh maps after real actions.
+The weighted-mean plan is not separately certified collision-free.
+
+## Local diagnostic and notebook
+
+With the downloaded Git LFS data and local core environment:
+
+```powershell
+.venv\Scripts\python scripts/check_mppi_core.py --task 0 --output outputs/mppi/task0_check
+.venv\Scripts\python scripts/check_mppi_core.py --task 5 --init 2 --allow-provisional --output outputs/mppi/task5_check
+.venv\Scripts\python -m pytest tests/test_mppi.py tests/test_mppi_simulator.py
+```
+
+Use a new output directory for each check. The small
+`notebooks/05_phase_adaptive_mppi.ipynb` runs the same diagnostic without duplicating
+controller logic. Run it from a checkout with Git LFS files, locally or in Colab.
+
+The check uses real cached actions and archived geometry but a kinematic predictor:
+it integrates controller-scaled pose deltas and holds finger opening fixed. Its
+MOVE_ABOVE label, interval and EE+5cm target are diagnostic fixtures. It neither
+shifts a physical scene nor detects phases, grasps, or official success. The full
+JSON records all candidate terms, weights, ESS, clipping, configuration/reference
+identity and backend counts. Simulator steps remain zero.
+
+Source-reference eligibility is distinct from benchmark validity: a verified
+reference used by a surrogate diagnostic does not make that diagnostic a LIBERO
+benchmark. See [the validation record](../reports/mppi/acceptance.md).
