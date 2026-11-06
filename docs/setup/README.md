@@ -18,3 +18,8 @@ Ubuntu 22.04 WSL2 and GPU access are available on the development laptop, but no
 robotics stack was installed there during initialization. Do not use the default
 Docker WSL distribution or install OFT into the Windows development environment.
 
+[Phase-adaptive MPPI](mppi.md) explains the implemented core, private simulator
+preflight, phase-provider boundary, normalized costs and the small diagnostic
+notebook. Portable checks require only the local core environment; native rollout
+validation uses the existing compatible robotics runtime.
+

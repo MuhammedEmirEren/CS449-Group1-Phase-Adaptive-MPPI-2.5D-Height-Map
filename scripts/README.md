@@ -1,5 +1,11 @@
 # Development scripts
 
+`check_mppi_core.py` runs the phase-adaptive core against a real registered
+reference and archived height map, with an explicitly kinematic predictor and
+diagnostic phase fixture. It writes candidate terms/weights and separate backend
+counts to a new directory under outputs/. It performs no native task experiment.
+See [the controller guide](../docs/setup/mppi.md).
+
 build_nominal_notebook.py builds/checks the self-contained Colab notebook. inspect_trajectory.py loads a downloaded cache without model/simulator imports. Later add benchmark/plot CLIs here as thin entry points over src/phase_mppi rather than duplicating algorithms.
 
 `register_nominal_run.py --archive <zip>` safely extracts and audits all requested

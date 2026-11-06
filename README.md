@@ -114,6 +114,26 @@ previous project's Python 3.10 OFT child environment, Torch 2.8/cu128 pins,
 custom Transformers fork, Pillow preservation and Protobuf/W&B fixes.
 See [dependency provenance](docs/setup/dependencies.md).
 
+## Phase-adaptive MPPI core
+
+The [core controller](src/phase_mppi/controllers/README.md) implements masked
+Gaussian sampling, normalized task/map costs, stable weighted updates and
+one-action receding-horizon corrections. It consumes the shared PhaseOutput;
+the remaining alignment/mask provider plugs into that interface. A separate
+LIBERO simulator adapter requires an isolation preflight. Full-dimensional MPPI
+and closed-loop benchmark results remain future work.
+
+Read [the walkthrough](docs/setup/mppi.md) or open
+[the small diagnostic notebook](notebooks/05_phase_adaptive_mppi.ipynb). With the
+local environment and Git LFS data, run:
+
+```powershell
+.venv\Scripts\python scripts/check_mppi_core.py --task 0 --output outputs/mppi/task0_check
+```
+
+This is a real-reference/map interface check with a kinematic predictor, not a
+robot task-success measurement. Use a fresh output path for each run.
+
 ## Scientific contract
 
 Case key: `(libero_spatial, task_id, init_state_idx, seed, variant_id)`.

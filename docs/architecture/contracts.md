@@ -69,9 +69,9 @@ trace can be studied without restoring that snapshot.
 | `run_vla(env, policy, case, ...)` | Complete or partial recorded episode | Nominal implemented |
 | `load_nominal(path)` | Validated successful replay-verified trace | Implemented |
 | `reset_case / apply_variant / validate_variant` | Read-only WorldState and VariantReport | Planned step 2 |
-| `FSM.update` | PhaseOutput: phase, world target, mask[D], cursor/progress, held state, reason/status | Portable facade/types implemented; live providers pending |
+| `FSM.update` | PhaseOutput: phase, world target, mask[D], cursor/progress, held state, reason/status | Portable facade and separate live core implemented; alignment/mask provider integration pending |
 | `build_map / clearance_features` | HeightMap and batched diagnostics | Implemented offline; [contract](heightmaps.md) |
-| `MPPI.act` | Executable action + cost/timing/sample diagnostics | Planned step 5 |
+| `MPPI.act` | One executable action or explicit stop + cost/timing/sample diagnostics | Phase-adaptive core implemented; [runtime contract](../setup/mppi.md); native acceptance pending |
 | `evaluate` | Paired ledger with counts, failure/invalid reasons | Planned step 2/5 |
 
 `WorldState` should expose EE/joints/gripper, named object/support geometry,
