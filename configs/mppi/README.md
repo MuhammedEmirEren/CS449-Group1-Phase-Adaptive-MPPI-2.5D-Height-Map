@@ -1,3 +1,26 @@
 # MPPI configuration
 
-To implement: K, H, temperature, covariance, manual cost weights/scales, clipping, execute-prefix length, per-phase masks and backend. Begin with matched K/H reduced/full arm configurations with nominal gripper. Freeze tuned settings before held-out paired evaluation.
+`core.json` supplies starting settings for the phase-adaptive controller: K=64,
+H=12, temperature=1, independent dx/dy/dz standard deviations of 0.25 normalized
+input units. Covariance on active coordinates is diag(std squared). The mask
+comes from PhaseOutput; this file supplies no substitute phase mask.
+
+These deliberately modest budgets follow the earlier task-0 controller's
+Gaussian sampling and residual warm-start design. They are not calibrated
+all-task values. Inspect ESS, clipping, failure reasons and costs when tuning.
+K counts both reserved candidates (original VLA and warm proposal); K=1/2 are
+diagnostic cases with no random exploration. Use at least K=3 for search.
+
+Goal and clearance use 5 cm and 1 cm reference scales. Weights are dimensionless:
+goal=1, clearance=1, smoothness=0.01, nominal=0.01. The map's existing per-phase
+clearance weight is applied exactly once. These scales make differences readable;
+they are manual defaults and must be frozen after development-case tuning.
+
+`phase_overrides` can change samples, horizon, temperature, noise_std and goal_axes.
+The default goal is XYZ, with XY in MOVE_ABOVE/TRANSPORT and Z in LIFT. GRASP and
+RELEASE retain the nominal gripper. Rotation/gripper perturbations are rejected.
+Only one action is returned per call; execution-prefix length is fixed to one.
+
+Strict replay references are required by default. A task-5 provisional reference
+needs opt-in at loading, phase integration and controller construction, and stays
+ineligible as a strict benchmark source. See [the controller guide](../../docs/setup/mppi.md).

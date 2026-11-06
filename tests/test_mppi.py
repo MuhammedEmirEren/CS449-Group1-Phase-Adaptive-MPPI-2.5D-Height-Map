@@ -1,0 +1,334 @@
+"""Core controller checks with the real phase facade and real height-map costs.
+
+The test predictor is intentionally a kinematic surrogate, not a LIBERO rollout.
+"""
+
+import json
+from dataclasses import replace
+
+import numpy as np
+import pytest
+
+from heightmap_fixtures import DOWN, TASK, config as map_config, scene
+from phase_fixtures import components, held_object, observation, reference
+from phase_mppi.controllers import CostWeights, MPPI, MPPIConfig, RolloutBatch, load_config
+from phase_mppi.controllers.mppi import softmin_weights
+from phase_mppi.controllers.costs import trajectory_costs
+from phase_mppi.heightmaps import build_map
+from phase_mppi.phases import AlignmentResult, FSM, PhaseDecision, Pose
+
+
+def inputs(index=0, *, phase="MOVE_ABOVE", mask=(1, 1, 0, 0, 0, 0, 0),
+           previous=None, status="verified", horizon=5, order=None, ee_z=1.25, task_id=0):
+    from phase_mppi.common.contracts import CaseKey
+
+    obs = observation(index, order=order, case=CaseKey(task_id, 0, 0),
+        ee_pose=Pose((0, 0, ee_z), tuple(DOWN)), gripper_qpos=(0.04, -0.04),
+        object_poses_wxyz={"bowl": (0.1, 0, 0.925, 1, 0, 0, 0),
+                           "plate": (-0.2, 0.1, 0.905, 1, 0, 0, 0)})
+    actions = [[0.1 if name == "dx" else (1.0 if name == "gripper" else 0.0)
+                for name in obs.controller.order] for _ in range(10)]
+    ref = replace(reference(status=status, controller=obs.controller, case=obs.case), actions=actions)
+
+    def advance(state, memory):
+        return PhaseDecision(phase=phase, status="running", reason="synthetic test",
+            target_pose=Pose((0.2, 0, 1.3), tuple(DOWN)),
+            held_object=held_object() if phase in ("LIFT", "TRANSPORT", "PLACE") else None)
+
+    def align(state, decision, nominal, memory):
+        cursor = min(index, 10)
+        return AlignmentResult(segment=(0, 10), cursor=cursor, progress=cursor/10,
+            usable_horizon=min(horizon, 10-cursor), reason="synthetic alignment")
+
+    facade = FSM(components(advance=advance, align=align, mask=lambda o, d: mask), "f"*64,
+                 allow_provisional=True)
+    output = facade.update(obs, previous, ref)
+    height_map = build_map(scene(), replace(TASK, task_id=task_id), map_config(task_id))
+    return obs, ref, output, height_map
+
+
+class Predictor:
+    """World XYZ deltas from the recorded OSC input/output scaling; no contact model."""
+    def __init__(self):
+        self.batches = []
+        self.initial_states = []
+
+    def __call__(self, state, sequences):
+        self.batches.append(sequences.copy())
+        self.initial_states.append(state)
+        order = state.controller.order
+        ids = [order.index(name) for name in ("dx", "dy", "dz")]
+        lo, hi = np.array(state.controller.low)[ids], np.array(state.controller.high)[ids]
+        out_lo = np.array(state.controller.output_low)[:3]
+        out_hi = np.array(state.controller.output_high)[:3]
+        delta = out_lo + (sequences[:, :, ids] - lo) / (hi-lo) * (out_hi-out_lo)
+        xyz = np.array(state.ee_pose.xyz) + np.cumsum(delta, axis=1)
+        return RolloutBatch(xyz, "surrogate", ee_quat_xyzw=state.ee_pose.quat_xyzw,
+                            gripper_qpos=state.gripper_qpos)
+
+
+def test_weights_handle_flat_single_extreme_partial_invalid_and_all_invalid():
+    np.testing.assert_allclose(softmin_weights([3, 3], 1), [.5, .5])
+    np.testing.assert_array_equal(softmin_weights([2], 1), [1])
+    np.testing.assert_array_equal(softmin_weights([-1e308, 1e308, np.nan, np.inf], 1), [1, 0, 0, 0])
+    np.testing.assert_array_equal(softmin_weights([np.nan, np.inf, -np.inf], 1), [0, 0, 0])
+    with pytest.raises(ValueError):
+        softmin_weights([1], 0)
+
+
+def test_controller_improves_surrogate_xy_and_preserves_nominal_coordinates():
+    values = inputs()
+    backend = Predictor()
+    controller = MPPI(backend, MPPIConfig(samples=128, temperature=.1))
+    action, report = controller.act(*values)
+    candidates = backend.batches[0]
+    nominal = np.array(values[1].actions[:5])
+    np.testing.assert_array_equal(candidates[0], nominal)
+    np.testing.assert_array_equal(candidates[:, :, 2:], np.broadcast_to(nominal[:, 2:],
+                                                                   candidates[:, :, 2:].shape))
+    np.testing.assert_array_equal(action[2:], nominal[0, 2:])
+    assert action[0] > nominal[0, 0]
+    assert report["status"] == "optimized" and report["effective_sample_size"] >= 1
+    assert report["samples"] == 128 and report["surrogate_steps"] == 128*5
+    assert report["simulator_steps"] == 0 and report["active_coordinates"] == ["dx", "dy"]
+    assert report["cost_terms"]["goal"][np.argmin(report["costs"])] < report["cost_terms"]["goal"][0]
+    json.dumps(report, allow_nan=False)
+
+
+def test_bounds_and_permuted_controller_names_are_respected():
+    order = ("gripper", "drot_z", "dy", "dx", "drot_x", "dz", "drot_y")
+    mask = tuple(int(name in ("dx", "dy")) for name in order)
+    backend = Predictor()
+    action, report = MPPI(backend, MPPIConfig(noise_std=(100, 100, 100))).act(
+        *inputs(order=order, mask=mask))
+    assert np.all(np.abs(backend.batches[0]) <= 1) and np.all(np.abs(action) <= 1)
+    assert report["clipping_fraction"] > .9
+    assert action[0] == 1 and np.all(backend.batches[0][:, :, 0] == 1)
+    assert report["active_coordinates"] == ["dy", "dx"]
+
+
+def test_one_candidate_and_zero_mask_keep_nominal_without_inventing_noise():
+    backend = Predictor()
+    values = inputs()
+    action, report = MPPI(backend, MPPIConfig(samples=1)).act(*values)
+    np.testing.assert_array_equal(action, values[1].actions[0])
+    assert report["effective_sample_size"] == 1
+    backend = Predictor()
+    values = inputs(phase="GRASP", mask=(0,)*7)
+    action, report = MPPI(backend).act(*values)
+    assert not backend.batches and report["status"] == "nominal" and action[-1] == 1
+
+
+def test_warm_start_shifts_once_and_duplicate_calls_are_idempotent():
+    backend = Predictor()
+    controller = MPPI(backend, MPPIConfig(temperature=.1))
+    first = inputs()
+    action, report = controller.act(*first)
+    again, repeated = controller.act(*first)
+    np.testing.assert_array_equal(again, action)
+    assert repeated == report and len(backend.batches) == 1
+    residual = controller._residual.copy()
+    second = inputs(1, previous=first[2])
+    _, report = controller.act(*second)
+    assert report["warm_start_used"]
+    np.testing.assert_allclose(backend.batches[1][1], np.array(second[1].actions[1:6]) + residual)
+    assert np.all(residual[-1] == 0)
+    third = inputs(2, phase="APPROACH", mask=(1, 1, 1, 0, 0, 0, 0), previous=second[2])
+    _, report = controller.act(*third)
+    assert not report["warm_start_used"]
+    np.testing.assert_array_equal(backend.batches[2][1], np.array(third[1].actions[2:7]))
+
+
+def test_cursor_jump_discards_warm_start_and_reference_end_never_pads_actions():
+    controller = MPPI(Predictor())
+    controller.act(*inputs())
+    _, report = controller.act(*inputs(3))
+    assert not report["warm_start_used"]
+    _, report = controller.act(*inputs(9))
+    assert report["horizon"] == 1
+    action, report = controller.act(*inputs(10))
+    assert action is None and report["reason"] == "reference_horizon_exhausted"
+
+
+def test_invalid_candidates_are_ignored_and_all_invalid_falls_back_explicitly():
+    def partial(state, sequences):
+        batch = Predictor()(state, sequences)
+        xyz = batch.ee_xyz.copy()
+        xyz[0] = np.nan
+        return replace(batch, ee_xyz=xyz)
+
+    _, report = MPPI(partial, MPPIConfig(samples=5)).act(*inputs())
+    assert report["weights"][0] == 0 and report["valid_candidates"] == 4
+    assert report["costs"][0] is None
+    def invalid(state, sequences):
+        return RolloutBatch(np.full(sequences.shape[:2]+(3,), np.nan), "surrogate")
+
+    values = inputs()
+    action, report = MPPI(invalid).act(*values)
+    np.testing.assert_array_equal(action, values[1].actions[0])
+    assert report["status"] == "fallback" and report["reason"] == "all_candidates_invalid"
+    assert report["effective_sample_size"] == 0
+    json.dumps(report, allow_nan=False)
+
+
+def test_drawer_requires_exact_evidence_even_with_zero_clearance_weight():
+    values = inputs(task_id=4)
+    config = MPPIConfig(samples=3, costs=CostWeights(clearance=0))
+    _, report = MPPI(Predictor(), config).act(*values)
+    assert report["status"] == "fallback" and all(report["exact_check_required"])
+    def checked(state, sequences):
+        batch = Predictor()(state, sequences)
+        return replace(batch, exact_collision_checked=np.ones(len(sequences), dtype=bool))
+
+    _, report = MPPI(checked, config).act(*values)
+    assert report["status"] == "optimized"  # Synthetic plumbing only, no drawer success.
+
+
+def test_terminal_lengths_count_only_executed_steps_and_failed_terminal_is_invalid():
+    def terminal(state, sequences):
+        batch = Predictor()(state, sequences)
+        xyz = batch.ee_xyz.copy()
+        xyz[:, 1:] = xyz[:, :1]
+        return replace(batch, ee_xyz=xyz, lengths=np.ones(len(sequences), dtype=int),
+                       failed=np.array([True, False, False]))
+
+    _, report = MPPI(terminal, MPPIConfig(samples=3)).act(*inputs())
+    assert report["surrogate_steps"] == 3 and report["weights"][0] == 0
+
+
+def test_provisional_requires_controller_opt_in_and_wrong_episode_requires_reset():
+    values = inputs(status="provisional")
+    with pytest.raises(ValueError, match="opt-in"):
+        MPPI(Predictor()).act(*values)
+    controller = MPPI(Predictor(), allow_provisional=True)
+    _, report = controller.act(*values)
+    assert not report["benchmark_eligible"]
+    next_values = inputs(1, status="provisional")
+    changed = replace(next_values[0], reset_hash="1"*64)
+    changed_context = replace(next_values[2].next_context, reset_hash="1"*64)
+    output = replace(next_values[2], observation=changed, next_context=changed_context)
+    with pytest.raises(ValueError, match="reset"):
+        controller.act(changed, next_values[1], output, next_values[3])
+    controller.reset()
+    controller.act(changed, next_values[1], output, next_values[3])
+
+
+def test_stale_reference_map_phase_and_backend_errors_are_visible():
+    state, ref, phase, height_map = inputs()
+    with pytest.raises(ValueError, match="identity"):
+        MPPI(Predictor()).act(state, replace(ref, trajectory_sha256="c"*64), phase, height_map)
+    with pytest.raises(ValueError, match="different case"):
+        MPPI(Predictor()).act(state, ref, phase, replace(height_map, task_id=1))
+    with pytest.raises(ValueError, match="preserves"):
+        MPPI(Predictor()).act(state, ref, replace(phase, action_mask=(1, 1, 0, 0, 0, 0, 1)), height_map)
+    def broken(state, sequences):
+        raise RuntimeError("failed simulator restore")
+
+    with pytest.raises(RuntimeError, match="restore"):
+        MPPI(broken).act(state, ref, phase, height_map)
+    controller = MPPI(Predictor())
+    controller.act(state, ref, phase, height_map)
+    with pytest.raises(ValueError, match="same state"):
+        controller.act(state, ref, replace(phase, action_mask=(1, 0, 0, 0, 0, 0, 0)), height_map)
+
+
+def test_nonplanning_and_native_success_never_execute_an_action():
+    state, ref, phase, height_map = inputs()
+    backend = Predictor()
+    action, report = MPPI(backend).act(state, ref, replace(phase, planning_allowed=False,
+        planning_reason="missed_grasp_recovery"), height_map)
+    assert action is None and not backend.batches and report["reason"] == "missed_grasp_recovery"
+    state = replace(state, official_success=True)
+    action, report = MPPI(backend).act(state, ref, replace(phase, observation=state), height_map)
+    assert action is None and report["reason"] == "native_task_complete"
+
+
+def test_config_has_validated_phase_budgets_and_rejects_bad_covariance():
+    config = load_config()
+    assert config.for_phase("MOVE_ABOVE").goal_axes == ("x", "y")
+    assert config.for_phase("LIFT").goal_axes == ("z",)
+    changed = MPPIConfig(phase_overrides={"LIFT": {"samples": 8, "horizon": 3}})
+    assert changed.for_phase("LIFT").samples == 8 and changed.for_phase("LIFT").horizon == 3
+    assert changed.sha256 != config.sha256
+    for kwargs in (dict(temperature=0), dict(noise_std=(1, -1, 1)), dict(samples=True),
+                   dict(phase_overrides={"GRASP": {"horizon": 0}})):
+        with pytest.raises(ValueError):
+            MPPIConfig(**kwargs)
+
+
+def test_clearance_cost_uses_real_obstacles_and_reject_policy_is_independent_of_weight():
+    state, ref, phase, height_map = inputs(phase="APPROACH")
+    actions = np.broadcast_to(np.array(ref.actions[:3]), (2, 3, 7))
+    xyz = np.array([[[.2, .2, 1.4]]*3, [[.2, .2, .91]]*3])
+    batch = RolloutBatch(xyz, "surrogate", ee_quat_xyzw=DOWN)
+    cfg = MPPIConfig(costs=CostWeights(goal=0, smoothness=0, nominal=0))
+    costs, terms, _ = trajectory_costs(batch, actions, actions[0], actions[0, 0],
+                                      phase, height_map, cfg)
+    assert costs[0] == 0 and costs[1] > costs[0]
+    assert terms["clearance"][1] > 0
+    xyz[:, :, 0] = 10
+    rejecting = replace(height_map, config=replace(height_map.config, out_of_bounds_policy="reject"))
+    costs, _, _ = trajectory_costs(replace(batch, ee_xyz=xyz), actions, actions[0], actions[0, 0],
+        phase, rejecting, replace(cfg, costs=CostWeights(clearance=0)))
+    assert np.all(np.isinf(costs))
+
+
+def test_terminal_goal_and_running_costs_ignore_padding_and_use_selected_axes():
+    state, ref, phase, height_map = inputs()
+    actions = np.broadcast_to(np.array(ref.actions[:3]), (1, 3, 7))
+    # Only the first predicted state was executed; padded endpoint is deliberately different.
+    xyz = np.array([[[.2, 0, 1.4], [.4, .2, 1.4], [.4, .2, 1.4]]])
+    batch = RolloutBatch(xyz, "surrogate", ee_quat_xyzw=DOWN, lengths=np.array([1]))
+    cfg = MPPIConfig(goal_axes=("x", "y"), costs=CostWeights(clearance=0, smoothness=0, nominal=0))
+    costs, terms, _ = trajectory_costs(batch, actions, actions[0], actions[0, 0],
+                                      phase, height_map, cfg)
+    assert costs[0] == 0 and terms["goal"][0] == 0
+
+
+def test_nominal_rotation_and_gripper_schedule_survive_sampling_and_update():
+    from phase_mppi.phases.contracts import content_hash
+
+    state, ref, phase, height_map = inputs()
+    actions = np.array(ref.actions)
+    actions[:, 3:6] = (.1, -.2, .3)
+    actions[2:, 6] = -1
+    ref = replace(ref, actions=actions)
+    phase = replace(phase, next_context=replace(phase.next_context, reference_hash=content_hash(ref)))
+    backend = Predictor()
+    action, _ = MPPI(backend).act(state, ref, phase, height_map)
+    np.testing.assert_array_equal(backend.batches[0][:, :, 3:],
+        np.broadcast_to(actions[:5, 3:], backend.batches[0][:, :, 3:].shape))
+    np.testing.assert_array_equal(action[3:], actions[0, 3:])
+
+
+@pytest.mark.parametrize("task_id", range(10))
+def test_all_task_ids_use_the_same_controller_interface(task_id):
+    _, report = MPPI(Predictor(), MPPIConfig(samples=3)).act(*inputs(task_id=task_id))
+    assert report["status"] == ("fallback" if task_id == 4 else "optimized")
+
+
+def test_backend_shape_errors_and_seed_reset_are_reproducible():
+    def wrong(state, sequences):
+        return RolloutBatch(np.zeros((1, 1, 3)), "surrogate")
+
+    with pytest.raises(ValueError, match="count/horizon"):
+        MPPI(wrong).act(*inputs())
+    backend = Predictor()
+    controller = MPPI(backend)
+    first, _ = controller.act(*inputs())
+    controller.reset()
+    second, _ = controller.act(*inputs())
+    np.testing.assert_array_equal(first, second)
+    np.testing.assert_array_equal(backend.batches[0], backend.batches[1])
+
+
+def test_warm_proposal_likelihood_term_is_zero_at_center_and_favors_the_nominal_prior():
+    backend = Predictor()
+    controller = MPPI(backend, MPPIConfig(temperature=.1))
+    first = inputs()
+    controller.act(*first)
+    assert np.any(controller._residual != 0)
+    _, report = controller.act(*inputs(1, previous=first[2]))
+    importance = report["cost_terms"]["importance"]
+    assert importance[1] == 0 and importance[0] < 0
+    assert np.isclose(sum(report["weights"]), 1)
