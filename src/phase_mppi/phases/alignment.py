@@ -19,8 +19,9 @@ Targets are *not* chosen here: they remain the live FSM's bowl/plate-relative
 targets. Nominal absolute XYZ never replaces a shifted live target.
 """
 
+from bisect import bisect_right
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import floor
 from types import MappingProxyType
 
@@ -60,6 +61,8 @@ class ReferenceSegments:
     segments: Mapping
     ambiguities: tuple = ()
     source: str = "annotation"
+    progress: Mapping | None = None
+    progress_policy: str | None = None
 
     def __post_init__(self):
         if not isinstance(self.case, CaseKey) or self.case.variant_id != "nominal":
@@ -80,6 +83,25 @@ class ReferenceSegments:
             raise ValueError("reference phase segments overlap")
         object.__setattr__(self, "segments", MappingProxyType(clean))
         object.__setattr__(self, "ambiguities", tuple(str(a) for a in self.ambiguities))
+        if self.progress is not None:
+            if not isinstance(self.progress_policy, str) or not self.progress_policy:
+                raise ValueError("reference progress profiles require their policy identity")
+            profiles = {}
+            for phase, values in self.progress.items():
+                if phase not in clean:
+                    raise ValueError(f"progress profile for absent segment {phase}")
+                values = tuple(float(v) for v in values)
+                start, stop = clean[phase]
+                if (len(values) != stop - start or not all(np.isfinite(values))
+                        or min(values) < 0 or max(values) > 1
+                        or any(b < a for a, b in zip(values, values[1:]))):
+                    raise ValueError(f"progress profile {phase} must be finite, monotone, in [0,1]")
+                profiles[phase] = values
+            object.__setattr__(self, "progress", MappingProxyType(profiles))
+
+    def with_progress(self, profiles, policy_version):
+        """Attach the reference's own per-action progress (offline, future states allowed)."""
+        return replace(self, progress=dict(profiles), progress_policy=policy_version)
 
     @classmethod
     def from_state_phases(cls, state_phase, *, case, trajectory_sha256, source="annotation"):
@@ -103,13 +125,17 @@ class ReferenceSegments:
         return dict(case=self.case.to_dict(), trajectory_sha256=self.trajectory_sha256,
                     action_count=self.action_count, interval="half_open_action_indices",
                     segments={k: list(v) for k, v in self.segments.items()},
-                    ambiguities=list(self.ambiguities), source=self.source)
+                    ambiguities=list(self.ambiguities), source=self.source,
+                    progress=None if self.progress is None else
+                    {k: list(v) for k, v in self.progress.items()},
+                    progress_policy=self.progress_policy)
 
     @classmethod
     def from_dict(cls, data):
         return cls(CaseKey(**data["case"]), data["trajectory_sha256"], data["action_count"],
                    {k: tuple(v) for k, v in data["segments"].items()},
-                   tuple(data.get("ambiguities", ())), data.get("source", "annotation"))
+                   tuple(data.get("ambiguities", ())), data.get("source", "annotation"),
+                   data.get("progress"), data.get("progress_policy"))
 
 
 def _value(parameters, name, kind):
@@ -155,6 +181,29 @@ class AlignmentPolicy:
                    _value(parameters, "max_cursor_advance_steps", "steps"),
                    float(_value(parameters, "min_entry_distance_m", "m")),
                    content_hash(config))
+
+
+def distance_progress(ee_xyz, target_xyz, entry_distance, feature, min_entry_distance_m):
+    """``1 - d / d_entry`` on the feature's axes, clamped to [0, 1]."""
+    axes = list(FEATURES[feature])
+    distance = float(np.linalg.norm((np.asarray(ee_xyz) - np.asarray(target_xyz))[axes]))
+    if entry_distance is None or entry_distance <= min_entry_distance_m:
+        return distance, 1.0
+    return distance, float(np.clip(1.0 - distance / entry_distance, 0.0, 1.0))
+
+
+def progress_profile(ee_xyz, target_xyz, feature, min_entry_distance_m):
+    """Monotone (cumulative-max) progress of a reference segment, one value per action."""
+    if FEATURES[feature] is None:
+        return None
+    values, entry = [], None
+    for ee, target in zip(ee_xyz, target_xyz):
+        if target is None:
+            return None
+        distance, raw = distance_progress(ee, target, entry, feature, min_entry_distance_m)
+        entry = distance if entry is None else entry
+        values.append(raw if values else 0.0)
+    return tuple(np.maximum.accumulate(values).tolist())
 
 
 def _unavailable(reason):
@@ -241,8 +290,15 @@ class PhaseAligner:
             else:
                 raw = 1.0 - distance / entry_distance
             raw = float(np.clip(raw, 0.0, 1.0))
+            profile = (segments.progress.get(phase) if segments.progress is not None
+                       and segments.progress_policy == self.policy.version else None)
+            if profile is not None:
+                # First reference action whose own progress has not passed the live value.
+                offset = bisect_right(profile, raw + 1e-9) - 1
+            else:
+                offset = floor(raw * (stop - start - 1) + 1e-9)
             # Geometric phases end on an FSM event, so keep one action available.
-            target_cursor = start + floor(raw * (stop - start - 1) + 1e-9)
+            target_cursor = start + int(np.clip(offset, 0, stop - start - 1))
         progress = max(previous_progress, float(np.clip(raw, 0.0, 1.0)))
         cursor = max(previous_cursor, target_cursor)
         cursor = min(cursor, previous_cursor + self.policy.max_cursor_advance_steps, stop)
@@ -252,7 +308,10 @@ class PhaseAligner:
         next_memory = dict(phase=phase, segment=list(segment), reference=nominal_ref.trajectory_sha256,
                            entry_index=entry_index, entry_distance=entry_distance,
                            cursor=cursor, progress=progress, raw_progress=float(np.clip(raw, 0, 1)),
-                           state_index=index, feature=feature, reason=reason)
+                           state_index=index, feature=feature, reason=reason,
+                           mapping="linear" if FEATURES[feature] is None or segments.progress is None
+                           or segments.progress_policy != self.policy.version
+                           or phase not in segments.progress else "reference_profile")
         return AlignmentResult(segment=segment, cursor=cursor, progress=progress,
                                usable_horizon=horizon, reason=reason, next_memory=next_memory)
 

@@ -256,3 +256,36 @@ def test_policy_rejects_unknown_features_and_bad_parameters(policy):
     assert policy.max_cursor_advance_steps == 3 and policy.min_entry_distance_m == 0.005
     assert Phase.DONE.value not in policy.progress_features
     assert PhaseStatus.RUNNING.value == "running"
+
+
+def test_reference_progress_profile_maps_live_progress_to_matching_action(policy):
+    # The reference moved quickly at first: half the distance in the first two actions.
+    profile = (0.0, 0.3, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95)
+    seg = segments().with_progress({"MOVE_ABOVE": profile}, policy.version)
+    aligner = PhaseAligner(policy, [seg])
+    results = run(aligner, [0.10, 0.20, 0.20, 0.25, 0.27])   # entry distance 0.2 m
+    # progress 0 -> action 1; 0.5 -> offset 2 (action 3); 0.75 -> offset 4, capped by look-ahead.
+    assert [r.cursor for r in results] == [1, 3, 3, 5, 6]
+    assert results[1].next_memory["mapping"] == "reference_profile"
+    # A profile computed under another alignment policy is ignored (linear mapping).
+    stale = PhaseAligner(policy, [segments().with_progress({"MOVE_ABOVE": profile}, "other")])
+    assert run(stale, [0.10, 0.20])[-1].next_memory["mapping"] == "linear"
+
+
+@pytest.mark.parametrize("profile", [(0.0,)*7, (0.0, 0.5, 0.4, 0.6, 0.7, 0.8, 0.9, 1.0),
+                                     (0.0,)*7 + (1.5,), (0.0,)*7 + (float("nan"),)])
+def test_invalid_progress_profiles_are_rejected(profile):
+    with pytest.raises(ValueError):
+        segments().with_progress({"MOVE_ABOVE": profile}, "v")
+    with pytest.raises(ValueError, match="absent"):
+        segments().with_progress({"RETREAT": (0.0,)}, "v")
+
+
+def test_progress_profile_is_monotone_and_starts_at_zero():
+    from phase_mppi.phases.alignment import progress_profile
+    ee = [(0.0, 0, 0), (0.1, 0, 0), (0.05, 0, 0), (0.2, 0, 0)]
+    target = [(0.2, 0, 0)] * 4
+    values = progress_profile(ee, target, "ee_target_xy_ratio", 0.005)
+    assert values == pytest.approx((0.0, 0.5, 0.5, 1.0))
+    assert progress_profile(ee, target, "elapsed_steps", 0.005) is None
+    assert progress_profile(ee, [None]*4, "ee_target_xy_ratio", 0.005) is None

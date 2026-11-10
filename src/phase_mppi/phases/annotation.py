@@ -25,11 +25,11 @@ from time import perf_counter
 import numpy as np
 
 from phase_mppi.common.contracts import CaseKey
-from phase_mppi.phases.alignment import ReferenceSegments, phase_runs
+from phase_mppi.phases.alignment import ReferenceSegments, phase_runs, progress_profile
 from phase_mppi.phases.contracts import Phase, content_hash
 from phase_mppi.phases.fsm import LEGAL_EDGES, NORMAL_PATH, advance
 from phase_mppi.phases.guards import load_profile
-from phase_mppi.phases.masks import MaskPolicy, controller_from
+from phase_mppi.phases.masks import controller_from
 from phase_mppi.phases.observations import RecordedObservations
 from phase_mppi.vla.dataset import file_hash
 
@@ -50,6 +50,9 @@ EVENT_GUARDS = {
     "release": ("grasp_evidence", "plate_gap_m"),
 }
 PHASE_WIDTH = 16
+# Only these may legitimately be cut off by LIBERO's success termination.
+TERMINAL_OPTIONAL = frozenset(("RELEASE", "RETREAT"))
+STOPPED_STATUSES = frozenset(("fallback_required", "unsupported", "invalid_input"))
 
 
 def _plain(value):
@@ -133,11 +136,25 @@ def _classify(key, records, success_index, history):
                     reason="event_repeated_after_recovery", review_status="computed_unreviewed")
     order = list(NORMAL_PATH)
     reached = max((order.index(p) for p in history if p in order[:-1]), default=0)
-    if success_index is not None and reached <= order.index(before) and before in order:
-        # Success ended the recording before this event could be seen; not a failure.
+    stopped = next((r for r in records if r["status"] in STOPPED_STATUSES), None)
+    if stopped is not None and before not in history:
+        # The core stopped (unsupported task, missing opt-in, invalid input) before it
+        # could evaluate this event: no evidence either way.
+        return dict(status="not_evaluated", state_index=stopped["state_index"],
+                    reason=f"fsm_{stopped['status']}:{stopped['reason']}",
+                    review_status="computed_unreviewed")
+    if success_index is not None and after in TERMINAL_OPTIONAL:
+        # Success ended the recording before this optional event could be seen.
         return dict(status="unobserved_terminated_by_native_success",
                     state_index=success_index, last_phase_before_success=order[reached],
                     reason="native success terminates recording before this optional event",
+                    review_status="computed_unreviewed")
+    if success_index is not None:
+        # Bowl-on-plate success physically implies this event; the FSM did not confirm
+        # it. This is a guard/scene disagreement for review, not a hidden success.
+        return dict(status="missing", state_index=success_index,
+                    last_phase_before_success=order[reached],
+                    reason="native_success_without_fsm_confirmation",
                     review_status="computed_unreviewed")
     reason = ("no_grasp_confirmed" if name == "grasp_confirmed"
               else f"never_reached_{before}" if before not in history
@@ -145,15 +162,19 @@ def _classify(key, records, success_index, history):
     return dict(status="missing", reason=reason, review_status="computed_unreviewed")
 
 
-def _missing_phases(history, success):
+def _missing_phases(history, success, stopped):
     reached = [p for p in NORMAL_PATH[1:-1] if p in history]
     last = max((NORMAL_PATH.index(p) for p in reached), default=0)
     result = {}
     for phase in NORMAL_PATH[1:-1]:
         if phase in history:
             continue
-        if success and NORMAL_PATH.index(phase) > last:
+        if stopped is not None and NORMAL_PATH.index(phase) > last:
+            result[phase] = f"not_evaluated:fsm_{stopped['status']}"
+        elif success and phase in TERMINAL_OPTIONAL:
             result[phase] = "unobserved_terminated_by_native_success"
+        elif success and NORMAL_PATH.index(phase) > last:
+            result[phase] = "not_confirmed_before_native_success"
         elif NORMAL_PATH.index(phase) > last:
             result[phase] = "not_reached"
         else:
@@ -162,16 +183,17 @@ def _missing_phases(history, success):
 
 
 def annotate_episode(path, *, reference_status="diagnostic", allow_provisional=False,
-                     profile=None, mask_policies=None, provenance=None):
+                     profile=None, mask_policies=None, provenance=None, alignment_policy=None):
     """Run the live FSM core over one saved episode; return an EpisodeAnnotation."""
     source = RecordedObservations(path, reference_status, allow_provisional=allow_provisional)
     return annotate_source(source, reference_status=reference_status,
                            allow_provisional=allow_provisional, profile=profile,
-                           mask_policies=mask_policies, provenance=provenance)
+                           mask_policies=mask_policies, provenance=provenance,
+                           alignment_policy=alignment_policy)
 
 
 def annotate_source(source, *, reference_status="diagnostic", allow_provisional=False,
-                    profile=None, mask_policies=None, provenance=None):
+                    profile=None, mask_policies=None, provenance=None, alignment_policy=None):
     """Annotate any provider with ``case``, ``metadata``, ``geometry_source``, ``len`` and
     ``at(index)`` returning the live core's PhaseObservation (RecordedObservations or a
     test fixture). Observations are consumed strictly in index order."""
@@ -194,6 +216,7 @@ def annotate_source(source, *, reference_status="diagnostic", allow_provisional=
             status=str(decision.status), reason=str(decision.reason),
             planning_allowed=bool(decision.planning_allowed),
             held=decision.held_object is not None,
+            ee_xyz=[float(x) for x in observation.ee.xyz],
             target_xyz=None if decision.target is None else [float(x) for x in decision.target.xyz],
             native_success=bool(observation.success),
             guard_metrics=_plain(dict(decision.guard_metrics))))
@@ -240,6 +263,18 @@ def annotate_source(source, *, reference_status="diagnostic", allow_provisional=
     if reference_status in ("verified", "provisional") and success_index is not None:
         reference_segments = ReferenceSegments.from_state_phases(
             state_phase, case=case, trajectory_sha256=source.metadata["trajectory_sha256"])
+        if alignment_policy is not None:
+            profiles = {}
+            for phase, (start, stop) in reference_segments.segments.items():
+                feature = alignment_policy.progress_features.get(phase)
+                values = None if feature is None else progress_profile(
+                    [records[i]["ee_xyz"] for i in range(start, stop)],
+                    [records[i]["target_xyz"] for i in range(start, stop)],
+                    feature, alignment_policy.min_entry_distance_m)
+                if values is not None:
+                    profiles[phase] = values
+            reference_segments = reference_segments.with_progress(profiles,
+                                                                  alignment_policy.version)
     masks = {}
     for policy in (mask_policies or ()):
         masks[policy.mode] = np.asarray(
@@ -260,7 +295,8 @@ def annotate_source(source, *, reference_status="diagnostic", allow_provisional=
     return EpisodeAnnotation(
         case=case, provenance=base, records=records, state_phase=state_phase, events=events,
         key_events=key_events, segments=segments,
-        missing_phases=_missing_phases(history, success_index is not None),
+        missing_phases=_missing_phases(history, success_index is not None, next(
+            (r for r in records if r["status"] in STOPPED_STATUSES), None)),
         illegal_transitions=illegal, reference_segments=reference_segments, masks=masks,
         timings_seconds=dict(adapter=adapter_seconds, decision=decision_seconds,
                              total=perf_counter() - started))

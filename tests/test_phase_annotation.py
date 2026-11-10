@@ -82,7 +82,9 @@ def test_no_grasp_failure_is_retained_and_never_produces_transport_or_reference(
     assert a.key_events["grasp_confirmed"]["status"] == "missing"
     assert a.key_events["grasp_confirmed"]["reason"] == "no_grasp_confirmed"
     assert "TRANSPORT" not in a.state_phase and not any(r["held"] for r in a.records)
-    assert a.missing_phases["TRANSPORT"] == "not_reached"
+    # The core gave up after bounded retries, so later phases were never evaluated.
+    assert a.missing_phases["TRANSPORT"] == "not_evaluated:fsm_fallback_required"
+    assert a.key_events["support_cleared"]["status"] == "not_evaluated"
     assert a.reference_segments is None          # No fabricated successful segment.
     assert a.key_events["native_success"]["status"] == "missing"
     assert a.records[-1]["status"] == "fallback_required"
@@ -97,8 +99,31 @@ def test_drop_after_lift_clears_carried_state_and_marks_repeat_ambiguous():
     index = drop["state_indices"][0]
     assert a.records[index - 1]["held"] and not a.records[index]["held"]
     assert a.key_events["grasp_confirmed"]["status"] == "ambiguous"
-    assert a.key_events["transport_arrival"]["status"] == "missing"
+    assert a.key_events["transport_arrival"]["status"] in ("missing", "not_evaluated")
+    assert a.key_events["native_success"]["status"] == "missing"
     assert not a.illegal_transitions
+
+
+def test_native_success_without_fsm_grasp_is_a_disagreement_not_unobserved():
+    a = annotate("success_during_grasp")
+    grasp = a.key_events["grasp_confirmed"]
+    assert grasp["status"] == "missing"
+    assert grasp["reason"] == "native_success_without_fsm_confirmation"
+    assert a.key_events["release"]["status"] == "unobserved_terminated_by_native_success"
+    assert a.missing_phases["LIFT"] == "not_confirmed_before_native_success"
+    assert a.missing_phases["RETREAT"] == "unobserved_terminated_by_native_success"
+
+
+def test_unsupported_task_profile_is_not_evaluated_not_failed():
+    from phase_mppi.phases.guards import load_profile
+    drawer = load_profile(4)
+    a = annotate_source(scripted("success_at_release", steps=5, case=CaseKey(4, 0, 0),
+                                 profile=drawer), profile=drawer)
+    assert a.records[0]["status"] == "fallback_required"
+    assert a.records[0]["reason"] == "drawer_extraction_unvalidated"
+    assert {v["status"] for k, v in a.key_events.items()
+            if k not in ("grasp_lost_or_recovery", "native_success")} == {"not_evaluated"}
+    assert all(v.startswith("not_evaluated") for v in a.missing_phases.values())
 
 
 def test_events_record_frames_guards_and_identity():

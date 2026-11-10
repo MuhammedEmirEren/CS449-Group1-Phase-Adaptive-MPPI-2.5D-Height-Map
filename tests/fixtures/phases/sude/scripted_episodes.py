@@ -60,9 +60,10 @@ OPEN = dict(finger_contacts=(False, False), target_grasped=False, gripper_comman
             gripper_qpos=(0.04, -0.04), contact_pairs=())
 
 
-def scripted(kind="success_at_release", steps=140, case=None):
-    """Kinds: success_at_release, success_after_retreat, no_grasp, drop_after_lift."""
-    profile = scripted_profile()
+def scripted(kind="success_at_release", steps=140, case=None, profile=None):
+    """Kinds: success_at_release, success_after_retreat, no_grasp, drop_after_lift,
+    success_during_grasp."""
+    profile = profile or scripted_profile()
     obs = first_observation(case)
     observations, memory, dropped = [obs], None, False
     for _ in range(steps):
@@ -75,7 +76,9 @@ def scripted(kind="success_at_release", steps=140, case=None):
         if phase in ("MOVE_ABOVE", "APPROACH", "RETREAT") and target is not None:
             changes["ee"] = target
         if phase == "GRASP":
-            if kind == "no_grasp":
+            if kind == "success_during_grasp":
+                changes["success"] = True                  # FSM never confirmed the grasp.
+            elif kind == "no_grasp":
                 changes.update(OPEN)                       # Closes on air: no contact.
                 changes["gripper_command"] = 1.0
             else:

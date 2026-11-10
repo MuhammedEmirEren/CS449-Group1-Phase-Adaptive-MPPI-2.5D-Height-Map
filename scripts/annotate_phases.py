@@ -19,6 +19,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
 from phase_mppi.common.contracts import CaseKey  # noqa: E402
+from phase_mppi.phases.alignment import AlignmentPolicy  # noqa: E402
 from phase_mppi.phases.annotation import (  # noqa: E402
     annotate_episode, reference_segment_identity, write_case_artifacts, write_frame_sheet,
 )
@@ -91,6 +92,7 @@ def main(argv=None):
         parser.error(f"missing phase configs: {list(config.missing)}")
     policies = [MaskPolicy.from_config(config.components["masks"], mode)
                 for mode in ("reduced", "full_space")]
+    alignment_policy = AlignmentPolicy.from_config(config.components["alignment"])
     reviews = {}
     if args.reviews:
         for review in read_json(args.reviews)["reviews"]:
@@ -124,7 +126,8 @@ def main(argv=None):
                               original_replay_passed=row["original_replay_passed"], **identity)
             annotation = annotate_episode(episode, reference_status=mode,
                                           allow_provisional=args.allow_provisional,
-                                          mask_policies=policies, provenance=provenance)
+                                          mask_policies=policies, provenance=provenance,
+                                          alignment_policy=alignment_policy)
             review = reviews.get(content_hash(case))
             if review is not None and review.get("trajectory_sha256") != metadata[
                     "trajectory_sha256"]:
