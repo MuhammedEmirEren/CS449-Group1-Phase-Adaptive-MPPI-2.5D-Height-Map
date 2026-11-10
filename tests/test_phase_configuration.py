@@ -12,9 +12,14 @@ from phase_fixtures import component_config, parameter
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_missing_algorithm_configs_are_reported_without_inventing_thresholds():
+def test_missing_algorithm_configs_are_reported_without_inventing_thresholds(tmp_path):
+    for name in ("integration.json", "schema.json", "fsm.json"):
+        (tmp_path / name).write_bytes((ROOT / "configs/phases" / name).read_bytes())
+    partial = load_configuration(tmp_path)
+    assert partial.missing == ("masks.json", "alignment.json")
+    assert partial.file_hashes["masks.json"] is None
     config = load_configuration(ROOT / "configs/phases")
-    assert config.missing == ("masks.json", "alignment.json")
+    assert config.missing == ()
     assert config.components["fsm"]["kind"] == "fsm"
     assert len(config.sha256) == 64
     assert config.policy["freeze_horizon_phase"] is True
