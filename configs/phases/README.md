@@ -5,13 +5,16 @@ nominal rotation/gripper coordinates. It supplies no manipulation thresholds.
 `schema.json` documents the version-1 component envelope; `load_configuration`
 and `validate_component_config` implement dependency-free semantic validation.
 
-The following calibrated component files are still required:
+Component files:
 
-- `fsm.json`: hysteresis, min_dwell_s, timeout_s, max_retries,
+- `fsm.json` (live FSM core): hysteresis, min_dwell_s, timeout_s, max_retries,
   grasp_confirm_steps and loss_confirm_steps, plus geometric guard parameters.
-- `masks.json`: phase_coordinates for every Phase enum, as named coordinates.
-- `alignment.json`: cursor_policy=phase_monotonic, horizon_end_policy=truncate
-  and documented progress_features keyed by phase.
+- `masks.json` (`phases/masks.py`): `phase_coordinates` (reduced phase-adaptive
+  profile) and `full_space_coordinates` (comparator: XYZ in every manipulation
+  phase) for every Phase enum, as named coordinates.
+- `alignment.json` (`phases/alignment.py`): cursor_policy=phase_monotonic,
+  horizon_end_policy=truncate, progress_features keyed by phase,
+  max_cursor_advance_steps and min_entry_distance_m.
 
 Each file has exactly schema_version, kind, controller, parameters,
 task_overrides and provenance. Controller semantics are OSC_POSE, relative=true,
@@ -31,4 +34,6 @@ The retry parameter uses unit `count`; contact confirmation parameters use
 Version 1 permits perturbations of named translations only; rotation and
 gripper remain nominal. Every phase must have a mask entry, including explicit
 empty entries for nonplanning phases. This is a contract, not a validated mask
-selection. Component configs are intentionally absent until calibrated.
+selection. Mask and alignment values are design defaults marked
+`unvalidated_default` in their evidence; they are hypotheses until the MPPI
+comparison and online shifted-scene checks exist.

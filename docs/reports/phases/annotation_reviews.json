@@ -1,0 +1,714 @@
+{
+  "schema_version": 1,
+  "note": "AI-assisted first-pass review. Sude must confirm or correct each entry before it counts as owner review.",
+  "reviews": [
+    {
+      "case": {
+        "task_id": 0,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "trajectory_sha256": "7c9564dbf4559c7b0a5c126db398645d8a03fb42336f87770dc85d9cb9a93c47",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
+      "verdict": "agree",
+      "checked_frames": {
+        "agent": [
+          52,
+          53,
+          55,
+          56,
+          63,
+          64,
+          75,
+          76,
+          77,
+          78
+        ],
+        "wrist": [
+          52,
+          53,
+          55,
+          56,
+          63,
+          64,
+          75,
+          76,
+          77,
+          78
+        ]
+      },
+      "agreements": [
+        "Bowl visibly closed in fingers at s53 and rising by s55-56",
+        "Above plate at s63-64; bowl touches plate s75-76; native success s78"
+      ],
+      "disagreements": [],
+      "uncertain_boundaries": [
+        "Grasp confirmation s53 may lag first bilateral contact by a few frames"
+      ],
+      "disposition": "labels_consistent_with_video",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
+    },
+    {
+      "case": {
+        "task_id": 0,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "trajectory_sha256": "1a98a5f5c7d5f4a673a714fa2847fefa9994cc9132799e0b2f680604820b600a",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
+      "verdict": "agree",
+      "checked_frames": {
+        "agent": [
+          50,
+          51,
+          54,
+          55,
+          67,
+          68,
+          78,
+          79,
+          80,
+          81
+        ],
+        "wrist": [
+          50,
+          51,
+          54,
+          55,
+          67,
+          68,
+          78,
+          79,
+          80,
+          81
+        ]
+      },
+      "agreements": [
+        "Same sequence as init 0; diagnostic case (strict replay failed), not a reference"
+      ],
+      "disagreements": [],
+      "uncertain_boundaries": [],
+      "disposition": "labels_consistent_with_video_diagnostic_only",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
+    },
+    {
+      "case": {
+        "task_id": 1,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "trajectory_sha256": "408570df92db1bdb93c14e2f8030be2a1f6d84cce83ee523d03528e6ab441dfb",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
+      "verdict": "agree",
+      "checked_frames": {
+        "agent": [
+          64,
+          65,
+          67,
+          68,
+          85,
+          86,
+          101,
+          102,
+          103,
+          104
+        ],
+        "wrist": [
+          64,
+          65,
+          67,
+          68,
+          85,
+          86,
+          101,
+          102,
+          103,
+          104
+        ]
+      },
+      "agreements": [
+        "Target bowl next to ramekin grasped s64-65 and carried to plate; other bowl stays on table"
+      ],
+      "disagreements": [],
+      "uncertain_boundaries": [],
+      "disposition": "labels_consistent_with_video",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
+    },
+    {
+      "case": {
+        "task_id": 2,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "trajectory_sha256": "9fba194223ba047b1f9115132e6eee714b44069e3e993f69e1b6397385862e0d",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
+      "verdict": "agree",
+      "checked_frames": {
+        "agent": [
+          53,
+          54,
+          56,
+          57,
+          73,
+          74,
+          89,
+          90,
+          92,
+          93
+        ],
+        "wrist": [
+          53,
+          54,
+          56,
+          57,
+          73,
+          74,
+          89,
+          90,
+          92,
+          93
+        ]
+      },
+      "agreements": [
+        "Table-centre bowl grasped and lifted s54-57; the second bowl near the plate does not move"
+      ],
+      "disagreements": [],
+      "uncertain_boundaries": [],
+      "disposition": "labels_consistent_with_video",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
+    },
+    {
+      "case": {
+        "task_id": 3,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "trajectory_sha256": "aa5ddb2c81d78eda59f56b38eb80771ebfcb8dbc32db8b8bfafb3c875e3d42c8",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
+      "verdict": "agree",
+      "checked_frames": {
+        "agent": [
+          59,
+          60,
+          61,
+          70,
+          71,
+          80,
+          81,
+          82,
+          83
+        ],
+        "wrist": [
+          59,
+          60,
+          61,
+          70,
+          71,
+          80,
+          81,
+          82,
+          83
+        ]
+      },
+      "agreements": [
+        "Bowl lifted off the cookie box and carried to plate"
+      ],
+      "disagreements": [],
+      "uncertain_boundaries": [
+        "LIFT lasts one state (s60): the bowl is already partly raised when grasp is confirmed at s60"
+      ],
+      "disposition": "labels_consistent_with_video",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
+    },
+    {
+      "case": {
+        "task_id": 3,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "trajectory_sha256": "42714a60c63136a6e585832df89e5619b57197b0848a782ce9c87c4999d71df4",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
+      "verdict": "disagree",
+      "checked_frames": {
+        "agent": [
+          41,
+          51,
+          57,
+          63,
+          75,
+          81
+        ],
+        "wrist": [
+          41,
+          51,
+          57,
+          63,
+          75,
+          81
+        ]
+      },
+      "agreements": [],
+      "disagreements": [
+        "s57-s75: bowl visibly held and carried to the plate while FSM stays GRASP; native grasped flag is False for every state although both finger contacts are True from s51 and support clearance reaches 0.10 m. Native-flag veto blocks confirmation."
+      ],
+      "uncertain_boundaries": [],
+      "disposition": "fsm_disagreement_reported_to_ata",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: s41 about to grasp, s51 grasped, s57 lifted, s63 moved slightly left, s75 about to place on the plate. Confirms the FSM GRASP label is wrong after s51."
+    },
+    {
+      "case": {
+        "task_id": 4,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "trajectory_sha256": "1cc998b439a5d62bed644d8b5d0ce83479bb6c8a88d5421cd1bea629127ffdf6",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
+      "verdict": "defined_unsupported",
+      "checked_frames": {
+        "agent": [
+          0,
+          30,
+          60,
+          90,
+          118
+        ],
+        "wrist": [
+          0,
+          30,
+          60,
+          90,
+          118
+        ]
+      },
+      "agreements": [
+        "VLA lifts the bowl out of the open top drawer (s30-60) and places it (s118)"
+      ],
+      "disagreements": [],
+      "uncertain_boundaries": [],
+      "disposition": "fsm_fallback_drawer_extraction_unvalidated_is_honest; no drawer phase labels claimed",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
+    },
+    {
+      "case": {
+        "task_id": 5,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "trajectory_sha256": "0297a9067a875f3d531ee5a58669c186710a9502e37d540d1d104c9adadc7091",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
+      "verdict": "agree",
+      "checked_frames": {
+        "agent": [
+          20,
+          35,
+          50,
+          80,
+          150,
+          320
+        ],
+        "wrist": [
+          20,
+          35,
+          50,
+          80,
+          150,
+          320
+        ]
+      },
+      "agreements": [
+        "Pose evidence: the ramekin (support) is lifted 0.18 m; the target bowl slides 0.12 m but is never lifted. FSM never confirms grasp (correct negative)."
+      ],
+      "disagreements": [],
+      "uncertain_boundaries": [
+        "Visual identity of the grasped object from frames alone was ambiguous; resolved with object pose traces"
+      ],
+      "disposition": "original_failure_retained",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
+    },
+    {
+      "case": {
+        "task_id": 5,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "trajectory_sha256": "f0b937e7a29a828110919add681135067621f0cc25aa87b48ca76c18729ca199",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_corrected",
+      "verdict": "disagree",
+      "checked_frames": {
+        "agent": [
+          45,
+          86,
+          120,
+          150,
+          156,
+          157,
+          160
+        ],
+        "wrist": [
+          45,
+          86,
+          120,
+          150,
+          156,
+          157,
+          160
+        ]
+      },
+      "agreements": [
+        "Target bowl grasped and lifted from s45; FSM LIFT is consistent"
+      ],
+      "disagreements": [
+        "s86: FSM confirms possession_lost, but the bowl is still held (both finger contacts and native flag True); the trigger is held drift 0.0177 m > 0.015 m with 0.30 rad in-hand rotation",
+        "s156-157: the real drop (contacts and native flag become False, bowl falls from 1.05 m to 0.91 m) is not a separate FSM event because the core has been in RECOVER since s86"
+      ],
+      "uncertain_boundaries": [],
+      "disposition": "fsm_disagreement_reported_to_ata; original_failure_retained",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: possession should be lost around s156-157, where the bowl is dropped; at s86 it is still held. Confirmed by guard and pose traces."
+    },
+    {
+      "case": {
+        "task_id": 5,
+        "init_state_idx": 2,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "trajectory_sha256": "f41283ee17af8d5328237c63a11fc762aace9b890cfc71eff735ca56aa965f6e",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
+      "verdict": "disagree",
+      "checked_frames": {
+        "agent": [
+          33,
+          36,
+          42,
+          48,
+          60,
+          75
+        ],
+        "wrist": [
+          33,
+          36,
+          42,
+          48,
+          60,
+          75
+        ]
+      },
+      "agreements": [
+        "Grasp at s33-36 consistent"
+      ],
+      "disagreements": [
+        "s42-s75: bowl still in the gripper (tilted) while FSM is RECOVER possession_lost; native grasped flag flickers True/False and held drift grows"
+      ],
+      "uncertain_boundaries": [
+        "Bowl tilts inside the grasp around s42; drift may be real slip-in-hand rather than loss"
+      ],
+      "disposition": "fsm_disagreement_reported_to_ata; provisional development case only",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: bowl appears still held but tilted after s42; in-hand slip vs. loss remains uncertain."
+    },
+    {
+      "case": {
+        "task_id": 6,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "trajectory_sha256": "5b1101bd935447b635a836a302461343b14ebc4dfa00533a491ccf3f58d61bc6",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
+      "verdict": "agree",
+      "checked_frames": {
+        "agent": [
+          64,
+          65,
+          67,
+          68,
+          84,
+          85,
+          100,
+          101,
+          103,
+          104
+        ],
+        "wrist": [
+          64,
+          65,
+          67,
+          68,
+          84,
+          85,
+          100,
+          101,
+          103,
+          104
+        ]
+      },
+      "agreements": [
+        "Bowl next to cookie box grasped and carried; cookie box does not move"
+      ],
+      "disagreements": [],
+      "uncertain_boundaries": [],
+      "disposition": "labels_consistent_with_video",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
+    },
+    {
+      "case": {
+        "task_id": 6,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "trajectory_sha256": "d1105f3a3340367b07663768100f36a0d24c4f7a1cf5eac36484b50c63ff8961",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
+      "verdict": "disagree",
+      "checked_frames": {
+        "agent": [
+          44,
+          56,
+          64,
+          76,
+          88,
+          99
+        ],
+        "wrist": [
+          44,
+          56,
+          64,
+          76,
+          88,
+          99
+        ]
+      },
+      "agreements": [],
+      "disagreements": [
+        "s64-s99: bowl held and carried to the plate while FSM stays GRASP then RECOVER phase_stalled; native grasped flag False throughout despite bilateral contacts"
+      ],
+      "uncertain_boundaries": [],
+      "disposition": "fsm_disagreement_reported_to_ata",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: bowl still in hand at s64, carried and finally placed on the plate. Confirms the FSM GRASP/RECOVER labels are wrong after s64."
+    },
+    {
+      "case": {
+        "task_id": 7,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "trajectory_sha256": "19168f291580204dea9757714b37c2e4b58a8c7aec9aab4d98ed8023f4c03220",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
+      "verdict": "disagree",
+      "checked_frames": {
+        "agent": [
+          83,
+          90,
+          91,
+          92,
+          93,
+          113
+        ],
+        "wrist": [
+          83,
+          90,
+          91,
+          92,
+          93,
+          113
+        ]
+      },
+      "agreements": [
+        "Grasp, lift and transport consistent"
+      ],
+      "disagreements": [
+        "s91-s93: bowl remains between the fingers in both cameras but FSM confirms possession_lost at s93 (one-frame contact dropout at s91 and held drift 0.019 m > 0.015 m)"
+      ],
+      "uncertain_boundaries": [],
+      "disposition": "fsm_disagreement_reported_to_ata",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: bowl still visibly held at s91-s93; possession_lost is a false loss."
+    },
+    {
+      "case": {
+        "task_id": 7,
+        "init_state_idx": 1,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "trajectory_sha256": "28b6ed7e35fc598c3361d3e6241b038c293d6f115f1731370caf7623dba89aac",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
+      "verdict": "agree",
+      "checked_frames": {
+        "agent": [
+          61,
+          62,
+          63,
+          82,
+          83,
+          104,
+          105,
+          106,
+          107
+        ],
+        "wrist": [
+          61,
+          62,
+          63,
+          82,
+          83,
+          104,
+          105,
+          106,
+          107
+        ]
+      },
+      "agreements": [
+        "Bowl lifted from stove and placed on plate"
+      ],
+      "disagreements": [],
+      "uncertain_boundaries": [],
+      "disposition": "labels_consistent_with_video",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
+    },
+    {
+      "case": {
+        "task_id": 8,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "trajectory_sha256": "51d2d3451861af7f0bcefa24063901696233fd324ee9a20ee120b6a13997a63d",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
+      "verdict": "agree",
+      "checked_frames": {
+        "agent": [
+          65,
+          66,
+          69,
+          70,
+          81,
+          82,
+          95,
+          96,
+          97,
+          98
+        ],
+        "wrist": [
+          65,
+          66,
+          69,
+          70,
+          81,
+          82,
+          95,
+          96,
+          97,
+          98
+        ]
+      },
+      "agreements": [
+        "Bowl next to plate grasped, lifted and placed; no initial overlap visible"
+      ],
+      "disagreements": [],
+      "uncertain_boundaries": [],
+      "disposition": "labels_consistent_with_video",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
+    },
+    {
+      "case": {
+        "task_id": 9,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "nominal",
+        "suite": "libero_spatial"
+      },
+      "trajectory_sha256": "a89c94a53f1cd111ea9b0555f99783f023ef658f1f8f6fc5fde95a8c056e1af1",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
+      "verdict": "agree",
+      "checked_frames": {
+        "agent": [
+          60,
+          61,
+          63,
+          64,
+          77,
+          78,
+          108,
+          109,
+          110,
+          111
+        ],
+        "wrist": [
+          60,
+          61,
+          63,
+          64,
+          77,
+          78,
+          108,
+          109,
+          110,
+          111
+        ]
+      },
+      "agreements": [
+        "Bowl lifted from the cabinet top and lowered to the plate"
+      ],
+      "disagreements": [],
+      "uncertain_boundaries": [],
+      "disposition": "labels_consistent_with_video",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "kind": "alignment",
+  "controller": {"name": "OSC_POSE", "relative": true, "frame": "world", "gripper_convention": "+1_close_-1_open"},
+  "parameters": {
+    "cursor_policy": {
+      "value": "phase_monotonic",
+      "unit": "policy",
+      "rationale": "Cursor never decreases within one phase entry and never leaves the live phase's reference segment; a new segment starts only on an FSM phase event.",
+      "evidence": ["design:docs/sources/03_manipulation_fsm_and_phase_action_masks.pdf:align_by_events", "contract:docs/architecture/phases.md:AlignmentResult"]
+    },
+    "horizon_end_policy": {
+      "value": "truncate",
+      "unit": "policy",
+      "rationale": "Usable horizon stops at the phase segment boundary and reports its actual length; an exhausted segment returns zero horizon (nonplanning) instead of repeating a nonzero delta or gripper command.",
+      "evidence": ["contract:docs/architecture/phases.md:AlignmentResult", "design:sude_assignment_section_5_horizon_end"]
+    },
+    "progress_features": {
+      "value": {
+        "MOVE_ABOVE": "ee_target_xy_ratio",
+        "APPROACH": "ee_target_xyz_ratio",
+        "GRASP": "elapsed_steps",
+        "LIFT": "ee_target_z_ratio",
+        "TRANSPORT": "ee_target_xy_ratio",
+        "PLACE": "ee_target_xyz_ratio",
+        "RELEASE": "elapsed_steps",
+        "RETREAT": "ee_target_z_ratio"
+      },
+      "unit": "feature_name",
+      "rationale": "ee_target_*_ratio = 1 - |EE - live FSM target| / |EE - target| at phase entry, on the axes the phase moves (world metres, clamped to [0,1]). Targets are recomputed from live bowl/plate/support every update. elapsed_steps counts real observations since phase entry for stationary close/open phases.",
+      "evidence": ["design:sude_assignment_section_5_geometric_progress", "unvalidated_default:features chosen before online shifted-scene validation"]
+    },
+    "max_cursor_advance_steps": {
+      "value": 3,
+      "unit": "steps",
+      "rationale": "Look-ahead limit per real update: the cursor may skip at most two reference actions when the live episode is faster than the nominal, so noisy geometry cannot jump across a segment.",
+      "evidence": ["unvalidated_default:bounded look-ahead pending offline/online calibration"]
+    },
+    "min_entry_distance_m": {
+      "value": 0.005,
+      "unit": "m",
+      "rationale": "If the EE enters a phase within 5 mm of its live target the distance ratio is degenerate; progress is then reported complete (1) and the cursor advances only through the look-ahead limit.",
+      "evidence": ["unvalidated_default:degenerate-segment guard below the 0.025 m FSM XY entry band"]
+    }
+  },
+  "task_overrides": {},
+  "provenance": {"calibration_cases_sha256": "da4da8a62ee63669171af7d9355c24b7424a290e0f11c75edc4e70b03ada733a", "code_revision": "3846534"}
+}

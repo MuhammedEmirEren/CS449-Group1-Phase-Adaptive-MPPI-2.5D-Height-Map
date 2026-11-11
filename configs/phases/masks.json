@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "kind": "masks",
+  "controller": {"name": "OSC_POSE", "relative": true, "frame": "world", "gripper_convention": "+1_close_-1_open"},
+  "parameters": {
+    "phase_coordinates": {
+      "value": {
+        "START": [],
+        "MOVE_ABOVE": ["dx", "dy"],
+        "APPROACH": ["dx", "dy", "dz"],
+        "GRASP": [],
+        "LIFT": ["dz"],
+        "TRANSPORT": ["dx", "dy"],
+        "PLACE": ["dx", "dy", "dz"],
+        "RELEASE": [],
+        "RETREAT": [],
+        "PRE_EXTRACT": [],
+        "RECOVER": [],
+        "DONE": []
+      },
+      "unit": "action_names",
+      "rationale": "Reduced phase-adaptive perturbation space from the package-C table. Names are resolved against the live controller order. GRASP/RELEASE replay the nominal close/open commands unperturbed; RETREAT stays nominal until a Z profile is validated; START/PRE_EXTRACT/RECOVER/DONE never plan. Rotation and gripper are never perturbed in version 1.",
+      "evidence": ["design:docs/sources/03_manipulation_fsm_and_phase_action_masks.pdf:action_masks", "design:work_packages/03_manipulation_fsm_and_phase_action_masks/README.md:states_guards_targets", "unvalidated_default:mask choice is a hypothesis pending MPPI comparison"]
+    },
+    "full_space_coordinates": {
+      "value": {
+        "START": [],
+        "MOVE_ABOVE": ["dx", "dy", "dz"],
+        "APPROACH": ["dx", "dy", "dz"],
+        "GRASP": ["dx", "dy", "dz"],
+        "LIFT": ["dx", "dy", "dz"],
+        "TRANSPORT": ["dx", "dy", "dz"],
+        "PLACE": ["dx", "dy", "dz"],
+        "RELEASE": ["dx", "dy", "dz"],
+        "RETREAT": ["dx", "dy", "dz"],
+        "PRE_EXTRACT": [],
+        "RECOVER": [],
+        "DONE": []
+      },
+      "unit": "action_names",
+      "rationale": "Full-space comparator: every continuous translation in every manipulation phase, independent of phase. The version-1 contract keeps rotation and gripper nominal in both MPPI variants so gripper timing is identical; a 6-D arm comparator requires a reviewed contract change.",
+      "evidence": ["design:docs/sources/05_phase-adaptive_and_full-space_mppi.pdf:full_dimensional_comparison", "decision:2026-11-10:team_choice_translation_only_full_space_v1"]
+    }
+  },
+  "task_overrides": {},
+  "provenance": {"calibration_cases_sha256": "da4da8a62ee63669171af7d9355c24b7424a290e0f11c75edc4e70b03ada733a", "code_revision": "3846534"}
+}

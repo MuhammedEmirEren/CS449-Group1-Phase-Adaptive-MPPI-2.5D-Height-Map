@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "analysis_id": "strict",
+  "run_id": "20261019T210917210892Z",
+  "code_revision": "221835df5fc9996df96024a7b7c95e4f65a53d7c",
+  "worktree_dirty": false,
+  "implementation_hash": "ef6850a01b34a051349775d1001a48ae6f34d537ac0e9112d8a3526b0c28a689",
+  "config_sha256": "451eec531ff9376475fdcd8ea291dc6098d004992c6a237ddc8bdf7e726ea6f7",
+  "allow_provisional": false,
+  "include_diagnostics": true,
+  "requested_cases": 30,
+  "outcomes": {
+    "annotated": 30
+  },
+  "annotation_reference_status": {
+    "verified": 26,
+    "diagnostic": 4
+  },
+  "original_successes": 28,
+  "reference_segments": 26,
+  "key_event_counts": {
+    "grasp_confirmed": {
+      "observed": 22,
+      "missing": 2,
+      "not_evaluated": 6
+    },
+    "support_cleared": {
+      "observed": 22,
+      "missing": 2,
+      "not_evaluated": 6
+    },
+    "transport_arrival": {
+      "observed": 22,
+      "missing": 2,
+      "not_evaluated": 6
+    },
+    "placement": {
+      "observed": 18,
+      "unobserved_terminated_by_native_success": 6,
+      "not_evaluated": 6
+    },
+    "release": {
+      "unobserved_terminated_by_native_success": 24,
+      "not_evaluated": 6
+    },
+    "native_success": {
+      "observed": 28,
+      "missing": 2
+    }
+  },
+  "illegal_transitions": 0,
+  "errors": [],
+  "scope": "Offline labels from the live FSM core on recorded traces; not online or MPPI evidence. Manual review status is per case."
+}
