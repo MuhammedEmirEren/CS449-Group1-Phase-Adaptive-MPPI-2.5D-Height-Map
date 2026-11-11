@@ -488,8 +488,8 @@
         "suite": "libero_spatial"
       },
       "trajectory_sha256": "d1105f3a3340367b07663768100f36a0d24c4f7a1cf5eac36484b50c63ff8961",
-      "reviewer": "Claude (AI-assisted image review on behalf of Sude)",
-      "review_status": "ai_assisted_pending_owner_confirmation",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
       "verdict": "disagree",
       "checked_frames": {
         "agent": [
@@ -515,7 +515,8 @@
       ],
       "uncertain_boundaries": [],
       "disposition": "fsm_disagreement_reported_to_ata",
-      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces"
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: bowl still in hand at s64, carried and finally placed on the plate. Confirms the FSM GRASP/RECOVER labels are wrong after s64."
     },
     {
       "case": {
