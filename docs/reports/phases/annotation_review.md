@@ -12,7 +12,7 @@ nominal/+5 cm gate, MPPI improvement or physical grasp accuracy.
 
 ## Results at a glance
 
-Code `a15adc3` (implementation unchanged since `4bc7c09`), config SHA-256 `451eec53...`, implementation hash `ef6850a0...`,
+Code `221835d`, config SHA-256 `451eec53...`, implementation hash `ef6850a0...`,
 clean worktree. Exact identities: [strict_summary.json](annotation/strict_summary.json),
 [provisional_summary.json](annotation/provisional_summary.json).
 
