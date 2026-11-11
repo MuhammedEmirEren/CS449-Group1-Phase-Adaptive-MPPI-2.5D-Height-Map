@@ -1,16 +1,18 @@
 # Phase annotation, alignment and masks: review record
 
-Owner: Sude (work package 03, 40%). Implementation and first-pass review were
-AI-assisted (Claude); every manual-review entry below is marked
-`ai_assisted_pending_owner_confirmation` until Sude confirms it. No reviewer is
-claimed for a frame that was not looked at.
+Owner: Sude (work package 03, 40%). Implementation and the first-pass frame
+review were AI-assisted (Claude). Sude then watched the labelled review videos
+(`scripts/make_review_video.py`) for all 16 reviewed cases: 15 confirmed and one
+corrected (task 5 init 1). Each record in
+[annotation_reviews.json](annotation_reviews.json) carries the reviewer, status
+and owner notes. The other 14 cases are `not_reviewed`.
 
 This record covers offline evidence only. It does not prove the online task-0
 nominal/+5 cm gate, MPPI improvement or physical grasp accuracy.
 
 ## Results at a glance
 
-Code `4bc7c09`, config SHA-256 `451eec53...`, implementation hash `ef6850a0...`,
+Code `a15adc3` (implementation unchanged since `4bc7c09`), config SHA-256 `451eec53...`, implementation hash `ef6850a0...`,
 clean worktree. Exact identities: [strict_summary.json](annotation/strict_summary.json),
 [provisional_summary.json](annotation/provisional_summary.json).
 
@@ -21,8 +23,8 @@ clean worktree. Exact identities: [strict_summary.json](annotation/strict_summar
 | Reference segment tables | 26 strict, 27 with explicit provisional opt-in (task 5 init 2) |
 | Illegal FSM transitions in labels | 0 |
 | Grasp confirmed by the FSM | 22 episodes in the strict run (24 with the provisional profile) |
-| FSM/video disagreements found | 4 (task 3/2, 6/1, 7/0, 5/2), reported to Ata, not hidden |
-| Episodes with manual (AI-assisted) frame review | 16, all `ai_assisted_pending_owner_confirmation` |
+| FSM/video disagreements found | 5 (task 3/2, 6/1, 7/0, 5/1, 5/2), confirmed by Sude, reported to Ata |
+| Episodes with owner video review | 16 (15 confirmed, 1 corrected); 14 not reviewed |
 | Self-alignment: cursor equals the true action index | 99.4-100% of states per phase (reference-profile mapping) |
 | Full test suite | All pass except `test_notebook`, which fails identically on `main` (Windows CRLF checkout) |
 | Ruff (src, scripts, tests) | Passed |
@@ -53,34 +55,34 @@ its RECOVER entry (false loss, disagreement B) is in the recovery column.
 
 | Task/init | Registered | Orig. success | Phases (strict) | Grasp | Clear | Arrive | Place | Release | Recovery | Review |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 0/0 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | AI-assisted |
+| 0/0 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | Sude |
 | 0/1 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | — |
-| 0/2 | unavailable | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | AI-assisted |
-| 1/0 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | AI-assisted |
+| 0/2 | unavailable | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | Sude |
+| 1/0 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | Sude |
 | 1/1 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | — |
 | 1/2 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > DONE | obs | obs | obs | cut | cut | - | — |
-| 2/0 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | AI-assisted |
+| 2/0 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | Sude |
 | 2/1 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | — |
 | 2/2 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | — |
-| 3/0 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | AI-assisted |
+| 3/0 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | Sude |
 | 3/1 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | — |
-| 3/2 | verified | True | MOVE > APPR > GRASP > DONE | MISS | MISS | MISS | cut | cut | - | AI-assisted |
-| 4/0 | verified | True | START > DONE | n/e | n/e | n/e | n/e | n/e | - | AI-assisted |
+| 3/2 | verified | True | MOVE > APPR > GRASP > DONE | MISS | MISS | MISS | cut | cut | - | Sude |
+| 4/0 | verified | True | START > DONE | n/e | n/e | n/e | n/e | n/e | - | Sude |
 | 4/1 | verified | True | START > DONE | n/e | n/e | n/e | n/e | n/e | - | — |
 | 4/2 | verified | True | START > DONE | n/e | n/e | n/e | n/e | n/e | - | — |
-| 5/0 (prov. run) | unavailable | False | MOVE > APPR > GRASP > RECOV | MISS | n/e | n/e | n/e | n/e | obs | AI-assisted |
-| 5/1 (prov. run) | unavailable | False | MOVE > APPR > GRASP > LIFT > RECOV | obs | MISS | n/e | n/e | n/e | obs | AI-assisted |
-| 5/2 (prov. run) | provisional | True | MOVE > APPR > GRASP > LIFT > RECOV > DONE | obs | MISS | n/e | n/e | n/e | obs | AI-assisted |
-| 6/0 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | AI-assisted |
-| 6/1 | verified | True | MOVE > APPR > GRASP > RECOV > DONE | MISS | MISS | MISS | cut | cut | obs | AI-assisted |
+| 5/0 (prov. run) | unavailable | False | MOVE > APPR > GRASP > RECOV | MISS | n/e | n/e | n/e | n/e | obs | Sude |
+| 5/1 (prov. run) | unavailable | False | MOVE > APPR > GRASP > LIFT > RECOV | obs | MISS | n/e | n/e | n/e | obs | Sude (corrected) |
+| 5/2 (prov. run) | provisional | True | MOVE > APPR > GRASP > LIFT > RECOV > DONE | obs | MISS | n/e | n/e | n/e | obs | Sude |
+| 6/0 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | Sude |
+| 6/1 | verified | True | MOVE > APPR > GRASP > RECOV > DONE | MISS | MISS | MISS | cut | cut | obs | Sude |
 | 6/2 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | — |
-| 7/0 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > RECOV > DONE | obs | obs | obs | cut | cut | obs | AI-assisted |
-| 7/1 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | AI-assisted |
+| 7/0 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > RECOV > DONE | obs | obs | obs | cut | cut | obs | Sude |
+| 7/1 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | Sude |
 | 7/2 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | — |
-| 8/0 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | AI-assisted |
+| 8/0 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | Sude |
 | 8/1 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > DONE | obs | obs | obs | cut | cut | - | — |
 | 8/2 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | — |
-| 9/0 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | AI-assisted |
+| 9/0 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | Sude |
 | 9/1 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > DONE | obs | obs | obs | cut | cut | - | — |
 | 9/2 | verified | True | MOVE > APPR > GRASP > LIFT > TRANS > PLACE > REL > DONE | obs | obs | obs | obs | cut | - | — |
 
@@ -92,7 +94,7 @@ its RECOVER entry (false loss, disagreement B) is in the recovery column.
 | 2 | Table-centre semantics | 2/0 reviewed: the centre bowl moves, the second bowl does not. Shift validity is step-2 work. |
 | 3/5/7/9 | Elevated support | Grasp/lift from the cookie box (3/0), stove (7/1) and cabinet top (9/0) agree with video. 3/2 and 7/0 are disagreements. Task 5 is provisional only. |
 | 4 | Drawer | The FSM returns `fallback_required: drawer_extraction_unvalidated` from the first state; all events `n/e`. Video shows the VLA lifting the bowl from the open drawer. A defined output, not validated drawer support. |
-| 5 | Ramekin, provisional | init 0: the VLA grasps the ramekin (0.18 m lift) while the bowl slides 0.12 m; the FSM never confirms a grasp (correct negative). init 1: bowl lifted 0.108 m, FSM LIFT, then `possession_lost` at s86; original failure. init 2: provisional reference, disagreement C. |
+| 5 | Ramekin, provisional | init 0: the VLA grasps the ramekin (0.18 m lift) while the bowl slides 0.12 m; the FSM never confirms a grasp (correct negative). init 1: bowl lifted 0.108 m, FSM LIFT, then a false `possession_lost` at s86 while still held (disagreement E); the real drop is at s156-157 (Sude). init 2: provisional reference, disagreement C. |
 
 No all-ten strict coverage is claimed: task 4 has no manipulation segments and
 task 5 has only a provisional development reference.
@@ -223,6 +225,14 @@ alternates True/False from s42 while the bowl is still held (slightly tilted).
 `possession_lost` is confirmed, then `recovery_not_safe`; native success later.
 Uncertain: the tilt may be real in-hand slip.
 
+**E. Early false loss, real drop missed (task 5 init 1; found by Sude).** At s86
+both finger contacts and the native flag are True and the bowl is held, but held
+drift reaches 0.0177 m with 0.30 rad of in-hand rotation, so `possession_lost` is
+confirmed. The real drop happens at s156-157: contacts and flag become False and
+the bowl falls from 1.05 m to 0.91 m. The core is already in RECOVER, so this
+drop is not logged as its own event. B, C and E share one pattern: a bowl that
+tilts in the hand exceeds the translation-drift threshold although it is still held.
+
 **D. Grasp confirmation lags lift onset.** LIFT segments are 1-7 actions
 (median 3) because the bowl is often already partly raised when co-motion is
 confirmed (e.g. 3/0 s59-61).
@@ -273,12 +283,12 @@ another initialization's segment. The same holds for all three task-4 references
 
 ## Limitations
 
-- Offline labels and AI-assisted image review are not online evidence: the task-0
+- Offline labels and video review are not online evidence: the task-0
   nominal/+5 cm gate, MPPI behaviour and any improvement remain untested.
 - Mask and progress choices are design defaults; only self-alignment on recorded
   references was measured. Alignment in shifted scenes is untested.
 - Single seed, three initializations; no generalization claim.
-- Manual review covered 16/30 cases; 14 are `not_reviewed`.
+- Owner video review covered 16/30 cases; 14 are `not_reviewed`.
 
 
 ## Presentation answers

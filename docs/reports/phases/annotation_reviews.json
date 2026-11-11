@@ -11,8 +11,8 @@
         "suite": "libero_spatial"
       },
       "trajectory_sha256": "7c9564dbf4559c7b0a5c126db398645d8a03fb42336f87770dc85d9cb9a93c47",
-      "reviewer": "Claude (AI-assisted image review on behalf of Sude)",
-      "review_status": "ai_assisted_pending_owner_confirmation",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
       "verdict": "agree",
       "checked_frames": {
         "agent": [
@@ -49,7 +49,8 @@
         "Grasp confirmation s53 may lag first bilateral contact by a few frames"
       ],
       "disposition": "labels_consistent_with_video",
-      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces"
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
     },
     {
       "case": {
@@ -60,8 +61,8 @@
         "suite": "libero_spatial"
       },
       "trajectory_sha256": "1a98a5f5c7d5f4a673a714fa2847fefa9994cc9132799e0b2f680604820b600a",
-      "reviewer": "Claude (AI-assisted image review on behalf of Sude)",
-      "review_status": "ai_assisted_pending_owner_confirmation",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
       "verdict": "agree",
       "checked_frames": {
         "agent": [
@@ -95,7 +96,8 @@
       "disagreements": [],
       "uncertain_boundaries": [],
       "disposition": "labels_consistent_with_video_diagnostic_only",
-      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces"
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
     },
     {
       "case": {
@@ -106,8 +108,8 @@
         "suite": "libero_spatial"
       },
       "trajectory_sha256": "408570df92db1bdb93c14e2f8030be2a1f6d84cce83ee523d03528e6ab441dfb",
-      "reviewer": "Claude (AI-assisted image review on behalf of Sude)",
-      "review_status": "ai_assisted_pending_owner_confirmation",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
       "verdict": "agree",
       "checked_frames": {
         "agent": [
@@ -141,7 +143,8 @@
       "disagreements": [],
       "uncertain_boundaries": [],
       "disposition": "labels_consistent_with_video",
-      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces"
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
     },
     {
       "case": {
@@ -152,8 +155,8 @@
         "suite": "libero_spatial"
       },
       "trajectory_sha256": "9fba194223ba047b1f9115132e6eee714b44069e3e993f69e1b6397385862e0d",
-      "reviewer": "Claude (AI-assisted image review on behalf of Sude)",
-      "review_status": "ai_assisted_pending_owner_confirmation",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
       "verdict": "agree",
       "checked_frames": {
         "agent": [
@@ -187,7 +190,8 @@
       "disagreements": [],
       "uncertain_boundaries": [],
       "disposition": "labels_consistent_with_video",
-      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces"
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
     },
     {
       "case": {
@@ -198,8 +202,8 @@
         "suite": "libero_spatial"
       },
       "trajectory_sha256": "aa5ddb2c81d78eda59f56b38eb80771ebfcb8dbc32db8b8bfafb3c875e3d42c8",
-      "reviewer": "Claude (AI-assisted image review on behalf of Sude)",
-      "review_status": "ai_assisted_pending_owner_confirmation",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
       "verdict": "agree",
       "checked_frames": {
         "agent": [
@@ -233,7 +237,8 @@
         "LIFT lasts one state (s60): the bowl is already partly raised when grasp is confirmed at s60"
       ],
       "disposition": "labels_consistent_with_video",
-      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces"
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
     },
     {
       "case": {
@@ -283,8 +288,8 @@
         "suite": "libero_spatial"
       },
       "trajectory_sha256": "1cc998b439a5d62bed644d8b5d0ce83479bb6c8a88d5421cd1bea629127ffdf6",
-      "reviewer": "Claude (AI-assisted image review on behalf of Sude)",
-      "review_status": "ai_assisted_pending_owner_confirmation",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
       "verdict": "defined_unsupported",
       "checked_frames": {
         "agent": [
@@ -308,7 +313,8 @@
       "disagreements": [],
       "uncertain_boundaries": [],
       "disposition": "fsm_fallback_drawer_extraction_unvalidated_is_honest; no drawer phase labels claimed",
-      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces"
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
     },
     {
       "case": {
@@ -319,8 +325,8 @@
         "suite": "libero_spatial"
       },
       "trajectory_sha256": "0297a9067a875f3d531ee5a58669c186710a9502e37d540d1d104c9adadc7091",
-      "reviewer": "Claude (AI-assisted image review on behalf of Sude)",
-      "review_status": "ai_assisted_pending_owner_confirmation",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
       "verdict": "agree",
       "checked_frames": {
         "agent": [
@@ -348,7 +354,8 @@
         "Visual identity of the grasped object from frames alone was ambiguous; resolved with object pose traces"
       ],
       "disposition": "original_failure_retained",
-      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces"
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
     },
     {
       "case": {
@@ -359,36 +366,40 @@
         "suite": "libero_spatial"
       },
       "trajectory_sha256": "f0b937e7a29a828110919add681135067621f0cc25aa87b48ca76c18729ca199",
-      "reviewer": "Claude (AI-assisted image review on behalf of Sude)",
-      "review_status": "ai_assisted_pending_owner_confirmation",
-      "verdict": "partial",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_corrected",
+      "verdict": "disagree",
       "checked_frames": {
         "agent": [
-          20,
-          35,
-          50,
-          80,
+          45,
+          86,
+          120,
           150,
-          320
+          156,
+          157,
+          160
         ],
         "wrist": [
-          20,
-          35,
-          50,
-          80,
+          45,
+          86,
+          120,
           150,
-          320
+          156,
+          157,
+          160
         ]
       },
       "agreements": [
-        "Target bowl lifted 0.108 m; FSM LIFT from s45 is consistent"
+        "Target bowl grasped and lifted from s45; FSM LIFT is consistent"
       ],
-      "disagreements": [],
-      "uncertain_boundaries": [
-        "FSM possession_lost at s86; whether the bowl really slipped there is not clear from these frames"
+      "disagreements": [
+        "s86: FSM confirms possession_lost, but the bowl is still held (both finger contacts and native flag True); the trigger is held drift 0.0177 m > 0.015 m with 0.30 rad in-hand rotation",
+        "s156-157: the real drop (contacts and native flag become False, bowl falls from 1.05 m to 0.91 m) is not a separate FSM event because the core has been in RECOVER since s86"
       ],
-      "disposition": "original_failure_retained",
-      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces"
+      "uncertain_boundaries": [],
+      "disposition": "fsm_disagreement_reported_to_ata; original_failure_retained",
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: possession should be lost around s156-157, where the bowl is dropped; at s86 it is still held. Confirmed by guard and pose traces."
     },
     {
       "case": {
@@ -442,8 +453,8 @@
         "suite": "libero_spatial"
       },
       "trajectory_sha256": "5b1101bd935447b635a836a302461343b14ebc4dfa00533a491ccf3f58d61bc6",
-      "reviewer": "Claude (AI-assisted image review on behalf of Sude)",
-      "review_status": "ai_assisted_pending_owner_confirmation",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
       "verdict": "agree",
       "checked_frames": {
         "agent": [
@@ -477,7 +488,8 @@
       "disagreements": [],
       "uncertain_boundaries": [],
       "disposition": "labels_consistent_with_video",
-      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces"
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
     },
     {
       "case": {
@@ -568,8 +580,8 @@
         "suite": "libero_spatial"
       },
       "trajectory_sha256": "28b6ed7e35fc598c3361d3e6241b038c293d6f115f1731370caf7623dba89aac",
-      "reviewer": "Claude (AI-assisted image review on behalf of Sude)",
-      "review_status": "ai_assisted_pending_owner_confirmation",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
       "verdict": "agree",
       "checked_frames": {
         "agent": [
@@ -601,7 +613,8 @@
       "disagreements": [],
       "uncertain_boundaries": [],
       "disposition": "labels_consistent_with_video",
-      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces"
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
     },
     {
       "case": {
@@ -612,8 +625,8 @@
         "suite": "libero_spatial"
       },
       "trajectory_sha256": "51d2d3451861af7f0bcefa24063901696233fd324ee9a20ee120b6a13997a63d",
-      "reviewer": "Claude (AI-assisted image review on behalf of Sude)",
-      "review_status": "ai_assisted_pending_owner_confirmation",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
       "verdict": "agree",
       "checked_frames": {
         "agent": [
@@ -647,7 +660,8 @@
       "disagreements": [],
       "uncertain_boundaries": [],
       "disposition": "labels_consistent_with_video",
-      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces"
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
     },
     {
       "case": {
@@ -658,8 +672,8 @@
         "suite": "libero_spatial"
       },
       "trajectory_sha256": "a89c94a53f1cd111ea9b0555f99783f023ef658f1f8f6fc5fde95a8c056e1af1",
-      "reviewer": "Claude (AI-assisted image review on behalf of Sude)",
-      "review_status": "ai_assisted_pending_owner_confirmation",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
       "verdict": "agree",
       "checked_frames": {
         "agent": [
@@ -693,7 +707,8 @@
       "disagreements": [],
       "uncertain_boundaries": [],
       "disposition": "labels_consistent_with_video",
-      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces"
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: checked the labelled review video at the listed event frames; agrees with the AI-assisted review."
     }
   ]
 }
