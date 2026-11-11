@@ -244,8 +244,8 @@
         "suite": "libero_spatial"
       },
       "trajectory_sha256": "42714a60c63136a6e585832df89e5619b57197b0848a782ce9c87c4999d71df4",
-      "reviewer": "Claude (AI-assisted image review on behalf of Sude)",
-      "review_status": "ai_assisted_pending_owner_confirmation",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
       "verdict": "disagree",
       "checked_frames": {
         "agent": [
@@ -271,7 +271,8 @@
       ],
       "uncertain_boundaries": [],
       "disposition": "fsm_disagreement_reported_to_ata",
-      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces"
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: s41 about to grasp, s51 grasped, s57 lifted, s63 moved slightly left, s75 about to place on the plate. Confirms the FSM GRASP label is wrong after s51."
     },
     {
       "case": {
@@ -398,8 +399,8 @@
         "suite": "libero_spatial"
       },
       "trajectory_sha256": "f41283ee17af8d5328237c63a11fc762aace9b890cfc71eff735ca56aa965f6e",
-      "reviewer": "Claude (AI-assisted image review on behalf of Sude)",
-      "review_status": "ai_assisted_pending_owner_confirmation",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
       "verdict": "disagree",
       "checked_frames": {
         "agent": [
@@ -429,7 +430,8 @@
         "Bowl tilts inside the grasp around s42; drift may be real slip-in-hand rather than loss"
       ],
       "disposition": "fsm_disagreement_reported_to_ata; provisional development case only",
-      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces"
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: bowl appears still held but tilted after s42; in-hand slip vs. loss remains uncertain."
     },
     {
       "case": {
@@ -524,8 +526,8 @@
         "suite": "libero_spatial"
       },
       "trajectory_sha256": "19168f291580204dea9757714b37c2e4b58a8c7aec9aab4d98ed8023f4c03220",
-      "reviewer": "Claude (AI-assisted image review on behalf of Sude)",
-      "review_status": "ai_assisted_pending_owner_confirmation",
+      "reviewer": "Sude (owner), after AI-assisted first pass",
+      "review_status": "owner_confirmed",
       "verdict": "disagree",
       "checked_frames": {
         "agent": [
@@ -553,7 +555,8 @@
       ],
       "uncertain_boundaries": [],
       "disposition": "fsm_disagreement_reported_to_ata",
-      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces"
+      "evidence": "frame sheets from agent.mp4/wrist.mp4 at these state indices plus FSM guard traces",
+      "owner_notes": "Sude: bowl still visibly held at s91-s93; possession_lost is a false loss."
     },
     {
       "case": {
