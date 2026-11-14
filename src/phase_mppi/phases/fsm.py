@@ -10,6 +10,7 @@ import numpy as np
 
 from phase_mppi.phases.guards import (
     grasp_evidence, guard_metrics, hysteresis, in_descent_corridor, load_profile, motion_metrics,
+    rotation_distance,
 )
 from phase_mppi.phases.targets import capture_held, phase_target, relative_transform
 
@@ -52,6 +53,8 @@ class FSMMemory:
     last_time_s: float = 0.0
     fingerprint: str = ""
     held_object: object = None
+    held_reference: tuple | None = None
+    held_history: tuple = ()
     grasp_started_at: float | None = None
     loss_started_at: float | None = None
     release_started_at: float | None = None
@@ -140,7 +143,8 @@ def _transition(memory, phase, time_s, reason):
 
 
 def _recover(memory, observation, profile, reason):
-    memory = replace(memory, held_object=None, intended_contacts=(), planning_allowed=False)
+    memory = replace(memory, held_object=None, held_reference=None, held_history=(),
+                     intended_contacts=(), planning_allowed=False)
     memory = _transition(memory, "RECOVER", observation.time_s, reason)
     if memory.retry_count >= profile.value("recovery_limit"):
         return replace(memory, status="fallback_required", reason=f"{reason}:retry_limit")
@@ -186,6 +190,60 @@ def _descent_handoff(observation, previous, metrics, profile, phase):
     steps = int(before.get(streak_key, 0)) + 1 if descending else 0
     metrics[streak_key] = steps
     return steps >= profile.value("descent_confirm_steps")
+
+
+def _held_motion(observation, memory, profile, metrics):
+    """Compare with trusted poses spanning the loss-confirmation duration.
+
+    Retain the sample just before the window, including across contact gaps.
+    Rejected observations never become a new anchor for a displaced bowl.
+    """
+    history = memory.held_history
+    cutoff = observation.time_s - profile.value("loss_confirm_s")
+    while len(history) > 1 and history[1][0] < cutoff - 1e-9:
+        history = history[1:]
+    relative = relative_transform(observation.ee, observation.bowl)
+    anchors = [np.asarray(transform) for _, transform in history]
+    if not anchors:
+        anchors = [np.asarray(memory.held_object.T_ee_bowl)]
+    metrics["held_motion_translation_m"] = max(
+        float(np.linalg.norm(relative[:3, 3] - anchor[:3, 3])) for anchor in anchors)
+    metrics["held_motion_rotation_rad"] = max(
+        rotation_distance(anchor[:3, :3], relative[:3, :3]) for anchor in anchors)
+    consistent = (metrics["held_motion_translation_m"] <= profile.value("relative_translation_m")
+                  and metrics["held_motion_rotation_rad"] <= profile.value("relative_rotation_rad"))
+    return history, tuple(tuple(row) for row in relative), consistent
+
+
+def _verify_grip_motion(observation, memory, profile, metrics, *, require_lift):
+    if memory.anchor_relative is None:
+        memory = replace(memory, grasp_started_at=observation.time_s,
+                         anchor_ee=tuple(observation.ee.xyz),
+                         anchor_bowl=tuple(observation.bowl.xyz),
+                         anchor_relative=tuple(tuple(row) for row in relative_transform(
+                             observation.ee, observation.bowl)))
+    measured = motion_metrics(observation, memory.anchor_ee, memory.anchor_relative,
+                              memory.anchor_bowl)
+    metrics.update(measured)
+    consistent = (measured["relative_translation_m"] <= profile.value("relative_translation_m")
+                  and measured["relative_rotation_rad"] <= profile.value("relative_rotation_rad"))
+    if not consistent:
+        return replace(memory, grasp_started_at=None, anchor_relative=None,
+                       anchor_ee=None, anchor_bowl=None), False
+    confirmed = (observation.time_s - memory.grasp_started_at + 1e-9
+                 >= profile.value("grasp_confirm_s")
+                 and measured["verification_motion_m"] >= profile.value("motion_min_m")
+                 and measured["verification_bowl_motion_m"] >= profile.value("motion_min_m")
+                 and measured["relative_translation_m"] <= min(
+                     profile.value("relative_translation_m"), max(profile.value("motion_min_m"),
+                         profile.value("motion_drift_fraction")
+                         * min(measured["verification_motion_m"],
+                               measured["verification_bowl_motion_m"]))))
+    if require_lift:
+        confirmed = (confirmed
+                     and measured["verification_ee_lift_m"] >= profile.value("motion_min_m")
+                     and measured["verification_bowl_lift_m"] >= profile.value("motion_min_m"))
+    return memory, confirmed
 
 
 def advance(observation, memory=None, task_profile=None):
@@ -251,7 +309,8 @@ def advance(observation, memory=None, task_profile=None):
                       else previous.last_progress_at, reference_status=observation.reference_status,
                       profile_status=profile.calibration.get("status", "uncalibrated"),
                       source_identity=observation.source_identity, status="running")
-    metrics = guard_metrics(observation, profile, current.held_object)
+    metrics = guard_metrics(observation, profile, current.held_object,
+                            held_reference=current.held_reference)
     metrics.update(approach_descent_steps=0, placement_descent_steps=0)
     if observation.success:
         unobserved = tuple(phase for phase in NORMAL_PATH[1:-1] if phase not in current.history
@@ -283,10 +342,24 @@ def advance(observation, memory=None, task_profile=None):
         current = (replace(current, loss_started_at=None) if releasing else
                    replace(current, release_started_at=None))
     if current.held_object is not None and current.phase in HELD_PHASES | {"RELEASE"}:
-        drift_ok = (metrics["held_translation_drift_m"] <= profile.value("relative_translation_m")
-                    and metrics["held_rotation_drift_rad"] <= profile.value("relative_rotation_rad"))
-        if not drift_ok:
+        history, relative, consistent = _held_motion(observation, current, profile, metrics)
+        current = replace(current, held_history=history)
+        if evidence is not True or consistent:
+            current = replace(current, grasp_started_at=None, anchor_relative=None,
+                              anchor_ee=None, anchor_bowl=None)
+        if not consistent and evidence is True and observation.target_grasped is True:
+            # Strong restored contacts can indicate a regrip. Verify it with fresh
+            # co-motion before accepting a transform outside the trusted window.
+            current, confirmed = _verify_grip_motion(
+                observation, current, profile, metrics, require_lift=False)
+            metrics["held_motion_reconfirmed"] = confirmed
+            evidence = True if confirmed else None
+            if confirmed:
+                history = ((current.grasp_started_at, current.anchor_relative),)
+        elif not consistent and evidence is not None:
             evidence = False
+            current = replace(current, grasp_started_at=None, anchor_relative=None,
+                              anchor_ee=None, anchor_bowl=None)
         if evidence is False and not releasing:
             loss_start = current.loss_started_at
             loss_start = observation.time_s if loss_start is None else loss_start
@@ -294,9 +367,19 @@ def advance(observation, memory=None, task_profile=None):
             if observation.time_s - loss_start + 1e-9 >= profile.value("loss_confirm_s"):
                 current = _recover(current, observation, profile, "possession_lost")
         elif evidence is None:
-            current = replace(current, loss_started_at=None, reason="possession_unknown")
+            reason = ("held_motion_unconfirmed" if current.anchor_relative is not None
+                      else "possession_unknown")
+            current = replace(current, loss_started_at=None, reason=reason)
         elif evidence is True:
-            current = replace(current, loss_started_at=None)
+            reason = ("possession_reconfirmed" if current.loss_started_at is not None
+                      or current.reason in {"possession_unknown", "held_motion_unconfirmed"}
+                      else current.reason)
+            current = replace(current, loss_started_at=None, reason=reason,
+                              held_object=replace(current.held_object, T_ee_bowl=relative),
+                              held_history=history + ((observation.time_s, relative),),
+                              grasp_started_at=None, anchor_relative=None, anchor_ee=None,
+                              anchor_bowl=None)
+    metrics["possession_evidence"] = evidence
 
     dwell = observation.time_s - current.entered_at
     ready = dwell + 1e-9 >= profile.value("min_dwell_s")
@@ -335,30 +418,12 @@ def advance(observation, memory=None, task_profile=None):
             current = _transition(current, "GRASP", observation.time_s, "at_live_grasp")
     elif phase == "GRASP":
         if evidence is True:
-            if current.anchor_relative is None:
-                current = replace(current, grasp_started_at=observation.time_s,
-                                  anchor_ee=tuple(observation.ee.xyz),
-                                  anchor_bowl=tuple(observation.bowl.xyz),
-                                  anchor_relative=tuple(tuple(row) for row in relative_transform(
-                                      observation.ee, observation.bowl)))
-            measured = motion_metrics(observation, current.anchor_ee, current.anchor_relative,
-                                      current.anchor_bowl)
-            metrics.update(measured)
-            consistent = (measured["relative_translation_m"] <= profile.value("relative_translation_m")
-                          and measured["relative_rotation_rad"] <= profile.value("relative_rotation_rad"))
-            if not consistent:
-                current = replace(current, grasp_started_at=None, anchor_relative=None,
-                                  anchor_ee=None, anchor_bowl=None)
-            elif (ready and observation.time_s - current.grasp_started_at + 1e-9
-                  >= profile.value("grasp_confirm_s")
-                  and measured["verification_motion_m"] >= profile.value("motion_min_m")
-                  and measured["verification_bowl_motion_m"] >= profile.value("motion_min_m")
-                  and measured["relative_translation_m"] <= min(
-                      profile.value("relative_translation_m"), max(profile.value("motion_min_m"),
-                          profile.value("motion_drift_fraction")
-                          * min(measured["verification_motion_m"],
-                                    measured["verification_bowl_motion_m"])))):
-                current = replace(current, held_object=capture_held(observation))
+            current, confirmed = _verify_grip_motion(
+                observation, current, profile, metrics, require_lift=True)
+            if ready and confirmed:
+                held = capture_held(observation)
+                current = replace(current, held_object=held, held_reference=held.T_ee_bowl,
+                                  held_history=((observation.time_s, held.T_ee_bowl),))
                 current = _transition(current, "LIFT", observation.time_s, "target_grasp_and_comotion")
         else:
             current = replace(current, grasp_started_at=None, anchor_relative=None, anchor_ee=None,
@@ -392,7 +457,8 @@ def advance(observation, memory=None, task_profile=None):
             start = observation.time_s if start is None else start
             current = replace(current, release_started_at=start)
             if ready and observation.time_s - start + 1e-9 >= profile.value("loss_confirm_s"):
-                current = replace(current, held_object=None, release_observed=True)
+                current = replace(current, held_object=None, held_reference=None, held_history=(),
+                                  release_observed=True)
                 current = _transition(current, "RETREAT", observation.time_s, "release_observed")
     elif phase == "RETREAT":
         target = phase_target(phase, observation, None, profile)

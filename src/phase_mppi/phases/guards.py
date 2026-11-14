@@ -193,8 +193,13 @@ def rotation_distance(first, second):
 
 
 def grasp_evidence(observation):
+    """Target-specific contacts; native grasp flags may miss valid finger geometry.
+
+    Bilateral contact alone is not possession: acquisition also requires sustained
+    upward co-motion, and held phases independently check relative motion.
+    """
     contacts = observation.finger_contacts
-    if observation.target_grasped is False or any(value is False for value in contacts):
+    if any(value is False for value in contacts):
         return False
     if any(value is None for value in contacts):
         return None
@@ -209,12 +214,14 @@ def motion_metrics(observation, anchor_ee, anchor_relative, anchor_bowl):
             np.asarray(observation.ee.xyz) - np.asarray(anchor_ee))),
         "verification_bowl_motion_m": float(np.linalg.norm(
             np.asarray(observation.bowl.xyz) - np.asarray(anchor_bowl))),
+        "verification_ee_lift_m": float(observation.ee.xyz[2] - anchor_ee[2]),
+        "verification_bowl_lift_m": float(observation.bowl.xyz[2] - anchor_bowl[2]),
         "relative_translation_m": float(np.linalg.norm(current[:3, 3] - anchor[:3, 3])),
         "relative_rotation_rad": rotation_distance(anchor[:3, :3], current[:3, :3]),
     }
 
 
-def guard_metrics(observation, profile, held_object=None):
+def guard_metrics(observation, profile, held_object=None, *, held_reference=None):
     grasp = phase_target("APPROACH", observation, None, profile)
     points = bowl_world_points(observation)
     bottom = float(np.min(points[:, 2]))
@@ -235,13 +242,14 @@ def guard_metrics(observation, profile, held_object=None):
         "placement_xy_error_m": plate_xy,
         "placement_distance_m": float(np.hypot(plate_xy, placement_height)),
         "grasp_evidence": grasp_evidence(observation),
+        "native_grasped": observation.target_grasped,
         "reachable": bool(
             np.linalg.norm(np.asarray(grasp.xyz)[:2]) <= profile.value("reach_xy_m")
             and profile.value("reach_z_min_m") <= grasp.xyz[2]
             <= profile.value("reach_z_max_m")),
     }
     if held_object is not None:
-        anchor = np.asarray(held_object.T_ee_bowl)
+        anchor = np.asarray(held_object.T_ee_bowl if held_reference is None else held_reference)
         values["held_translation_drift_m"] = float(np.linalg.norm(
             relative[:3, 3] - anchor[:3, 3]))
         values["held_rotation_drift_rad"] = rotation_distance(

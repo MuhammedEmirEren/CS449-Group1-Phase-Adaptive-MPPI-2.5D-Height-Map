@@ -9,7 +9,8 @@ import pytest
 from phase_mppi.common.contracts import CaseKey
 from phase_mppi.phases.fsm import advance, reset_memory
 from phase_mppi.phases.guards import grasp_evidence, hysteresis, load_profile
-from phase_mppi.phases.observations import PhaseObservation, Pose
+from phase_mppi.phases.observations import PhaseObservation, Pose, rotation_matrix
+from phase_mppi.phases.targets import relative_transform
 
 
 def observation():
@@ -64,8 +65,8 @@ def while_held(task_profile=None):
     return confirm_grasp(obs, decision, task_profile)
 
 
-def confirm_grasp(obs, decision, task_profile):
-    obs = next_frame(obs, finger_contacts=(True, True), target_grasped=True,
+def confirm_grasp(obs, decision, task_profile, *, native=True):
+    obs = next_frame(obs, finger_contacts=(True, True), target_grasped=native,
                      gripper_command=1.0, gripper_qpos=(0.01, -0.01),
                      contact_pairs=(("left_finger", "bowl"), ("right_finger", "bowl")))
     decision = advance(obs, decision.next_memory, task_profile)
@@ -112,11 +113,11 @@ def finish(obs, decision, task_profile, native_success=False):
 
 @pytest.mark.parametrize("contacts,native,expected", [
     ((True, True), True, True), ((True, True), None, True),
-    ((True, True), False, False), ((False, False), True, False),
+    ((True, True), False, True), ((False, False), True, False),
     ((True, False), True, False), ((None, True), True, None),
     ((None, None), None, None),
 ])
-def test_grasp_evidence_requires_target_contacts_and_respects_a_native_veto(
+def test_grasp_evidence_requires_known_target_contacts_independently_of_native_flag(
         contacts, native, expected):
     assert grasp_evidence(replace(observation(), finger_contacts=contacts,
                                   target_grasped=native)) is expected
@@ -153,7 +154,7 @@ def test_normal_progression_uses_observed_grasp_release_and_native_success(nativ
 
 
 @pytest.mark.parametrize("mode", ["empty_close", "distractor", "moving_bowl", "stationary_grasp",
-                                  "moving_ee_only"])
+                                  "moving_ee_only", "supported_push"])
 def test_closing_or_incidental_motion_does_not_confirm_grasp(mode):
     obs, decision, task_profile = at_grasp()
     for _ in range(4):
@@ -167,10 +168,123 @@ def test_closing_or_incidental_motion_does_not_confirm_grasp(mode):
             changes.update(finger_contacts=(True, True), target_grasped=True)
             if mode == "moving_ee_only":
                 changes["ee"] = shift(obs.ee, [0, 0, 0.002])
+        elif mode == "supported_push":
+            changes.update(finger_contacts=(True, True), target_grasped=False,
+                           ee=shift(obs.ee, [0.002, 0, 0]),
+                           bowl=shift(obs.bowl, [0.002, 0, 0]))
         obs = next_frame(obs, **changes)
         decision = advance(obs, decision.next_memory, task_profile)
         assert decision.phase == "GRASP"
         assert decision.held_object is None
+
+
+@pytest.mark.parametrize("native", [False, None])
+def test_sustained_contacts_and_upward_comotion_confirm_grasp_without_native_flag(native):
+    obs, decision, task_profile = at_grasp()
+    _, decision, _ = confirm_grasp(obs, decision, task_profile, native=native)
+    assert decision.held_object is not None and decision.planning_allowed
+    assert decision.guard_metrics["native_grasped"] is native
+
+
+def test_gradual_in_hand_rotation_updates_carried_pose_without_losing_possession():
+    obs, decision, task_profile = while_held(profile(stall_timeout_s=10.0))
+    held = decision.held_object
+    offset = np.asarray(obs.bowl.xyz) - obs.ee.xyz
+    for step in range(1, 41):
+        angle = step * 0.015
+        quaternion = (0, np.sin(angle / 2), 0, np.cos(angle / 2))
+        bowl = Pose(tuple(np.asarray(obs.ee.xyz) + rotation_matrix(quaternion) @ offset),
+                    quaternion)
+        obs = next_frame(obs, bowl=bowl, target_grasped=step % 2 == 0)
+        decision = advance(obs, decision.next_memory, task_profile)
+        assert decision.status == "running" and decision.planning_allowed
+        assert decision.held_object.confirmed_state_index == held.confirmed_state_index
+        assert decision.held_object.geometry_source == held.geometry_source
+        assert decision.held_object.points_local == held.points_local
+        np.testing.assert_allclose(decision.held_object.T_ee_bowl,
+                                   relative_transform(obs.ee, obs.bowl), atol=1e-12)
+        assert len(decision.next_memory.held_history) <= 5
+    assert decision.guard_metrics["held_translation_drift_m"] > task_profile.value("relative_translation_m")
+    assert decision.guard_metrics["held_rotation_drift_rad"] > task_profile.value("relative_rotation_rad")
+    assert advance(obs, decision.next_memory, task_profile).next_memory is decision.next_memory
+
+
+@pytest.mark.parametrize("increment_m", [0.03, 0.006])
+def test_large_or_accumulated_relative_separation_cannot_refresh_carried_pose(increment_m):
+    obs, decision, task_profile = while_held()
+    trusted = decision.held_object.T_ee_bowl
+    pending = 0
+    for index in range(6):
+        delta = increment_m if increment_m < 0.03 or index == 0 else 0
+        obs = next_frame(obs, bowl=shift(obs.bowl, [delta, 0, 0]), target_grasped=False)
+        decision = advance(obs, decision.next_memory, task_profile)
+        if decision.phase == "RECOVER":
+            break
+        if decision.planning_allowed:
+            trusted = decision.held_object.T_ee_bowl
+        else:
+            pending += 1
+            assert decision.held_object.T_ee_bowl == trusted
+            assert decision.intended_contacts == ()
+    assert pending == 2 and decision.phase == "RECOVER"
+    assert decision.reason == "possession_lost" and decision.held_object is None
+    assert decision.next_memory.held_history == () and decision.next_memory.held_reference is None
+
+
+def test_static_displaced_bowl_cannot_reconfirm_a_grip_from_contacts_alone():
+    obs, decision, task_profile = while_held(profile(stall_timeout_s=0.2))
+    held = decision.held_object
+    obs = next_frame(obs, bowl=shift(obs.bowl, [0.03, 0, 0]))
+    for _ in range(6):
+        decision = advance(obs, decision.next_memory, task_profile)
+        assert not decision.planning_allowed and decision.intended_contacts == ()
+        assert decision.held_object == held
+        if decision.status == "fallback_required":
+            break
+        assert decision.reason == "held_motion_unconfirmed"
+        obs = next_frame(obs)
+    assert decision.status == "fallback_required" and decision.reason == "phase_stalled"
+
+
+def test_restored_contacts_need_fresh_comotion_before_a_displaced_regrip_is_accepted():
+    obs, decision, task_profile = while_held()
+    held = decision.held_object
+    obs = next_frame(obs, finger_contacts=(False, True), target_grasped=False)
+    decision = advance(obs, decision.next_memory, task_profile)
+    assert not decision.planning_allowed
+    obs = next_frame(obs, bowl=shift(obs.bowl, [0.02, 0, 0]),
+                     finger_contacts=(True, True), target_grasped=True)
+    for step in range(3):
+        if step:
+            obs = next_frame(obs, ee=shift(obs.ee, [0, 0, 0.003]),
+                             bowl=shift(obs.bowl, [0, 0, 0.003]))
+        decision = advance(obs, decision.next_memory, task_profile)
+        assert decision.held_object.confirmed_state_index == held.confirmed_state_index
+        if step < 2:
+            assert not decision.planning_allowed and decision.held_object == held
+    assert decision.phase == "LIFT" and decision.planning_allowed
+    assert decision.guard_metrics["held_motion_reconfirmed"]
+    assert decision.reason == "possession_reconfirmed"
+    np.testing.assert_allclose(decision.held_object.T_ee_bowl,
+                               relative_transform(obs.ee, obs.bowl), atol=1e-12)
+
+
+@pytest.mark.parametrize("contacts", [(False, False), (None, True)])
+def test_transient_contact_gap_keeps_last_trusted_pose_and_can_reconfirm(contacts):
+    obs, decision, task_profile = while_held()
+    held, history = decision.held_object, decision.next_memory.held_history
+    obs = next_frame(obs, finger_contacts=contacts, target_grasped=False,
+                     bowl=shift(obs.bowl, [0.003, 0, 0]))
+    decision = advance(obs, decision.next_memory, task_profile)
+    assert not decision.planning_allowed and decision.held_object == held
+    assert decision.next_memory.held_history == history
+    obs = next_frame(obs, finger_contacts=(True, True), target_grasped=False)
+    decision = advance(obs, decision.next_memory, task_profile)
+    assert decision.phase == "LIFT" and decision.planning_allowed
+    assert decision.next_memory.loss_started_at is None
+    assert decision.held_object.confirmed_state_index == held.confirmed_state_index
+    np.testing.assert_allclose(decision.held_object.T_ee_bowl,
+                               relative_transform(obs.ee, obs.bowl), atol=1e-12)
 
 
 def test_unknown_evidence_suspends_grasp_and_breaks_a_loss_streak():
@@ -226,8 +340,8 @@ def test_release_requires_observed_separation_open_command_and_plate_contact():
                              gripper_command=command, plate_contact=plate_contact)
             decision = advance(obs, decision.next_memory, task_profile)
             assert "RETREAT" not in decision.next_memory.history
-            assert not decision.planning_allowed
-        assert (decision.held_object is not None) == (native is None)
+            assert decision.planning_allowed == (contacts == (True, True))
+        assert (decision.held_object is not None) == (contacts != (False, False))
 
 
 def test_release_drop_clears_possession_without_claiming_a_supported_release():
