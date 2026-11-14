@@ -140,7 +140,8 @@ def _validate_adapter(obs, trace, index):
         np.testing.assert_allclose(obs.object_poses_wxyz[name], expected, rtol=0, atol=1e-7)
 
 
-def _execute(trace, components, config_hash, reference, case_dir, allow_provisional, provenance):
+def _execute(trace, components, config_hash, reference, case_dir, allow_provisional, provenance,
+             episode_path):
     if not isinstance(components, PhaseComponents) or components.observe is None:
         raise ValueError("offline factory must return PhaseComponents with observe")
     facade = FSM(components, config_hash, allow_provisional=allow_provisional)
@@ -149,7 +150,7 @@ def _execute(trace, components, config_hash, reference, case_dir, allow_provisio
     with (case_dir / "states.jsonl").open("w", encoding="utf-8") as states:
         for index in range(len(trace.arrays["actions"])+1):
             tick = perf_counter()
-            observation = components.observe(trace, index)
+            observation = components.observe(episode_path, index)
             _validate_adapter(observation, trace, index)
             adapter_seconds += perf_counter()-tick
             output = facade.update(observation, previous, reference)
@@ -259,7 +260,7 @@ def evaluate_offline(repo, run_id, config_dir, case_manifest, output, *,
             if missing:
                 row["reason"] = "missing_dependencies: " + ", ".join(missing)
                 continue
-            components = factory(config)
+            components = factory(config, allow_provisional=allow_provisional)
             trace = load_trajectory(episode)
             reference = None
             if row["reference_available"]:
@@ -274,7 +275,7 @@ def evaluate_offline(repo, run_id, config_dir, case_manifest, output, *,
                 code_revision=identity["code_revision"], implementation_hash=identity["implementation_hash"],
                 reference_status=status, allow_provisional=allow_provisional)
             row.update(_execute(trace, components, config.sha256, reference, case_dir,
-                                allow_provisional, provenance))
+                                allow_provisional, provenance, episode))
             for artifact in row["artifacts"].values():
                 artifact["path"] = case.slug + "/" + artifact["path"]
             row["component_identity"] = dict(name=components.name, version=components.version)

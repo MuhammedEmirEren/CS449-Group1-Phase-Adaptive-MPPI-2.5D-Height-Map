@@ -20,7 +20,17 @@ use XYZ/WXYZ. `Pose.from_wxyz` performs the explicit reorder. A held-object
 transform uses frame `ee`; a planning target must use frame `world`.
 Held footprints and lower-surface points are expressed in the EE frame and need
 the live EE transform before world-grid queries. `geometry_source` identifies
-the approximation. Contact distances are available; contact forces are not.
+the approximation. Optional `collision_points_local_m` retains the full object-local
+collision geometry; clearance transforms it with `ee_to_object` instead of flattening
+it at one EE-local Z. Contact distances are available; contact forces are not.
+
+`providers.project_observation` preserves the enriched core's support/contact
+projection under `support_geometry.phase_core` (schema version 1): control period,
+source support name and height, plate height, bowl-local collision points, resolved
+finger names/contact flags, contact pairs, support/plate contacts, geometry/source
+identity, reference status, variant validity and original action metadata. Shared
+poses, case/reset/time, gripper observations and native flags remain authoritative.
+Signed Contact records are included only when measured distances are available.
 
 `ControllerSpec` requires the seven unique named OSC_POSE coordinates and actual
 input/output bounds/frequency. Code resolves names, including permutations,
@@ -35,17 +45,22 @@ inputs. Gripper conversion is +1 close / -1 open and is applied only once.
 advance(observation, decision_memory) -> PhaseDecision
 align(observation, decision, nominal_reference, alignment_memory) -> AlignmentResult
 mask(observation, decision) -> seven_coordinate_mask
-observe(trajectory, state_index) -> PhaseObservation  # Offline runner only.
+observe(episode_path, state_index) -> PhaseObservation  # Offline runner only.
 ```
 
 The implementation name/version are mandatory. A factory receives the validated
-configuration bundle. No built-in placeholder claims to implement manipulation.
+configuration bundle and an explicit `allow_provisional=False` keyword.
+`providers.build_components` supplies the real implementations and accepts `mode`
+(`reduced` or `full_space`) and validated `reference_sources` for live use.
+The episode path lets the observer load hashed geometry/contact sidecars once.
 Component memory must be finite JSON-like data; arrays, objects and hidden live
 simulator handles do not belong in the portable context.
 
 `PhaseDecision` carries phase/status/reason, a live target, verified held-object
-geometry, bounded named intended-contact pairs, measured guards and next decision
-memory. Status values are running, complete, failed, unsupported, invalid_input
+geometry, bounded named intended-contact pairs, measured guards, an explicit
+`planning_allowed` veto and next decision memory. The veto defaults to true for
+existing components; the core adapter always copies the core's actual permission.
+Status values are running, complete, failed, unsupported, invalid_input
 and fallback_required. The phase enum includes the manipulation stages plus
 START, RECOVER, DONE and conditional PRE_EXTRACT. A defined enum does not imply
 validated drawer handling.
@@ -101,10 +116,17 @@ or changed episode/reset/config/reference is rejected. A new episode must reset
 explicitly. Reference controller order, bounds, scale and frequency must match.
 
 Running held phases require named carried geometry. Native success stops
-planning, and a complete/DONE decision cannot invent success. Missing references,
+planning, and a complete decision requires native success. DONE/failed reports a
+terminal failure without fabricating success. Missing references,
 unsupported/fallback phases, missing segments and exhausted horizons all disable
 planning with zero output masks and explicit reasons. This does not authorize
 execution of any fallback or action; the external driver owns that decision.
+
+A running core decision may temporarily forbid planning during possession
+uncertainty. The facade returns a zero usable horizon and mask while retaining
+the same-phase cursor/memory. Recovery, a phase change or reset clears alignment
+normally. The adapter serializes all core memory, including trusted held-pose
+history, so decoding cannot create a new grasp anchor.
 
 Active masks are checked by semantic name and must preserve rotation/gripper in
 version 1. Same-phase reference segments cannot change or move the cursor
@@ -116,5 +138,5 @@ mutable episode context.
 
 `benchmark_eligible` describes only the source reference's strict status. It does
 not certify native success, phase correctness, candidate isolation or a benchmark.
-The integration tests use explicitly synthetic providers, including all-task
-unsupported responses. Real phase guards/targets/alignment/masks remain pending.
+Integration tests include synthetic boundary cases and the real provider's
+recorded task-0 path. Recorded composition does not satisfy the online shifted-scene gate.

@@ -12,6 +12,10 @@ core. `annotation.py` replays that core over recorded episodes and exports
 labels/events/segments; `alignment.py` maps the live phase to a half-open
 reference segment with a monotonic, bounded cursor; `masks.py` builds
 name-resolved perturbation masks and applies `reference + mask * noise`.
-The adapter that converts the live core's types into the portable PhaseOutput
-(`providers:build_components`) is still pending. No online manipulation
-success is claimed. See [the annotation review](../../../docs/reports/phases/annotation_review.md).
+`providers.build_components` connects these implementations through the shared
+facade. Its recorded observer takes an episode directory and state index;
+`providers.project_observation` accepts an enriched live core observation.
+The adapter preserves planning vetoes, complete JSON-like FSM memory and full
+carried collision geometry. Reference segments are computed in memory with the
+current FSM and configuration from an exact permitted nominal source.
+No online manipulation success is claimed.

@@ -116,18 +116,25 @@ def held_points_ee(held, spacing, base_band=0.01):
     The object's base (points within ``base_band`` of its lowest point, in its own frame)
     is filled at ``spacing`` so narrow obstacles cannot slip between box corners.
     """
+    local = None
     if hasattr(held, "T_ee_bowl"):            # phases.targets.HeldObject (live FSM)
         transform = np.asarray(held.T_ee_bowl, dtype=float)
         local = np.asarray(held.points_local, dtype=float)
-        bottom = local[:, 2].min()
-        base = fill_polygon(local[local[:, 2] <= bottom + base_band, :2], bottom, spacing)
-        local = np.vstack([local, base])
-        points = local @ transform[:3, :3].T + transform[:3, 3]
+    elif getattr(held, "collision_points_local_m", None) is not None:
+        transform = np.eye(4)
+        transform[:3, :3] = quat_xyzw_to_matrix(held.ee_to_object.quat_xyzw)
+        transform[:3, 3] = held.ee_to_object.xyz
+        local = np.asarray(held.collision_points_local_m, dtype=float)
     elif hasattr(held, "footprint_xy_m"):     # phases.contracts.HeldObject (portable)
         low = np.asarray(held.lower_surface_ee_xyz_m, dtype=float)
         points = np.vstack([fill_polygon(held.footprint_xy_m, low[2], spacing), low])
     else:
         raise ValueError("held object exposes no EE-frame geometry")
+    if local is not None:
+        bottom = local[:, 2].min()
+        base = fill_polygon(local[local[:, 2] <= bottom + base_band, :2], bottom, spacing)
+        local = np.vstack([local, base])
+        points = local @ transform[:3, :3].T + transform[:3, 3]
     points = np.unique(np.round(points, 9), axis=0)
     if len(points) < 3 or not np.all(np.isfinite(points)):
         raise ValueError("held object needs at least three finite EE-frame points")

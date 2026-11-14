@@ -1,9 +1,9 @@
 # Phase integration and acceptance checks
 
 The portable contracts, configuration validator, composition facade and audit
-runner are implemented. Calibrated live observations/guards/targets, alignment
-and mask providers are required separately. No built-in synthetic provider is
-used for real-data evaluation. See [the API contract](../architecture/phases.md).
+runner are implemented. `phase_mppi.phases.providers:build_components` connects
+the live core, recorded observation adapter, alignment and masks. Real-data
+evaluation uses these implementations. See [the API contract](../architecture/phases.md).
 
 ## Audit the recorded collection
 
@@ -24,9 +24,8 @@ The audit checks every raw file's SHA-256 and size against the original inventor
 verifies the frozen case list/reference-index identity, and retains all 30 cases.
 The index/selection identities use canonical JSON content hashes so Windows/Linux
 line endings do not change the frozen selection; raw recordings use exact bytes.
-With the current missing component configs/providers, phase execution is blocked
-and all computed phase/event/timing fields remain unavailable. The run still
-records original success/replay and reference status; these are not phase results.
+Without an explicit `--components` factory, this command audits collection evidence
+without executing phases. It records original success/replay and reference status.
 
 Exit status 0 means a diagnostic report was produced without unexpected errors.
 It does not mean the work-package acceptance gates passed. To require them:
@@ -47,9 +46,9 @@ They remain blocked until their actual evidence is integrated and reviewed.
 Provide calibrated fsm.json, masks.json and alignment.json conforming to
 [the configuration envelope](../../configs/phases/README.md). A component factory
 receives `PhaseConfiguration` and returns `PhaseComponents(advance, align, mask,
-name, version, observe)`. Observe maps a trace and state index to PhaseObservation.
-Other call signatures are documented in the API contract. For example, once an
-actual factory module exists:
+name, version, observe)` and accepts the explicit `allow_provisional` keyword.
+Observe maps an episode directory and state index to PhaseObservation. The included
+provider validates sidecars once and computes current reference segments in memory:
 
 ```powershell
 .venv\Scripts\python scripts/evaluate_phases.py --mode offline `
@@ -57,10 +56,14 @@ actual factory module exists:
   --output outputs/phases/component_check
 ```
 
-`providers:build_components` is an integration example, not an included provider.
 Factories are loaded only when explicitly named. The factory is called afresh
 for every episode. The facade's context is reset between cases; no episode's
 counters, held state or cursor can leak into the next.
+
+For live use, call `build_components(config, reference_sources=...)` with validated
+nominal `RecordedObservations` and project each enriched live core observation with
+`project_observation`. This projection requires actual support geometry and resolved
+contacts; it does not supply a simulator driver or validate a scene variation.
 
 All recorded episodes are diagnostic inputs. Strict references are resolved by
 the existing registered-reference loader. Add `--allow-provisional` only for an

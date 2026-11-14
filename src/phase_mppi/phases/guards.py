@@ -9,6 +9,7 @@ from typing import Mapping
 import numpy as np
 
 from phase_mppi.phases.configuration import read_config, validate_component_config
+from phase_mppi.phases.contracts import content_hash, plain
 from phase_mppi.phases.targets import bowl_world_points, phase_target, relative_transform
 
 
@@ -106,7 +107,21 @@ def load_profile(task_id, config_path=None, *, allow_provisional=False):
         Path(__file__).resolve().parents[3] / "configs/phases/fsm.json")
     content = path.read_bytes()
     config = read_config(path)
+    config_hash = hashlib.sha256(content + f"/{task_id}/{allow_provisional}".encode()).hexdigest()
+    return profile_from_config(task_id, config, allow_provisional=allow_provisional,
+                               config_hash=config_hash)
+
+
+def profile_from_config(task_id, config, *, allow_provisional=False, config_hash=None):
+    """Build a task profile from the effective portable configuration, without file IO."""
+    if isinstance(task_id, bool) or not isinstance(task_id, int) or not 0 <= task_id <= 9:
+        raise ValueError("task_id must be an integer in 0-9")
+    if not isinstance(allow_provisional, bool):
+        raise ValueError("allow_provisional must be boolean")
+    config = plain(config)
     validate_component_config(config, "fsm")
+    if str(task_id) not in config["task_overrides"]:
+        raise ValueError(f"missing FSM task profile for task {task_id}")
     entries = {**config["parameters"], **config["task_overrides"][str(task_id)]}
     ranges_entry = entries.get("admissible_ranges", {})
     ranges = ranges_entry.get("value")
@@ -149,7 +164,9 @@ def load_profile(task_id, config_path=None, *, allow_provisional=False):
     calibration = item["calibration"]
     if calibration.get("status") == "provisional" and not allow_provisional:
         supported, reason = False, "provisional_profile_requires_opt_in"
-    config_hash = hashlib.sha256(content + f"/{task_id}/{allow_provisional}".encode()).hexdigest()
+    if config_hash is None:
+        config_hash = content_hash(dict(configuration=config, task_id=task_id,
+                                        allow_provisional=allow_provisional))
     return TaskProfile(task_id, parameters, tuple(offset), tuple(quaternion), config_hash,
                        supported, reason, calibration)
 

@@ -12,16 +12,17 @@ from phase_mppi.phases.configuration import POLICY
 from phase_mppi.phases.contracts import content_hash
 from phase_mppi.vla.dataset import file_hash, read_json, write_json
 from phase_mppi.vla.references import authorize_development_reference
-from phase_mppi.vla.trajectory import save_trajectory
+from phase_mppi.vla.trajectory import load_trajectory, save_trajectory
 from phase_fixtures import component_config, components
 from test_trajectory import fixture_trace
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def build_components(config):
+def build_components(config, *, allow_provisional=False):
     """A synthetic provider used only to test the integration runner."""
-    def observe(trace, index):
+    def observe(episode_path, index):
+        trace = load_trajectory(episode_path)
         m, a = trace.metadata, trace.arrays
         return PhaseObservation(case=CaseKey(**m["case"]), reset_hash=m["reset_hash"],
             state_index=index, time_s=float(a["time_s"][index]),
@@ -33,7 +34,7 @@ def build_components(config):
     return components(observe=observe)
 
 
-def bad_adapter(config):
+def bad_adapter(config, *, allow_provisional=False):
     from dataclasses import replace
     base = build_components(config)
     return components(observe=lambda trace, i: replace(base.observe(trace, i), official_success=True))

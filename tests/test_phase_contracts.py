@@ -1,10 +1,15 @@
 from dataclasses import FrozenInstanceError, replace
+from itertools import product
 
+import numpy as np
 import pytest
 
+from phase_mppi.heightmaps.clearance import held_points_ee
 from phase_mppi.phases.contracts import (
     AlignmentResult, HeldObject, IntendedContact, PhaseDecision, Pose, content_hash, plain,
 )
+from phase_mppi.phases.observations import rotation_matrix
+from phase_mppi.phases.targets import HeldObject as CoreHeldObject
 from phase_fixtures import observation, reference
 
 
@@ -68,3 +73,49 @@ def test_held_geometry_and_contacts_require_explicit_frames_and_bounds():
     with pytest.raises(ValueError, match="world"):
         PhaseDecision(phase="PLACE", status="running", reason="fixture",
                       target_pose=held.ee_to_object)
+
+
+def test_decision_preserves_explicit_planning_veto_and_rejects_nonboolean_permission():
+    decision = PhaseDecision(phase="GRASP", status="running", reason="fixture")
+    assert decision.planning_allowed
+    assert not replace(decision, planning_allowed=False).planning_allowed
+    for value in (None, 0, 1, "false"):
+        with pytest.raises(ValueError, match="planning_allowed"):
+            replace(decision, planning_allowed=value)
+
+
+@pytest.mark.parametrize("points", [[], [[0, 0, 0]] * 3, [[0, 0]] * 4,
+                                   [[0, 0, float("nan")]] * 4,
+                                   [[0, 0, float("inf")]] * 4])
+def test_held_collision_points_require_finite_object_local_geometry(points):
+    held = HeldObject("bowl", Pose((0, 0, 0.1), (0, 0, 0, 1), "ee"),
+                      ((0, 0), (0.01, 0), (0, 0.01)), (0, 0, 0.08), "fixture")
+    assert held.collision_points_local_m is None
+    with pytest.raises(ValueError):
+        replace(held, collision_points_local_m=points)
+
+
+@pytest.mark.parametrize("ee_quaternion", [(1, 0, 0, 0),
+                                          (np.sin(0.6), 0, 0, np.cos(0.6))])
+def test_full_carried_geometry_matches_core_for_downward_and_tilted_ee(ee_quaternion):
+    local = [list(point) for point in product((-0.03, 0.03), (-0.04, 0.04), (-0.025, 0.025))]
+    pose = Pose((0.01, -0.02, 0.1), (0, np.sin(0.15), 0, np.cos(0.15)), "ee")
+    transform = np.eye(4)
+    transform[:3, :3] = rotation_matrix(pose.quat_xyzw)
+    transform[:3, 3] = pose.xyz
+    core = CoreHeldObject("bowl", transform, local, "fixture", 7)
+    points_ee = np.asarray(local) @ transform[:3, :3].T + transform[:3, 3]
+    low = points_ee[points_ee[:, 2].argmin()]
+    x0, y0 = points_ee[:, :2].min(axis=0)
+    x1, y1 = points_ee[:, :2].max(axis=0)
+    held = HeldObject("bowl", pose, ((x0, y0), (x1, y0), (x1, y1), (x0, y1)),
+                      low, "fixture", collision_points_local_m=local)
+    local[0][0] = 999
+    assert held.collision_points_local_m[0][0] == -0.03
+    actual, expected = held_points_ee(held, 0.01), held_points_ee(core, 0.01)
+    np.testing.assert_allclose(actual, expected, atol=1e-9)
+    rotation = rotation_matrix(ee_quaternion)
+    np.testing.assert_allclose(actual @ rotation.T, expected @ rotation.T, atol=1e-9)
+    if ee_quaternion == (1, 0, 0, 0):
+        legacy = held_points_ee(replace(held, collision_points_local_m=None), 0.01)
+        assert (legacy @ rotation.T)[:, 2].min() > (expected @ rotation.T)[:, 2].min() + 0.04

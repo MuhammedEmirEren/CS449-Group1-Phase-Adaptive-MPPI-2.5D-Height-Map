@@ -237,6 +237,7 @@ class HeldObject:
     footprint_xy_m: tuple
     lower_surface_ee_xyz_m: tuple
     geometry_source: str
+    collision_points_local_m: tuple | None = None
 
     def __post_init__(self):
         if not self.name or not self.geometry_source or self.ee_to_object.frame != "ee":
@@ -247,6 +248,12 @@ class HeldObject:
         object.__setattr__(self, "footprint_xy_m", polygon)
         object.__setattr__(self, "lower_surface_ee_xyz_m",
                            vector(self.lower_surface_ee_xyz_m, 3, "lower surface EE point"))
+        if self.collision_points_local_m is not None:
+            points = tuple(vector(p, 3, "object-local collision point")
+                           for p in self.collision_points_local_m)
+            if len(points) < 4:
+                raise ValueError("held collision geometry requires at least four points")
+            object.__setattr__(self, "collision_points_local_m", points)
 
 
 @dataclass(frozen=True)
@@ -307,12 +314,15 @@ class PhaseDecision:
     intended_contacts: tuple = ()
     guard_metrics: Mapping = None
     next_memory: Mapping = None
+    planning_allowed: bool = True
 
     def __post_init__(self):
         object.__setattr__(self, "phase", Phase(self.phase))
         object.__setattr__(self, "status", PhaseStatus(self.status))
         if not isinstance(self.reason, str) or not self.reason.strip():
             raise ValueError("a decision requires an explicit reason")
+        if type(self.planning_allowed) is not bool:
+            raise ValueError("planning_allowed must be boolean")
         if self.target_pose is not None and self.target_pose.frame != "world":
             raise ValueError("target must be a world pose")
         if any(not isinstance(c, IntendedContact) for c in self.intended_contacts):

@@ -8,7 +8,7 @@ from phase_mppi.phases.contracts import (
     nominal_case, sha256_identity, vector,
 )
 
-NONPLANNING_PHASES = frozenset((Phase.START, Phase.RECOVER, Phase.DONE))
+NONPLANNING_PHASES = frozenset((Phase.START, Phase.RECOVER, Phase.PRE_EXTRACT, Phase.DONE))
 HELD_PHASES = frozenset((Phase.LIFT, Phase.TRANSPORT, Phase.PLACE))
 PROTECTED_COORDINATES = frozenset(("drot_x", "drot_y", "drot_z", "gripper"))
 
@@ -67,8 +67,8 @@ class FSM:
             raise ValueError("held object must be the resolved target bowl")
         if decision.status == PhaseStatus.COMPLETE and not observation.official_success:
             raise ValueError("phase completion cannot invent native task success")
-        if decision.phase == Phase.DONE and decision.status != PhaseStatus.COMPLETE:
-            raise ValueError("DONE requires complete status and native success")
+        if decision.phase == Phase.DONE and decision.status not in (PhaseStatus.COMPLETE, PhaseStatus.FAILED):
+            raise ValueError("DONE requires complete or failed terminal status")
         if decision.status == PhaseStatus.RUNNING and decision.phase not in NONPLANNING_PHASES:
             if decision.target_pose is None:
                 raise ValueError("running manipulation phase requires a world target")
@@ -80,7 +80,15 @@ class FSM:
         reason = (f"nonplanning_phase_{decision.phase.value}"
                   if decision.status == PhaseStatus.RUNNING else decision.status.value)
         eligible = (decision.status == PhaseStatus.RUNNING
+                    and decision.planning_allowed
                     and decision.phase not in NONPLANNING_PHASES and not observation.official_success)
+        if decision.status == PhaseStatus.RUNNING and not decision.planning_allowed:
+            reason = decision.reason
+            if previous is not None and previous.phase == decision.phase:
+                before = previous.alignment
+                aligned = AlignmentResult(segment=before.segment, cursor=before.cursor,
+                    progress=before.progress, usable_horizon=0, reason=reason,
+                    next_memory=alignment_memory)
         if observation.official_success:
             reason = "native_task_complete"
         if eligible and nominal_ref is None:
@@ -112,7 +120,7 @@ class FSM:
                 raise ValueError("version 1 mask must preserve nominal rotation and gripper")
             if reason == "ready":
                 mask = proposed_mask
-        planning = reason == "ready"
+        planning = eligible and reason == "ready"
         if "phase" in decision.next_memory and decision.next_memory["phase"] != decision.phase.value:
             raise ValueError("decision memory phase contradicts the selected phase")
         context = PhaseContext(case=observation.case, reset_hash=observation.reset_hash,
