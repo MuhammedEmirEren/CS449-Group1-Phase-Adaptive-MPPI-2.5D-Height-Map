@@ -68,7 +68,7 @@ trace can be studied without restoring that snapshot.
 | `reset_fixed(env, init_state_idx, seed)` | Observation and complete snapshot | Implemented |
 | `run_vla(env, policy, case, ...)` | Complete or partial recorded episode | Nominal implemented |
 | `load_nominal(path)` | Validated successful replay-verified trace | Implemented |
-| `reset_case / apply_variant / validate_variant` | Read-only WorldState and VariantReport | Planned step 2 |
+| `reset_case / apply_variant / validate_variant` | Read-only WorldState and VariantReport | Implemented; [contract](variants.md) |
 | `FSM.update` | PhaseOutput: phase, world target, mask[D], cursor/progress, held state, reason/status | Portable facade and separate live core implemented; alignment/mask provider integration pending |
 | `build_map / clearance_features` | HeightMap and batched diagnostics | Implemented offline; [contract](heightmaps.md) |
 | `MPPI.act` | One executable action or explicit stop + cost/timing/sample diagnostics | Phase-adaptive core implemented; [runtime contract](../setup/mppi.md); native acceptance pending |

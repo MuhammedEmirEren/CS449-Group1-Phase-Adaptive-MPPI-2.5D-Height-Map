@@ -1,0 +1,251 @@
+{
+  "cases": 750,
+  "status_counts": {
+    "valid": 467,
+    "invalid": 139,
+    "unsupported": 144
+  },
+  "valid_by_task_family": {
+    "task00": {
+      "nominal": {
+        "valid": 3
+      },
+      "object_only": {
+        "invalid": 20,
+        "valid": 4
+      },
+      "goal_only": {
+        "valid": 16,
+        "invalid": 8
+      },
+      "coordinated_layout": {
+        "valid": 24
+      }
+    },
+    "task01": {
+      "nominal": {
+        "valid": 3
+      },
+      "object_only": {
+        "valid": 15,
+        "invalid": 9
+      },
+      "goal_only": {
+        "valid": 21,
+        "invalid": 3
+      },
+      "coordinated_layout": {
+        "valid": 21,
+        "invalid": 3
+      }
+    },
+    "task02": {
+      "nominal": {
+        "valid": 3
+      },
+      "object_only": {
+        "valid": 11,
+        "invalid": 13
+      },
+      "goal_only": {
+        "valid": 12,
+        "invalid": 12
+      },
+      "coordinated_layout": {
+        "valid": 12,
+        "invalid": 12
+      }
+    },
+    "task03": {
+      "nominal": {
+        "valid": 3
+      },
+      "object_only": {
+        "valid": 21,
+        "invalid": 3
+      },
+      "goal_only": {
+        "valid": 21,
+        "invalid": 3
+      },
+      "coordinated_layout": {
+        "valid": 24
+      }
+    },
+    "task04": {
+      "nominal": {
+        "valid": 3
+      },
+      "object_only": {
+        "unsupported": 24
+      },
+      "goal_only": {
+        "valid": 21,
+        "invalid": 3
+      },
+      "coordinated_layout": {
+        "unsupported": 24
+      }
+    },
+    "task05": {
+      "nominal": {
+        "valid": 3
+      },
+      "object_only": {
+        "valid": 24
+      },
+      "goal_only": {
+        "valid": 20,
+        "invalid": 4
+      },
+      "coordinated_layout": {
+        "valid": 24
+      }
+    },
+    "task06": {
+      "nominal": {
+        "valid": 3
+      },
+      "object_only": {
+        "valid": 13,
+        "invalid": 11
+      },
+      "goal_only": {
+        "valid": 21,
+        "invalid": 3
+      },
+      "coordinated_layout": {
+        "valid": 19,
+        "invalid": 5
+      }
+    },
+    "task07": {
+      "nominal": {
+        "valid": 3
+      },
+      "object_only": {
+        "unsupported": 24
+      },
+      "goal_only": {
+        "valid": 21,
+        "invalid": 3
+      },
+      "coordinated_layout": {
+        "unsupported": 24
+      }
+    },
+    "task08": {
+      "nominal": {
+        "valid": 3
+      },
+      "object_only": {
+        "invalid": 11,
+        "valid": 13
+      },
+      "goal_only": {
+        "valid": 14,
+        "invalid": 10
+      },
+      "coordinated_layout": {
+        "valid": 24
+      }
+    },
+    "task09": {
+      "nominal": {
+        "valid": 3
+      },
+      "object_only": {
+        "unsupported": 24
+      },
+      "goal_only": {
+        "valid": 21,
+        "invalid": 3
+      },
+      "coordinated_layout": {
+        "unsupported": 24
+      }
+    }
+  },
+  "reason_counts": {
+    "target_support_is_fixture": 144,
+    "placement_unstable": 79,
+    "new_contact": 56,
+    "penetration": 49,
+    "settle_unstable": 44,
+    "relation_center_lost": 22,
+    "off_table": 20,
+    "relation_between_lost": 19,
+    "out_of_reach": 18,
+    "relation_next_to_lost": 18,
+    "support_lost": 8
+  },
+  "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "inits": [
+    0,
+    1,
+    2
+  ],
+  "seed": 0,
+  "variant_config": {
+    "families": [
+      "object_only",
+      "goal_only",
+      "coordinated_layout"
+    ],
+    "shifts_m": [
+      0.05,
+      -0.05,
+      0.1,
+      -0.1
+    ],
+    "axes": [
+      "x",
+      "y"
+    ],
+    "region_aliases": {
+      "plate": "plate_1",
+      "ramekin": "glazed_rim_porcelain_ramekin_1",
+      "box": "cookies_1"
+    },
+    "table_margin_m": 0.02,
+    "penetration_tolerance_m": 0.002,
+    "max_realization_error_m": 0.005,
+    "settle_steps": 20,
+    "settle_max_displacement_m": 0.005,
+    "settle_max_tilt_deg": 5.0,
+    "max_reach_xy_m": 0.9,
+    "between_projection_margin": 0.2,
+    "between_max_offset_m": 0.05,
+    "next_to_max_m": 0.2,
+    "center_max_m": 0.08,
+    "uniqueness_margin_m": 0.03,
+    "config_sha256": "44db998bc0c45c821f2a2d72cd8860525d644a095c61bc085f199f04679711b3"
+  },
+  "variant_config_sha256": "44db998bc0c45c821f2a2d72cd8860525d644a095c61bc085f199f04679711b3",
+  "runtime": {
+    "platform": "macOS-15.7.4-arm64-arm-64bit",
+    "python": "3.12.14",
+    "packages": {
+      "mujoco": "3.8.1",
+      "robosuite": "1.4.0",
+      "hf-libero": "0.1.4",
+      "lerobot": "0.6.1",
+      "numpy": "2.2.6"
+    },
+    "code_revision": "154cb625ebbcc0eb5738f9034615316393ac4076",
+    "code_dirty": true
+  },
+  "created_utc": "2026-11-16T22:00:24+00:00",
+  "manifest_sha256": "650e338ddc6590836db0020697a107a383707dc37af23bdac122a785fe76d688"
+}

@@ -35,3 +35,9 @@ Writes `outputs/heightmaps_live/` (JSON, overlay PNGs, side-by-side MP4s). On ma
 `lerobot[libero]` skips LIBERO, so install `robosuite==1.4.0`, `bddl==1.0.1`,
 `mujoco<3.9` and `hydra-core`, then `hf-libero==0.1.4 robomimic==0.2.0` with `--no-deps`
 (their EGL probe does not build on macOS); the script sets `MUJOCO_GL=cgl`.
+
+`build_variant_manifest.py [--tasks ...] [--inits ...] --output <new-dir>` applies and validates
+the nominal case and every configured variant for each task/init in a live LIBERO simulator,
+rechecks that valid cases reset to the same hash, and writes `manifest.jsonl`, `summary.json`
+and per-init contact sheets. It exits 1 when a case raises. See
+[the variant contract](../docs/architecture/variants.md).

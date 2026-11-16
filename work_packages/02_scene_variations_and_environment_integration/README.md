@@ -1,7 +1,8 @@
 # 02 - Scene variations and environment integration
 
-**Owners:** Yiğit, Serdar. **Status:** nominal registry/reset slice provided for
-step 1; perturbation validator and paired evaluator remain to be implemented.
+**Owners:** Yiğit, Serdar. **Status:** `reset_case`, variant families, physical/semantic
+validation and the frozen variant manifest are implemented ([contract](../../docs/architecture/variants.md));
+the paired evaluator and its ledger remain to be implemented.
 Read [package B](../../docs/sources/02_scene_variations_and_environment_integration.pdf).
 
 ## Implement here
@@ -59,14 +60,16 @@ episode unchanged. The step-1 replay tolerance does not establish this property.
 
 ## Metrics and acceptance gate
 
+Validation evidence: [variant record](../../docs/reports/variants/acceptance.md).
+
 Record success/failure on valid completed trials, invalid/skipped/setup errors,
 valid denominator, steps, phase of failure, inference/map/FSM/planning/simulation
 time, requested K/H, actual candidates and simulated steps. Aggregate per task,
 family, shift and pooled cases; state whether pooled statistics weight every case
 or every task equally. Runtime errors must not silently become policy failures.
 
-- [ ] All ten tasks load/render/reset and native success is readable.
-- [ ] Valid variants preserve geometry and task semantics, with rejection reasons.
+- [x] All ten tasks load/render/reset and native success is readable.
+- [x] Valid variants preserve geometry and task semantics, with rejection reasons.
 - [ ] One task-0 paired CLI run is reproducible from its frozen manifest.
 - [ ] Candidate rollouts pass strict state-isolation and order tests.
 - [ ] Methods share one ledger schema and report their actual denominator.
