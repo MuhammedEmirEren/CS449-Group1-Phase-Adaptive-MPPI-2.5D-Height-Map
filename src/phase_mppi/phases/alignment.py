@@ -13,7 +13,9 @@ live decision (phase + live target) and its own previous memory:
   update, and never leaves the segment, so a nearest-pose match cannot jump
   across GRASP or RELEASE;
 * the usable horizon stops at the segment boundary (``truncate``); an exhausted
-  segment reports zero horizon rather than padding with a repeated action.
+  segment reports zero horizon rather than padding with a repeated action. Its
+  final action is offered once per phase entry, then consumed on the next real
+  observation even if geometry has not yet caused an FSM transition.
 
 Targets are *not* chosen here: they remain the live FSM's bowl/plate-relative
 targets. Nominal absolute XYZ never replaces a shifted live target.
@@ -297,8 +299,11 @@ class PhaseAligner:
                 offset = bisect_right(profile, raw + 1e-9) - 1
             else:
                 offset = floor(raw * (stop - start - 1) + 1e-9)
-            # Geometric phases end on an FSM event, so keep one action available.
             target_cursor = start + int(np.clip(offset, 0, stop - start - 1))
+        if continuing and previous_cursor == stop - 1:
+            # A distinct observation follows the final action's one opportunity.
+            # Exhaust the reference without claiming the live phase is complete.
+            target_cursor = stop
         progress = max(previous_progress, float(np.clip(raw, 0.0, 1.0)))
         cursor = max(previous_cursor, target_cursor)
         cursor = min(cursor, previous_cursor + self.policy.max_cursor_advance_steps, stop)

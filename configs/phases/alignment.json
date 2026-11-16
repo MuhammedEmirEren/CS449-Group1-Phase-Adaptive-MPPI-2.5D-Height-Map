@@ -12,7 +12,7 @@
     "horizon_end_policy": {
       "value": "truncate",
       "unit": "policy",
-      "rationale": "Usable horizon stops at the phase segment boundary and reports its actual length; an exhausted segment returns zero horizon (nonplanning) instead of repeating a nonzero delta or gripper command.",
+      "rationale": "Offer the final reference action once per phase entry; the next distinct observation advances to the half-open stop and returns zero horizon (nonplanning). Exhaustion remains latched until a phase event or reset and does not imply geometric completion. Duplicate calls cannot consume an action twice.",
       "evidence": ["contract:docs/architecture/phases.md:AlignmentResult", "design:sude_assignment_section_5_horizon_end"]
     },
     "progress_features": {

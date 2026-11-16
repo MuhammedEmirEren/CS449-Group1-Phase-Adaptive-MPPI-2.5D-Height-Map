@@ -1,5 +1,6 @@
 """Event/progress alignment: phase-selected segments, monotonic bounded cursor, truncation."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -92,21 +93,21 @@ def test_invalid_segments_are_rejected(bad):
 
 def test_geometric_progress_moves_cursor_inside_live_phase_segment(aligner):
     # EE starts 0.2 m from the live target and closes in 0.025 m steps.
-    results = run(aligner, [0.10 + 0.025*k for k in range(9)])
+    results = run(aligner, [0.10 + 0.025*k for k in range(9)] + [TARGET_X])
     cursors = [r.cursor for r in results]
     assert cursors[0] == 1 and results[0].reason == "phase_entered"
-    assert cursors == sorted(cursors) and all(1 <= c <= 8 for c in cursors)
-    assert cursors[-1] == 8 and results[-1].progress == pytest.approx(1.0)
-    # One action always remains in a geometric phase; it ends by an FSM event.
-    assert results[-1].usable_horizon == 1
+    assert cursors == sorted(cursors) and all(1 <= c <= 9 for c in cursors)
+    assert cursors[-2:] == [8, 9] and results[-1].progress == pytest.approx(1.0)
+    assert results[-2].usable_horizon == 1
+    assert results[-1].usable_horizon == 0 and results[-1].reason == "segment_exhausted"
 
 
 def test_slower_and_faster_episodes_stay_in_phase_and_reach_the_same_end(aligner):
-    slow = run(aligner, np.linspace(0.10, TARGET_X, 40))
-    fast = run(aligner, np.linspace(0.10, TARGET_X, 5))
+    slow = run(aligner, [*np.linspace(0.10, TARGET_X, 40), TARGET_X])
+    fast = run(aligner, [*np.linspace(0.10, TARGET_X, 5), TARGET_X])
     for results in (slow, fast):
         assert {r.segment for r in results} == {(1, 9)}
-        assert results[-1].cursor == 8
+        assert results[-1].cursor == 9 and results[-1].usable_horizon == 0
     # The slow episode holds/advances the cursor gradually; never by elapsed time.
     assert max(np.diff([r.cursor for r in slow])) <= 1
     # The fast episode is limited by the look-ahead per update.
@@ -148,7 +149,8 @@ def test_phase_event_switches_segment_and_cannot_jump_over_grasp(aligner):
     assert approach.reason == "phase_entered"
     # Even at the approach target, the cursor stays inside APPROACH, before GRASP [14,17).
     done = run(aligner, [0.30]*10, phase="APPROACH", start=3, memory=approach.next_memory)
-    assert max(r.cursor for r in done) <= 13
+    assert max(r.cursor for r in done) == 14
+    assert all(r.usable_horizon == 0 for r in done if r.cursor == 14)
 
 
 def test_stationary_phase_advances_one_action_per_real_step_then_truncates(aligner):
@@ -164,9 +166,28 @@ def test_length_one_and_degenerate_entry_segments(policy):
     ref = nominal(n=4)
     one = aligner(obs(0, 0.1), decide("MOVE_ABOVE"), ref, {})
     assert (one.segment, one.cursor, one.usable_horizon) == ((1, 2), 1, 1)
+    duplicate = aligner(obs(0, 0.1), decide("MOVE_ABOVE"), ref, one.next_memory)
+    assert duplicate == one
+    ended = aligner(obs(1, 0.1), decide("MOVE_ABOVE"), ref, duplicate.next_memory)
+    assert ended.cursor == 2 and ended.usable_horizon == 0
     # Entering within min_entry_distance_m of the target: progress complete, bounded cursor.
     near = aligner(obs(0, TARGET_X - 0.001), decide("APPROACH"), ref, {})
     assert near.progress == 1.0 and near.cursor == 3 and near.usable_horizon == 1
+    ended = aligner(obs(1, TARGET_X), decide("APPROACH"), ref, near.next_memory)
+    assert ended.cursor == 4 and ended.usable_horizon == 0
+
+
+def test_final_progress_plateau_exhausts_without_claiming_geometric_completion(policy):
+    profile = (0.0, 0.2, 0.4, 0.6, 0.8, 0.8, 0.8, 0.8)
+    table = segments().with_progress({"MOVE_ABOVE": profile}, policy.version)
+    aligner = PhaseAligner(policy, [table])
+    results = run(aligner, [0.10, 0.26, 0.26, 0.26, 0.26, 0.10, 0.30])
+    assert [r.cursor for r in results] == [1, 4, 7, 8, 9, 9, 9]
+    assert results[4].progress == pytest.approx(0.8)
+    assert all(r.usable_horizon == 0 and r.reason == "segment_exhausted" for r in results[4:])
+    assert reference_window(nominal(), results[4], 12).shape == (0, 7)
+    repeated = aligner(obs(4, 0.26), decide(), nominal(), results[4].next_memory)
+    assert repeated == results[4]
 
 
 def test_missing_phase_wrong_case_and_unknown_reference(aligner):
@@ -226,6 +247,62 @@ def test_through_facade_end_of_trace_and_missing_phase_disable_planning(aligner)
         return decide("RETREAT", z=0.6)
     out = FSM(components(advance=retreat, align=aligner), "f"*64).update(obs(0), None, ref)
     assert not out.planning_allowed and out.planning_reason == "reference_segment_unavailable"
+
+
+def test_geometric_exhaustion_survives_pause_and_resets_only_on_phase_events(policy):
+    table = ReferenceSegments(CaseKey(0, 0, 0), SHA, 4,
+                              {"MOVE_ABOVE": (0, 1), "APPROACH": (1, 3), "GRASP": (3, 4)})
+    aligner = PhaseAligner(policy, [table])
+    phases = ["MOVE_ABOVE"] * 4 + ["RECOVER", "MOVE_ABOVE", "APPROACH", "APPROACH"]
+
+    def advance(observation, memory):
+        return replace(decide(phases[observation.state_index]),
+                       planning_allowed=observation.state_index != 1)
+
+    fsm = FSM(components(advance=advance, align=aligner,
+                         mask=lambda o, d: (1, 1, 0, 0, 0, 0, 0)), "f"*64)
+    ref, previous, outputs = nominal(n=4), None, []
+    for index in range(len(phases)):
+        previous = fsm.update(obs(index, TARGET_X), previous, ref)
+        outputs.append(previous)
+    assert outputs[0].planning_allowed and outputs[0].alignment.cursor == 0
+    assert not outputs[1].planning_allowed and outputs[1].alignment.cursor == 0
+    for result in outputs[2:4]:
+        assert result.phase == Phase.MOVE_ABOVE and result.alignment.cursor == 1
+        assert not result.planning_allowed and result.action_mask == (0,)*7
+        assert result.planning_reason == "reference_horizon_exhausted"
+    assert not outputs[4].planning_allowed and outputs[4].alignment.segment is None
+    assert outputs[5].planning_allowed and outputs[5].alignment.cursor == 0
+    assert outputs[6].phase == Phase.APPROACH and outputs[6].planning_allowed
+    assert outputs[7].alignment.cursor == 3 and not outputs[7].planning_allowed
+    assert fsm.update(obs(7, TARGET_X), previous, ref) is previous
+    assert fsm.update(obs(0, TARGET_X), fsm.reset(), ref).planning_allowed
+
+
+def test_recorded_transport_end_stops_repeating_until_place_event():
+    from phase_mppi.phases.providers import build_components
+    from phase_mppi.vla.references import load_registered_reference
+
+    episode = REPO / "data/nominal/20261019T210917210892Z/task08_init000_seed0"
+    path = episode / "trajectory.npz"
+    if not path.is_file() or path.stat().st_size < 10_000:
+        pytest.skip("Git LFS nominal data not downloaded")
+    config = load_configuration(REPO / "configs/phases")
+    production = build_components(config)
+    ref = NominalReference.from_registered(load_registered_reference(
+        REPO, "20261019T210917210892Z", CaseKey(8, 0, 0)))
+    fsm, previous, outputs = FSM(production, config.sha256), None, {}
+    for index in range(83):
+        previous = fsm.update(production.observe(episode, index), previous, ref)
+        if index >= 79:
+            outputs[index] = previous
+    assert outputs[79].alignment.cursor == 81 and outputs[79].planning_allowed
+    for index in (80, 81):
+        result = outputs[index]
+        assert result.phase == Phase.TRANSPORT and result.alignment.cursor == 82
+        assert result.alignment.usable_horizon == 0 and result.action_mask == (0,)*7
+        assert not result.planning_allowed and result.planning_reason == "reference_horizon_exhausted"
+    assert outputs[82].phase == Phase.PLACE and outputs[82].planning_allowed
 
 
 def test_unavailable_and_provisional_references_follow_policy(aligner):

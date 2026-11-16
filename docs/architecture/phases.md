@@ -68,6 +68,12 @@ validated drawer handling.
 `AlignmentResult` uses half-open action intervals `[start, stop)`, an absolute
 cursor, progress in [0,1] and actual usable horizon. `cursor == stop` requires
 zero horizon. End padding must not repeat a nonzero action indefinitely.
+The final action is offered at most once per phase entry. The next distinct
+observation exhausts that segment, including one-action and geometric segments;
+duplicate calls do not consume another opportunity. Exhaustion stays nonplanning
+until a real phase event, recovery or episode reset. It neither completes the FSM
+phase nor forces geometric progress to 1. Without execution telemetry, the adapter
+conservatively counts the offered opportunity rather than claiming execution.
 States/video frames are indexed 0..T and precede actions 0..T-1.
 
 `NominalReference.from_registered` wraps the existing strict/provisional loader
