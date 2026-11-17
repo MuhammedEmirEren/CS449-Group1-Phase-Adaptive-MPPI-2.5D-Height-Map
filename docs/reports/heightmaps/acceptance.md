@@ -3,9 +3,10 @@
 Recorded 2026-10-25 on branch `heightmaps-clearance` (base `9026b01`), Python 3.12.14,
 NumPy 2.x, against the Git LFS collection `20261019T210917210892Z`. The checks below
 are offline on recorded simulator state; a live-simulator check was added on
-2026-10-26 (see [Live simulator check](#live-simulator-check)). No step-2 shifted
-variant or MPPI run was executed, so this record supports the map/cost interface,
-not task success.
+2026-10-26 (see [Live simulator check](#live-simulator-check)) and the step-2 shifted
+variants on 2026-11-17 (see [Shifted variants](#shifted-variants-settled-by-physics)).
+No MPPI run was executed, so this record supports the map/cost interface, not task
+success.
 
 Reproduce: `python scripts/evaluate_heightmaps.py --output <new-dir>`, which writes
 `summary.json`, `cases.jsonl` (one row per episode) and `figures/`, then
@@ -101,6 +102,38 @@ hf-libero 0.1.4, no VLA. Reproduce: `python scripts/check_heightmaps_live.py` (w
   edge cells; from step 1 on the live and archived maps agree. Task 5 inits 0/1 are
   recorded failures without replay and are not used.
 
+## Shifted variants, settled by physics
+
+Recorded 2026-11-17 on macOS (arm64), same runtime, on every valid variant of the frozen
+manifest [20261116T224228Z](../../../data/manifests/variants/20261116T224228Z/README.md)
+(436 cases, all ten tasks, inits 0-2). Each case starts with `reset_case`, so objects
+were shifted through their free joints and then settled for 10 physics steps.
+Reproduce: `python scripts/check_heightmaps_variants.py --videos --output <new-dir>`
+(about 25 minutes). Evidence: [variants/summary.json](variants/summary.json),
+[variants/cases.jsonl](variants/cases.jsonl), [variants/figures](variants/figures).
+
+| Check | Result |
+| --- | --- |
+| Cases | 436/436 passed, 0 errors; every reset equals its manifest reset hash |
+| Moved footprints follow the realized shift | 1,030 moved layers, all inside the grid; centroid error max 4.2 mm, mean 0.2 mm (one cell is 5 mm) |
+| Unmoved footprints stay | 2,022 layers; 36 moved at all, max 4.3 mm (the task-5 bowl rocking on the ramekin) |
+| Refresh from the nominal map | Rebuilt in 436/436 cases, every moved layer detected, result equal to a fresh build in 436/436 |
+| Map lands on the objects in the live camera | Plate-minus-bowl contrast 31-88 on every case (their nominal scenes 42-80) |
+| Bowl support contacts vs MuJoCo | Table 239 TP / 197 TN; elevated supports and other objects 197 TP, 1 FP, 14 FN, 2,404 TN |
+| Replay with a refresh every step | 24 variants (first valid per family, init 0), 2,976 steps: map rebuilt every step, 0 stale cells |
+
+- The 14 missed contacts are task 0 init 2: the bowl leans on the ramekin's side,
+  9 mm below its top. The nominal scene has the same side contact; a 2.5D map cannot
+  represent it (see the offline table above).
+- The false contact is task 8 init 2 `object_only/x-0.05`: a bowl corner reaches
+  0.6 mm below the top of the neighbouring bowl's footprint without touching it.
+  The map errs on the conservative side.
+- The lowest overlay contrast (31, task 8 init 1 `object_only/x+0.10`) is still
+  clearly positive: the map stays on the dark bowl and the bright plate.
+- Replays execute the recorded nominal actions on the shifted scene. The robot
+  pushes and lifts objects, and 5 of the 24 replays even succeed; the refreshed map
+  equalled a fresh build at every one of those steps.
+
 ## Calibration decisions made from this data
 
 - The gripper footprint uses measured collision bounds in the EE frame; the finger
@@ -122,8 +155,8 @@ hf-libero 0.1.4, no VLA. Reproduce: `python scripts/check_heightmaps_live.py` (w
 
 ## Not yet validated
 
-- Real step-2 shifted variants, settled by physics. Live maps were checked on macOS
-  only (six cases above); the Colab/Linux runtime has not run the live script.
+- Live maps, including the 436 shifted variants, were checked on macOS only; the
+  Colab/Linux runtime has not run the live scripts.
 - Margins and weights are unvalidated defaults until MPPI runs online.
 - Task 4 needs exact collision checks or a constrained fallback (every candidate is
   flagged `requires_exact_check`). The FSM also marks it unsupported.

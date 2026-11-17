@@ -1,8 +1,8 @@
 # 04 - 2.5D height maps and clearance costs
 
 **Owners:** Serdar, Yiğit. **Status:** map builder, refresh, clearance features and offline
-validation implemented; live-simulator maps checked on six cases (macOS);
-physics-settled shifted variants pending step 2.
+validation implemented; live-simulator maps checked on six recorded cases and on all
+436 valid physics-settled variants of the step-2 manifest (macOS).
 See [the contract](../../docs/architecture/heightmaps.md) and
 [the validation record](../../docs/reports/heightmaps/acceptance.md).
 Read [package D](../../docs/sources/04_2.5d_height_maps_and_clearance_costs.pdf).
@@ -67,7 +67,7 @@ collision-free robot. State any conservative rasterization errors in the report.
 - [x] Grid and simulator overlays agree in world coordinates and Z sign (recorded
       agentview frames, all ten tasks; live agentview for tasks 0/3/4/5/7/9).
 - [x] Static, moved and carried-object layers update correctly (recorded traces;
-      synthetic and live +5/+10 cm shifts, live replays; real variants pending step 2).
+      synthetic and live +5/+10 cm shifts, live replays, 436 settled step-2 variants).
 - [x] Safe/colliding candidate paths receive sensible ordered costs.
 - [x] Contact exceptions are object/phase specific; boundary/NaN behavior is tested.
 - [x] Batch queries work for step 5, with task-4 limitations documented.

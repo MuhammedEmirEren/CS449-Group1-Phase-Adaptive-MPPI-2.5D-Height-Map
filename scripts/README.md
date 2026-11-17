@@ -36,6 +36,13 @@ Writes `outputs/heightmaps_live/` (JSON, overlay PNGs, side-by-side MP4s). On ma
 `mujoco<3.9` and `hydra-core`, then `hf-libero==0.1.4 robomimic==0.2.0` with `--no-deps`
 (their EGL probe does not build on macOS); the script sets `MUJOCO_GL=cgl`.
 
+`check_heightmaps_variants.py [--tasks ...] [--inits ...] [--videos] --output <new-dir>` builds
+maps on every valid physics-settled variant of the frozen manifest and compares them with the
+nominal map: moved footprints follow the realized shift, unmoved ones stay, refresh detects
+every moved layer and equals a fresh build, the map lands on bowl/plate in the live camera,
+and bowl support contacts agree with MuJoCo. One variant per family and task also replays
+the nominal actions with a refresh every step. Exits 1 on an error or failed check.
+
 `build_variant_manifest.py [--tasks ...] [--inits ...] --output <new-dir>` applies and validates
 the nominal case and every configured variant for each task/init in a live LIBERO simulator,
 rechecks that valid cases reset to the same hash, and writes `manifest.jsonl`, `summary.json`

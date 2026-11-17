@@ -1,0 +1,70 @@
+{
+  "cases": 436,
+  "status_counts": {
+    "ok": 436
+  },
+  "failures": [],
+  "errors": [],
+  "moved_footprints": {
+    "count": 1030,
+    "measured": 1030,
+    "status_counts": {
+      "measured": 1030
+    },
+    "max_error_m": 0.004217239156695637,
+    "mean_error_m": 0.00020298398735307485
+  },
+  "unmoved_footprints": {
+    "count": 2022,
+    "max_drift_m": 0.004338900794598162,
+    "nonzero": 36
+  },
+  "refresh": {
+    "rebuilt": 436,
+    "detected_all_moved": 436,
+    "equal_to_fresh": 436
+  },
+  "overlay_difference": {
+    "min": 31.420763997906874,
+    "max": 88.20182209339563
+  },
+  "bowl_support_contacts": {
+    "other_fn": 14,
+    "other_fp": 1,
+    "other_tn": 2404,
+    "other_tp": 197,
+    "table_tn": 197,
+    "table_tp": 239
+  },
+  "replay": {
+    "cases": 24,
+    "steps": 2976,
+    "map_rebuilds": 2976,
+    "stale_refresh_steps": 0,
+    "official_successes": 5
+  },
+  "tolerances": {
+    "footprint_m": 0.005,
+    "contact_m": 0.005,
+    "cell_m": 0.005
+  },
+  "manifest": "20261116T224228Z",
+  "platform": "darwin",
+  "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "inits": [
+    0,
+    1,
+    2
+  ]
+}
