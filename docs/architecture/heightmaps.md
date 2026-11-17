@@ -20,7 +20,7 @@ features.cost            # (K,) m^2, lower is better; step 5 applies its own wei
 features.candidate(k)    # JSON diagnostics for one candidate
 ```
 
-`SceneGeometry` is the read-only geometry projection of step 2's planned WorldState:
+`SceneGeometry` is the read-only geometry projection of step 2's WorldState (`WorldState.scene`):
 current world collision geom types/sizes/poses plus body/object naming. `TaskSpec`
 resolves bowl, plate and initial support from the task's own BDDL goal and initial
 predicates (no task-ID branches). Support is `table` for tabletop tasks.
