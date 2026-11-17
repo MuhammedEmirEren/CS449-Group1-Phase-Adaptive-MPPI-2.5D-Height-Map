@@ -23,16 +23,15 @@ def cell(kind, source, index):
 
 
 def source_bundle():
-    paths = sorted([*ROOT.glob("src/phase_mppi/**/*.py"),
+    # Keep the recorder bundle independent of later modules sharing these packages.
+    recorder = ROOT / "src/phase_mppi"
+    sources = ("__init__.py", "common/contracts.py", "environment/archive.py",
+               "environment/nominal.py", "vla/colab_setup.py", "vla/recording.py",
+               "vla/trajectory.py")
+    paths = sorted([*(recorder / name for name in sources),
                     *ROOT.glob("third_party/legacy_adapters/**/*.py"),
                     *ROOT.glob("configs/vla/*.json"),
                     ROOT / "third_party/legacy_adapters/provenance.json"])
-    # Local integration/evaluation code is outside the frozen collection runtime.
-    paths = [p for p in paths if p.relative_to(ROOT).as_posix() not in {
-        "src/phase_mppi/vla/dataset.py", "src/phase_mppi/vla/references.py"}
-        and not p.relative_to(ROOT).as_posix().startswith(
-            ("src/phase_mppi/phases/", "src/phase_mppi/evaluation/",
-             "src/phase_mppi/heightmaps/", "src/phase_mppi/controllers/"))]
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in paths:
