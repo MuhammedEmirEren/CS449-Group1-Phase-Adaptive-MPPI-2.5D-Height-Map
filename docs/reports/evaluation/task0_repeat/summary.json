@@ -1,0 +1,167 @@
+{
+  "methods": {
+    "nominal_replay": {
+      "pooled": {
+        "cases": 75,
+        "status_counts": {
+          "success": 6,
+          "failure": 24,
+          "invalid_case": 28,
+          "skipped": 17
+        },
+        "valid_completed": 30,
+        "successes": 6,
+        "success_rate": 0.2,
+        "mean_steps": 77.26666666666667,
+        "task_weighted_success_rate": 0.2,
+        "tasks_with_completed_cases": 1
+      },
+      "by_task": {
+        "task00": {
+          "cases": 75,
+          "status_counts": {
+            "success": 6,
+            "failure": 24,
+            "invalid_case": 28,
+            "skipped": 17
+          },
+          "valid_completed": 30,
+          "successes": 6,
+          "success_rate": 0.2,
+          "mean_steps": 77.26666666666667
+        }
+      },
+      "by_family": {
+        "coordinated_layout": {
+          "cases": 24,
+          "status_counts": {
+            "success": 4,
+            "failure": 12,
+            "skipped": 8
+          },
+          "valid_completed": 16,
+          "successes": 4,
+          "success_rate": 0.25,
+          "mean_steps": 77.0625
+        },
+        "goal_only": {
+          "cases": 24,
+          "status_counts": {
+            "failure": 10,
+            "invalid_case": 8,
+            "skipped": 6
+          },
+          "valid_completed": 10,
+          "successes": 0,
+          "success_rate": 0.0,
+          "mean_steps": 77.5
+        },
+        "nominal": {
+          "cases": 3,
+          "status_counts": {
+            "success": 2,
+            "skipped": 1
+          },
+          "valid_completed": 2,
+          "successes": 2,
+          "success_rate": 1.0,
+          "mean_steps": 77.5
+        },
+        "object_only": {
+          "cases": 24,
+          "status_counts": {
+            "failure": 2,
+            "invalid_case": 20,
+            "skipped": 2
+          },
+          "valid_completed": 2,
+          "successes": 0,
+          "success_rate": 0.0,
+          "mean_steps": 77.5
+        }
+      },
+      "by_shift": {
+        "0.05": {
+          "cases": 36,
+          "status_counts": {
+            "success": 2,
+            "failure": 14,
+            "invalid_case": 10,
+            "skipped": 10
+          },
+          "valid_completed": 16,
+          "successes": 2,
+          "success_rate": 0.125,
+          "mean_steps": 77.3125
+        },
+        "0.10": {
+          "cases": 36,
+          "status_counts": {
+            "success": 2,
+            "failure": 10,
+            "invalid_case": 18,
+            "skipped": 6
+          },
+          "valid_completed": 12,
+          "successes": 2,
+          "success_rate": 0.16666666666666666,
+          "mean_steps": 77.16666666666667
+        },
+        "nominal": {
+          "cases": 3,
+          "status_counts": {
+            "success": 2,
+            "skipped": 1
+          },
+          "valid_completed": 2,
+          "successes": 2,
+          "success_rate": 1.0,
+          "mean_steps": 77.5
+        }
+      },
+      "reasons": {
+        "nominal_reference_unavailable": 17,
+        "relation_between_lost": 8,
+        "new_contact,penetration,relation_between_lost": 5,
+        "bystander_displaced,placement_unstable": 3,
+        "bystander_displaced,new_contact,penetration,placement_unstable": 2,
+        "new_contact,penetration,placement_unstable": 1,
+        "bystander_displaced,placement_unstable,relation_between_lost,settle_unstable": 1,
+        "bystander_displaced,new_contact,penetration,relation_between_lost": 1,
+        "bystander_displaced,new_contact,penetration": 1,
+        "bystander_displaced,off_table,out_of_reach,placement_unstable,relation_between_lost,settle_unstable": 1,
+        "bystander_displaced,penetration,relation_between_lost": 1,
+        "new_contact,penetration,placement_unstable,settle_unstable": 1,
+        "bystander_displaced,penetration,relation_between_lost,settle_unstable": 1,
+        "bystander_displaced,new_contact,placement_unstable,relation_between_lost": 1,
+        "bystander_displaced,new_contact,penetration,settle_unstable": 1
+      },
+      "timings_s": {
+        "reset": 17.95259820483625,
+        "inference": 0.0,
+        "fsm": 0.0,
+        "map": 0.0,
+        "planning": 0.0,
+        "simulation": 59.008267717435956,
+        "total": 77.23115916037932
+      },
+      "counters": {
+        "candidates": 0,
+        "simulated_steps": 0,
+        "fallbacks": 0,
+        "violations": 0
+      },
+      "weighting": {
+        "success_rate": "every valid completed case equally",
+        "task_weighted_success_rate": "every task with a completed case equally"
+      }
+    }
+  },
+  "paired": [],
+  "finished_utc": "2026-11-17T11:22:45+00:00",
+  "reproduction": {
+    "compared_with": "outputs/evaluation/task0_a/ledger.jsonl",
+    "reproduced": true,
+    "differences": []
+  }
+}

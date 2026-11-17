@@ -72,7 +72,7 @@ trace can be studied without restoring that snapshot.
 | `FSM.update` | PhaseOutput: phase, world target, mask[D], cursor/progress, held state, reason/status | Portable facade and separate live core implemented; alignment/mask provider integration pending |
 | `build_map / clearance_features` | HeightMap and batched diagnostics | Implemented offline; [contract](heightmaps.md) |
 | `MPPI.act` | One executable action or explicit stop + cost/timing/sample diagnostics | Phase-adaptive core implemented; [runtime contract](../setup/mppi.md); native acceptance pending |
-| `evaluate` | Paired ledger with counts, failure/invalid reasons | Planned step 2/5 |
+| `evaluate` | Paired ledger with counts, failure/invalid reasons | Implemented for nominal replay and fresh VLA; [contract](evaluation.md) |
 
 `WorldState` should expose EE/joints/gripper, named object/support geometry,
 contact/grasp flags and controller/time metadata without allowing consumers to

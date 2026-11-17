@@ -1,0 +1,341 @@
+"""Paired evaluator: config, frozen case list, ledger schema, summaries and the trial loop.
+
+The trial loop runs against small fakes here; tests/test_evaluation_live.py runs it in
+the real simulator.
+"""
+
+import json
+import shutil
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from phase_mppi.common.contracts import CaseKey
+from phase_mppi.environment import cases as live_cases
+from phase_mppi.evaluation import runner
+from phase_mppi.evaluation.ledger import (
+    REPO, VariantManifest, check_record, compare_ledgers, load_evaluation_config, new_record,
+    paired, read_jsonl, summarize, write_csv, write_jsonl,
+)
+from phase_mppi.evaluation.methods import Decision, FreshVLA, MethodSkip, NominalReplay
+
+CONFIG = load_evaluation_config()
+MANIFEST_DIR = REPO / CONFIG.variant_manifest
+NOMINAL_RUN = REPO / "data/nominal" / CONFIG.nominal_run_id
+
+
+def lfs_ready(path):
+    return path.exists() and not path.read_bytes().startswith(b"version https://git-lfs")
+
+
+def record(method="a", task=0, init=0, variant="nominal", status="success", **values):
+    completed = status in ("success", "failure")
+    defaults = dict(status=status, official_success=(status == "success") if completed else None,
+                    end_reason=("success" if status == "success" else "episode_cap")
+                    if completed else None,
+                    reason=None if status == "success" else status, steps=10 if completed else 0)
+    defaults.update(values)
+    return check_record(new_record(method, CaseKey(task, init, 0, variant), 320, **defaults))
+
+
+# ----- configuration and frozen manifest ---------------------------------------------------
+
+def test_config_values_and_guards(tmp_path):
+    assert CONFIG.episode_cap == 320 and CONFIG.reset_match_tolerance == 1e-7
+    assert CONFIG.allow_provisional_references is False
+    data = json.loads((REPO / "configs/evaluation/evaluation.json").read_text())
+    for name, bad in (("episode_cap", 0), ("episode_cap", 1001), ("reset_match_tolerance", 1e-6),
+                      ("allow_provisional_references", 1), ("nominal_run_id", "../x")):
+        broken = json.loads(json.dumps(data))
+        broken["parameters"][name]["value"] = bad
+        path = tmp_path / f"{name}.json"
+        path.write_text(json.dumps(broken))
+        with pytest.raises(ValueError):
+            load_evaluation_config(path)
+
+
+def test_frozen_manifest_cases_and_selection():
+    manifest = VariantManifest(CONFIG.variant_manifest)
+    assert len(manifest.rows) == 750
+    task0 = manifest.cases(tasks={0})
+    assert len(task0) == 75 and task0[0] == CaseKey(0, 0, 0)
+    assert len(manifest.cases(tasks={0}, variants="nominal")) == 3
+    valid = manifest.cases(tasks={0}, variants="valid")
+    assert len(valid) == sum(1 for c in task0 if manifest.row(c)["status"] == "valid") == 47
+    picked = manifest.cases(tasks={0}, inits={1}, variants=["goal_only/x+0.05"])
+    assert picked == [CaseKey(0, 1, 0, "goal_only/x+0.05")]
+    assert manifest.row(CaseKey(0, 0, 0, "object_only/x+0.20")) is None
+
+
+def test_edited_manifest_is_rejected(tmp_path):
+    copy = tmp_path / "copy"
+    shutil.copytree(MANIFEST_DIR, copy)
+    lines = (copy / "manifest.jsonl").read_text().splitlines()
+    row = json.loads(lines[1])
+    row["status"] = "valid"
+    lines[1] = json.dumps(row, sort_keys=True)
+    (copy / "manifest.jsonl").write_text("\n".join(lines) + "\n")
+    with pytest.raises(ValueError, match="does not match its summary"):
+        VariantManifest(copy)
+
+
+# ----- ledger schema -----------------------------------------------------------------------
+
+def test_record_schema_guards():
+    assert record()["status"] == "success"
+    with pytest.raises(ValueError, match="unknown ledger fields"):
+        new_record("a", CaseKey(0, 0, 0), 320, outcome="x")
+    with pytest.raises(ValueError, match="official success"):
+        record(status="success", official_success=False)
+    with pytest.raises(ValueError, match="end reason"):
+        record(status="failure", end_reason=None)
+    with pytest.raises(ValueError, match="only a successful"):
+        record(status="failure", end_reason="success")
+    with pytest.raises(ValueError, match="no success value"):
+        record(status="skipped", official_success=False)
+    with pytest.raises(ValueError, match="needs a reason"):
+        record(status="invalid_case", reason=None)
+    with pytest.raises(ValueError, match="within the episode cap"):
+        record(status="failure", steps=321)
+    with pytest.raises(ValueError, match="unknown status"):
+        record(status="crashed")
+
+
+def test_jsonl_and_csv_round_trip(tmp_path):
+    rows = [record(), record(variant="goal_only/y-0.10", status="failure"),
+            record(variant="object_only/x+0.05", status="invalid_case", reason="penetration")]
+    write_jsonl(tmp_path / "l.jsonl", rows)
+    assert read_jsonl(tmp_path / "l.jsonl") == rows
+    write_csv(tmp_path / "l.csv", rows)
+    lines = (tmp_path / "l.csv").read_text().splitlines()
+    assert len(lines) == 4 and lines[2].split(",")[4:9] == [
+        "goal_only/y-0.10", "goal_only", "y", "-0.1", "failure"]
+
+
+def test_summary_keeps_invalid_skipped_and_errors_out_of_denominators():
+    rows = [record(task=0), record(task=0, init=1, status="failure"),
+            record(task=0, init=2, status="success"),
+            record(task=1, status="failure"),
+            record(task=1, init=1, status="invalid_case", reason="penetration"),
+            record(task=1, init=2, status="skipped", reason="nominal_reference_unavailable"),
+            record(task=2, status="runtime_error", reason="exception"),
+            record(task=2, init=1, status="unsupported_case", reason="target_support_is_fixture")]
+    s = summarize(rows)["a"]
+    assert s["pooled"]["valid_completed"] == 4 and s["pooled"]["successes"] == 2
+    assert s["pooled"]["success_rate"] == 0.5
+    # Task 0: 2/3, task 1: 0/1, task 2: no completed case -> excluded from the task mean.
+    assert s["pooled"]["task_weighted_success_rate"] == pytest.approx((2 / 3 + 0) / 2)
+    assert s["pooled"]["tasks_with_completed_cases"] == 2
+    assert s["by_task"]["task02"]["success_rate"] is None
+    assert s["by_task"]["task02"]["status_counts"] == {"unsupported_case": 1, "runtime_error": 1}
+    assert s["reasons"] == {"penetration": 1, "nominal_reference_unavailable": 1,
+                            "exception": 1, "target_support_is_fixture": 1}
+    assert set(s["by_shift"]) == {"nominal"}
+
+
+def test_paired_uses_only_cases_both_methods_completed():
+    rows = [record("a", init=0), record("b", init=0),
+            record("a", init=1), record("b", init=1, status="failure"),
+            record("a", init=2, status="failure"), record("b", init=2, status="failure"),
+            record("a", task=1), record("b", task=1, status="skipped", reason="x"),
+            record("a", task=2)]
+    result = paired(rows, "a", "b")
+    assert result["paired_cases"] == 3
+    assert result["outcomes"] == {"both": 1, "only_a": 1, "only_b": 0, "neither": 1}
+    assert result["success_rate"] == {"a": 2 / 3, "b": 1 / 3}
+    assert result["excluded"] == {"success|skipped": 1, "missing_record": 1}
+    with pytest.raises(ValueError, match="two records"):
+        paired(rows + [record("a", init=0)], "a", "b")
+
+
+def test_compare_ledgers_reports_every_outcome_difference():
+    first = [record(), record(init=1, status="failure", final_state_hash="h1")]
+    assert compare_ledgers(first, [dict(r) for r in first]) == []
+    changed = [record(), record(init=1, status="failure", final_state_hash="h2"), record(init=2)]
+    differences = compare_ledgers(first, changed)
+    assert {d["field"] for d in differences} == {"final_state_hash", "presence"}
+
+
+# ----- methods -------------------------------------------------------------------------------
+
+def test_nominal_replay_uses_only_verified_references_by_default():
+    method = NominalReplay(CONFIG.nominal_run_id)
+    with pytest.raises(MethodSkip) as skip:
+        method.prepare(CaseKey(0, 2, 0, "goal_only/x+0.05"))   # replay check failed
+    assert skip.value.reason == "nominal_reference_unavailable"
+    with pytest.raises(MethodSkip) as skip:
+        method.prepare(CaseKey(5, 2, 0))
+    assert skip.value.reason == "nominal_reference_provisional"
+    if not lfs_ready(NOMINAL_RUN / "task00_init000_seed0/trajectory.npz"):
+        pytest.skip("nominal trajectories are not downloaded (Git LFS)")
+    info = method.prepare(CaseKey(0, 0, 0, "coordinated_layout/y-0.05"))
+    assert info["validation_status"] == "verified" and info["action_count"] == 78
+    method.start(None, None, None, None)
+    actions = [method.act(None, None) for _ in range(79)]
+    assert all(d.action is not None for d in actions[:78])
+    assert actions[78] == Decision(None, "reference_exhausted")
+    assert NominalReplay(CONFIG.nominal_run_id, allow_provisional=True).prepare(
+        CaseKey(5, 2, 0))["validation_status"] == "provisional"
+
+
+def test_fresh_vla_queries_the_policy_once_per_chunk():
+    calls = []
+
+    class Policy:
+        def predict_action_chunk(self, agent, wrist, proprio, instruction):
+            calls.append(instruction)
+            return SimpleNamespace(actions=np.full((8, 7), len(calls) / 10))
+
+    env = SimpleNamespace(agent_frame=lambda o: o, wrist_frame=lambda o: o,
+                          proprioception=lambda o: o, task_description="put it there")
+    method = FreshVLA(Policy(), dict(repo_id="m", revision="r"))
+    method.start(env, None, None, None)
+    decisions = [method.act(env, 0) for _ in range(17)]
+    assert len(calls) == 3 and decisions[8].action[0] == pytest.approx(0.2)
+    assert "inference" in decisions[0].timings_s and decisions[1].timings_s == {}
+    method.start(env, None, None, None)
+    method.act(env, 0)
+    assert len(calls) == 4      # a new episode never reuses the previous chunk
+    with pytest.raises(ValueError, match="identity"):
+        FreshVLA(Policy(), {})
+
+
+# ----- trial loop with fakes -----------------------------------------------------------------
+
+class FakeEnv:
+    def __init__(self, succeed_at=None, disagree=False):
+        self.succeed_at, self.disagree, self.t = succeed_at, disagree, 0
+        self.config = SimpleNamespace(fps=20)
+
+    def step(self, action):
+        self.t += 1
+        done = self.succeed_at is not None and self.t >= self.succeed_at
+        return {}, 0, False, False, {"is_success": done != self.disagree}
+
+    def success(self):
+        return self.succeed_at is not None and self.t >= self.succeed_at
+
+    def agent_frame(self, obs):
+        return np.zeros((4, 4, 3), np.uint8)
+
+
+class Scripted:
+    name = "scripted"
+
+    def __init__(self, stop_after=None, raise_at=None, skip=False):
+        self.stop_after, self.raise_at, self.skip = stop_after, raise_at, skip
+        self.finished = self.prepared = 0
+
+    def prepare(self, case):
+        self.prepared += 1
+        if self.skip:
+            raise MethodSkip("no_reference")
+        return dict(source="test")
+
+    def start(self, env, case, world, obs):
+        self.n = 0
+
+    def act(self, env, obs):
+        self.n += 1
+        if self.raise_at == self.n:
+            raise RuntimeError("planner crashed")
+        if self.stop_after is not None and self.n > self.stop_after:
+            return Decision(None, "reference_exhausted", phase="TRANSPORT")
+        return Decision(np.zeros(7), timings_s=dict(planning=0.01), counters=dict(candidates=4),
+                        phase="REACH", planning=dict(K=4, H=8))
+
+    def finish(self):
+        self.finished += 1
+
+
+ROW = dict(status="valid", reasons=[], reset_hash="h0", object_poses_wxyz={"bowl": [0.0] * 7})
+
+
+@pytest.fixture
+def fake_runtime(monkeypatch):
+    state = SimpleNamespace(hash="h0", poses={"bowl": (0.0,) * 7}, starts_successful=False)
+
+    def reset_case(env, case, config=None):
+        env.t = 0
+        report = SimpleNamespace(reset_hash=state.hash, object_poses_wxyz=state.poses)
+        return {}, SimpleNamespace(official_success=state.starts_successful), report
+
+    monkeypatch.setattr(live_cases, "reset_case", reset_case)
+    monkeypatch.setattr(live_cases, "snapshot_hash", lambda env: (f"final{env.t}",))
+    monkeypatch.setattr(live_cases, "_base",
+                        lambda env: SimpleNamespace(_check_success=env.success))
+    return state
+
+
+def trial(env, method, row=ROW, cap=320, case=CaseKey(0, 0, 0)):
+    config = SimpleNamespace(episode_cap=cap, reset_match_tolerance=1e-7)
+    return runner.run_trial(env, method, case, row, config)
+
+
+def test_trial_success_failure_and_stop(fake_runtime):
+    r = trial(FakeEnv(succeed_at=5), Scripted())
+    assert (r["status"], r["steps"], r["end_reason"], r["reset_match"]) == (
+        "success", 5, "success", "hash")
+    assert r["failure_phase"] is None and r["final_state_hash"] == "final5"
+    assert r["counters"]["candidates"] == 20 and r["planning"] == dict(K=4, H=8)
+    assert r["timings_s"]["planning"] == pytest.approx(0.05)
+    r = trial(FakeEnv(), Scripted(), cap=7)
+    assert (r["status"], r["reason"], r["steps"]) == ("failure", "episode_cap", 7)
+    r = trial(FakeEnv(), Scripted(stop_after=3))
+    assert (r["status"], r["reason"], r["end_reason"], r["failure_phase"]) == (
+        "failure", "reference_exhausted", "method_stopped", "TRANSPORT")
+
+
+def test_non_completed_cases_never_become_failures(fake_runtime):
+    method = Scripted()
+    r = trial(FakeEnv(), method, row=dict(ROW, status="invalid", reasons=["penetration"]))
+    assert (r["status"], r["reason"], method.prepared) == ("invalid_case", "penetration", 0)
+    r = trial(FakeEnv(), method, row=dict(ROW, status="unsupported",
+                                          reasons=["target_support_is_fixture"]))
+    assert r["status"] == "unsupported_case"
+    assert trial(FakeEnv(), method, row=None)["reason"] == "case_not_in_manifest"
+    r = trial(FakeEnv(), Scripted(skip=True))
+    assert (r["status"], r["reason"]) == ("skipped", "no_reference")
+    crashing = Scripted(raise_at=3)
+    r = trial(FakeEnv(), crashing)
+    assert (r["status"], r["official_success"], crashing.finished) == ("runtime_error", None, 1)
+    assert "planner crashed" in r["error"] and r["steps"] == 2
+    r = trial(FakeEnv(succeed_at=2, disagree=True), Scripted())
+    assert r["status"] == "runtime_error" and "disagreement" in r["error"]
+
+
+def test_reset_must_reproduce_the_manifest(fake_runtime):
+    fake_runtime.hash = "other machine"
+    fake_runtime.poses = {"bowl": (5e-8,) * 7}
+    r = trial(FakeEnv(succeed_at=1), Scripted())
+    assert (r["status"], r["reset_match"]) == ("success", "poses")
+    fake_runtime.poses = {"bowl": (1e-6,) * 7}
+    r = trial(FakeEnv(succeed_at=1), Scripted())
+    assert (r["status"], r["reason"]) == ("setup_error", "reset_mismatch")
+    fake_runtime.hash, fake_runtime.starts_successful = "h0", True
+    assert trial(FakeEnv(), Scripted())["reason"] == "starts_successful"
+
+
+def test_evaluate_runs_every_method_on_every_case_and_checks_the_variant_config(fake_runtime):
+    manifest = SimpleNamespace(variant_config_sha256="x", row=lambda case: ROW)
+    config = SimpleNamespace(episode_cap=4, reset_match_tolerance=1e-7, nominal_run_id="r")
+    opened = []
+    with pytest.raises(ValueError, match="froze the manifest"):
+        runner.evaluate([Scripted()], [CaseKey(0, 0, 0)], manifest, config=config)
+    env_class = type("Env", (FakeEnv,), dict(close=lambda self: None))
+    a, b = Scripted(), Scripted()
+    b.name = "other"
+    variant_config = SimpleNamespace(config_sha256="x")
+    cases = [CaseKey(0, 0, 0), CaseKey(1, 0, 0), CaseKey(0, 1, 0)]
+    records = runner.evaluate([a, b], cases, manifest, config=config,
+                              variant_config=variant_config,
+                              open_env=lambda task: opened.append(task) or env_class(succeed_at=2))
+    assert opened == [0, 1]
+    assert [(r["method"], r["case"]["task_id"], r["case"]["init_state_idx"]) for r in records] == [
+        ("scripted", 0, 0), ("other", 0, 0), ("scripted", 0, 1), ("other", 0, 1),
+        ("scripted", 1, 0), ("other", 1, 0)]
+    assert all(r["status"] == "success" for r in records)
+    with pytest.raises(ValueError, match="unique"):
+        runner.evaluate([a, a], cases, manifest, config=config, variant_config=variant_config,
+                        open_env=lambda task: env_class())

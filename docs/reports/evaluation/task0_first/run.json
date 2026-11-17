@@ -1,0 +1,62 @@
+{
+  "config": {
+    "variant_manifest": "data/manifests/variants/20261116T224228Z",
+    "nominal_run_id": "20261019T210917210892Z",
+    "episode_cap": 320,
+    "reset_match_tolerance": 1e-07,
+    "allow_provisional_references": false,
+    "config_sha256": "50da03c74a027c7812f581ad35aaab1a5e2354fbda5c99133fda77453f83ce29"
+  },
+  "manifest": {
+    "name": "20261116T224228Z",
+    "manifest_sha256": "12b576604a27a7c3a25255ebb543e49860ee361cb5866a8c4444c8f254dfd500",
+    "variant_config_sha256": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5"
+  },
+  "methods": {
+    "nominal_replay": {
+      "name": "nominal_replay",
+      "nominal_run_id": "20261019T210917210892Z",
+      "allow_provisional": false,
+      "kind": "open-loop replay of recorded executed nominal actions"
+    }
+  },
+  "runtime": {
+    "platform": "macOS-15.7.4-arm64-arm-64bit",
+    "python": "3.12.14",
+    "packages": {
+      "mujoco": "3.8.1",
+      "robosuite": "1.4.0",
+      "hf-libero": "0.1.4",
+      "lerobot": "0.6.1",
+      "numpy": "2.2.6"
+    },
+    "code_revision": "1e4c4c2a147c6ee9062eb9c10924c7f42d314a8f",
+    "code_dirty": true,
+    "source_sha256": {
+      "src/phase_mppi/evaluation/ledger.py": "267b2a3f879e33303b103e4be20609dd4c981604383d84b16026651bbfe655d1",
+      "src/phase_mppi/evaluation/methods.py": "2d1ac79edc25d73f7791509468c4ce4eea8f05741b9ca1d953c6fd61987f85a8",
+      "src/phase_mppi/evaluation/runner.py": "8b2a829d3967409f2c835fd5cd88d74af55cfc80fdb80da4d4cd29ccaf323e95",
+      "src/phase_mppi/environment/cases.py": "ab8679c412c2366671361105688ca632a3b5d25ffb4734fc9b1c7825cc69960f",
+      "src/phase_mppi/environment/variants.py": "75bc4e6434086e0cfe43a0c263664aa303ece2fe55da805fb2b0338de24ed8bf",
+      "configs/evaluation/evaluation.json": "50da03c74a027c7812f581ad35aaab1a5e2354fbda5c99133fda77453f83ce29",
+      "configs/environment/variants.json": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5",
+      "scripts/evaluate_cases.py": "c48f60c79a6f77e464e1a8275fef93f54e4c6c6041c0af02a9fa2b4d4a4d2b09"
+    }
+  },
+  "selection": {
+    "tasks": [
+      0
+    ],
+    "inits": [
+      0,
+      1,
+      2
+    ],
+    "seed": 0,
+    "variants": [
+      "all"
+    ],
+    "cases": 75
+  },
+  "started_utc": "2026-11-17T11:19:55+00:00"
+}

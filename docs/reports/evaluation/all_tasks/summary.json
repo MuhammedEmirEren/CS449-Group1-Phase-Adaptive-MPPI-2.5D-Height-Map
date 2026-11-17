@@ -1,0 +1,310 @@
+{
+  "methods": {
+    "nominal_replay": {
+      "pooled": {
+        "cases": 750,
+        "status_counts": {
+          "success": 52,
+          "failure": 326,
+          "invalid_case": 140,
+          "unsupported_case": 144,
+          "skipped": 88
+        },
+        "valid_completed": 378,
+        "successes": 52,
+        "success_rate": 0.13756613756613756,
+        "mean_steps": 97.61640211640211,
+        "task_weighted_success_rate": 0.13084472643645392,
+        "tasks_with_completed_cases": 9
+      },
+      "by_task": {
+        "task00": {
+          "cases": 75,
+          "status_counts": {
+            "success": 6,
+            "failure": 24,
+            "invalid_case": 28,
+            "skipped": 17
+          },
+          "valid_completed": 30,
+          "successes": 6,
+          "success_rate": 0.2,
+          "mean_steps": 77.26666666666667
+        },
+        "task01": {
+          "cases": 75,
+          "status_counts": {
+            "success": 8,
+            "failure": 52,
+            "invalid_case": 15
+          },
+          "valid_completed": 60,
+          "successes": 8,
+          "success_rate": 0.13333333333333333,
+          "mean_steps": 108.63333333333334
+        },
+        "task02": {
+          "cases": 75,
+          "status_counts": {
+            "success": 6,
+            "failure": 32,
+            "invalid_case": 37
+          },
+          "valid_completed": 38,
+          "successes": 6,
+          "success_rate": 0.15789473684210525,
+          "mean_steps": 92.10526315789474
+        },
+        "task03": {
+          "cases": 75,
+          "status_counts": {
+            "success": 11,
+            "failure": 58,
+            "invalid_case": 6
+          },
+          "valid_completed": 69,
+          "successes": 11,
+          "success_rate": 0.15942028985507245,
+          "mean_steps": 81.78260869565217
+        },
+        "task04": {
+          "cases": 75,
+          "status_counts": {
+            "success": 1,
+            "failure": 23,
+            "invalid_case": 3,
+            "unsupported_case": 48
+          },
+          "valid_completed": 24,
+          "successes": 1,
+          "success_rate": 0.041666666666666664,
+          "mean_steps": 121.0
+        },
+        "task05": {
+          "cases": 75,
+          "status_counts": {
+            "invalid_case": 4,
+            "skipped": 71
+          },
+          "valid_completed": 0,
+          "successes": 0,
+          "success_rate": null,
+          "mean_steps": null
+        },
+        "task06": {
+          "cases": 75,
+          "status_counts": {
+            "success": 6,
+            "failure": 50,
+            "invalid_case": 19
+          },
+          "valid_completed": 56,
+          "successes": 6,
+          "success_rate": 0.10714285714285714,
+          "mean_steps": 99.125
+        },
+        "task07": {
+          "cases": 75,
+          "status_counts": {
+            "success": 3,
+            "failure": 21,
+            "invalid_case": 3,
+            "unsupported_case": 48
+          },
+          "valid_completed": 24,
+          "successes": 3,
+          "success_rate": 0.125,
+          "mean_steps": 109.91666666666667
+        },
+        "task08": {
+          "cases": 75,
+          "status_counts": {
+            "success": 9,
+            "failure": 44,
+            "invalid_case": 22
+          },
+          "valid_completed": 53,
+          "successes": 9,
+          "success_rate": 0.16981132075471697,
+          "mean_steps": 95.77358490566037
+        },
+        "task09": {
+          "cases": 75,
+          "status_counts": {
+            "success": 2,
+            "failure": 22,
+            "invalid_case": 3,
+            "unsupported_case": 48
+          },
+          "valid_completed": 24,
+          "successes": 2,
+          "success_rate": 0.08333333333333333,
+          "mean_steps": 114.625
+        }
+      },
+      "by_family": {
+        "coordinated_layout": {
+          "cases": 240,
+          "status_counts": {
+            "success": 24,
+            "failure": 92,
+            "invalid_case": 20,
+            "unsupported_case": 72,
+            "skipped": 32
+          },
+          "valid_completed": 116,
+          "successes": 24,
+          "success_rate": 0.20689655172413793,
+          "mean_steps": 92.61206896551724
+        },
+        "goal_only": {
+          "cases": 240,
+          "status_counts": {
+            "success": 2,
+            "failure": 159,
+            "invalid_case": 53,
+            "skipped": 26
+          },
+          "valid_completed": 161,
+          "successes": 2,
+          "success_rate": 0.012422360248447204,
+          "mean_steps": 102.32919254658385
+        },
+        "nominal": {
+          "cases": 30,
+          "status_counts": {
+            "success": 21,
+            "failure": 5,
+            "skipped": 4
+          },
+          "valid_completed": 26,
+          "successes": 21,
+          "success_rate": 0.8076923076923077,
+          "mean_steps": 100.88461538461539
+        },
+        "object_only": {
+          "cases": 240,
+          "status_counts": {
+            "success": 5,
+            "failure": 70,
+            "invalid_case": 67,
+            "unsupported_case": 72,
+            "skipped": 26
+          },
+          "valid_completed": 75,
+          "successes": 5,
+          "success_rate": 0.06666666666666667,
+          "mean_steps": 94.10666666666667
+        }
+      },
+      "by_shift": {
+        "0.05": {
+          "cases": 360,
+          "status_counts": {
+            "success": 24,
+            "failure": 186,
+            "invalid_case": 33,
+            "unsupported_case": 72,
+            "skipped": 45
+          },
+          "valid_completed": 210,
+          "successes": 24,
+          "success_rate": 0.11428571428571428,
+          "mean_steps": 97.11904761904762
+        },
+        "0.10": {
+          "cases": 360,
+          "status_counts": {
+            "success": 7,
+            "failure": 135,
+            "invalid_case": 107,
+            "unsupported_case": 72,
+            "skipped": 39
+          },
+          "valid_completed": 142,
+          "successes": 7,
+          "success_rate": 0.04929577464788732,
+          "mean_steps": 97.75352112676056
+        },
+        "nominal": {
+          "cases": 30,
+          "status_counts": {
+            "success": 21,
+            "failure": 5,
+            "skipped": 4
+          },
+          "valid_completed": 26,
+          "successes": 21,
+          "success_rate": 0.8076923076923077,
+          "mean_steps": 100.88461538461539
+        }
+      },
+      "reasons": {
+        "target_support_is_fixture": 144,
+        "nominal_reference_unavailable": 64,
+        "nominal_reference_provisional": 24,
+        "relation_center_lost": 17,
+        "bystander_displaced,placement_unstable": 16,
+        "bystander_displaced,new_contact,penetration,placement_unstable": 11,
+        "relation_between_lost": 8,
+        "new_contact,penetration,placement_unstable": 7,
+        "bystander_displaced,new_contact,penetration": 7,
+        "relation_next_to_lost": 6,
+        "new_contact,penetration,relation_between_lost": 5,
+        "bystander_displaced,off_table,out_of_reach,placement_unstable,settle_unstable": 5,
+        "bystander_displaced,placement_unstable,settle_unstable": 5,
+        "bystander_displaced,new_contact,placement_unstable,settle_unstable,support_lost": 5,
+        "bystander_displaced,off_table,out_of_reach,placement_unstable,relation_next_to_lost,settle_unstable": 5,
+        "new_contact,penetration": 4,
+        "new_contact,penetration,placement_unstable,settle_unstable": 3,
+        "new_contact,penetration,relation_center_lost": 3,
+        "bystander_displaced,off_table,placement_unstable,settle_unstable": 3,
+        "bystander_displaced,new_contact,penetration,settle_unstable": 2,
+        "placement_unstable,settle_unstable": 2,
+        "placement_unstable,relation_center_lost": 2,
+        "bystander_displaced,new_contact,off_table,out_of_reach,placement_unstable,settle_unstable,support_lost": 2,
+        "out_of_reach": 2,
+        "off_table,out_of_reach,placement_unstable,relation_next_to_lost,settle_unstable": 2,
+        "bystander_displaced,placement_unstable,relation_between_lost,settle_unstable": 1,
+        "bystander_displaced,new_contact,penetration,relation_between_lost": 1,
+        "bystander_displaced,off_table,out_of_reach,placement_unstable,relation_between_lost,settle_unstable": 1,
+        "bystander_displaced,penetration,relation_between_lost": 1,
+        "bystander_displaced,penetration,relation_between_lost,settle_unstable": 1,
+        "bystander_displaced,new_contact,placement_unstable,relation_between_lost": 1,
+        "off_table,placement_unstable,settle_unstable": 1,
+        "bystander_displaced,new_contact,placement_unstable": 1,
+        "bystander_displaced,settle_unstable": 1,
+        "bystander_displaced,placement_unstable,settle_unstable,support_lost": 1,
+        "new_contact,penetration,placement_unstable,relation_next_to_lost,settle_unstable": 1,
+        "new_contact,penetration,settle_unstable": 1,
+        "new_contact,penetration,placement_unstable,relation_next_to_lost": 1,
+        "bystander_displaced,out_of_reach,placement_unstable,relation_next_to_lost,settle_unstable": 1,
+        "bystander_displaced,off_table,placement_unstable,relation_next_to_lost,settle_unstable": 1,
+        "new_contact,penetration,relation_next_to_lost": 1,
+        "placement_unstable": 1,
+        "bystander_displaced": 1
+      },
+      "timings_s": {
+        "reset": 208.43683741963468,
+        "inference": 0.0,
+        "fsm": 0.0,
+        "map": 0.0,
+        "planning": 0.0,
+        "simulation": 948.769250403624,
+        "total": 1162.5759535038378
+      },
+      "counters": {
+        "candidates": 0,
+        "simulated_steps": 0,
+        "fallbacks": 0,
+        "violations": 0
+      },
+      "weighting": {
+        "success_rate": "every valid completed case equally",
+        "task_weighted_success_rate": "every task with a completed case equally"
+      }
+    }
+  },
+  "paired": [],
+  "finished_utc": "2026-11-17T11:42:21+00:00"
+}

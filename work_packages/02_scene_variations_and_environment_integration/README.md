@@ -1,8 +1,10 @@
 # 02 - Scene variations and environment integration
 
 **Owners:** Yiğit, Serdar. **Status:** `reset_case`, variant families, physical/semantic
-validation and the frozen variant manifest are implemented ([contract](../../docs/architecture/variants.md));
-the paired evaluator and its ledger remain to be implemented.
+validation and the frozen variant manifest are implemented ([contract](../../docs/architecture/variants.md)).
+The paired evaluator, its ledger and CLI are implemented ([contract](../../docs/architecture/evaluation.md))
+and have run nominal replay on every manifest case; fresh VLA needs the GPU policy and
+MPPI methods need the live phase provider before they can run through it.
 Read [package B](../../docs/sources/02_scene_variations_and_environment_integration.pdf).
 
 ## Implement here
@@ -60,7 +62,8 @@ episode unchanged. The step-1 replay tolerance does not establish this property.
 
 ## Metrics and acceptance gate
 
-Validation evidence: [variant record](../../docs/reports/variants/acceptance.md).
+Validation evidence: [variant record](../../docs/reports/variants/acceptance.md),
+[evaluation record](../../docs/reports/evaluation/acceptance.md).
 
 Record success/failure on valid completed trials, invalid/skipped/setup errors,
 valid denominator, steps, phase of failure, inference/map/FSM/planning/simulation
@@ -70,9 +73,10 @@ or every task equally. Runtime errors must not silently become policy failures.
 
 - [x] All ten tasks load/render/reset and native success is readable.
 - [x] Valid variants preserve geometry and task semantics, with rejection reasons.
-- [ ] One task-0 paired CLI run is reproducible from its frozen manifest.
-- [ ] Candidate rollouts pass strict state-isolation and order tests.
-- [ ] Methods share one ledger schema and report their actual denominator.
+- [x] One task-0 paired CLI run is reproducible from its frozen manifest (run with nominal
+  replay; VLA and MPPI rows still need their runtimes).
+- [x] Candidate rollouts pass strict state-isolation and order tests.
+- [x] Methods share one ledger schema and report their actual denominator.
 
 ## Presentation questions
 

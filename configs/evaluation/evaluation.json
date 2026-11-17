@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "kind": "paired_evaluation",
+  "parameters": {
+    "variant_manifest": {"value": "data/manifests/variants/20261116T224228Z", "unit": "repo path", "rationale": "Frozen case list every method runs on. Its manifest.jsonl SHA-256 is checked against its summary.json before any case runs.", "evidence": ["data/manifests/variants/README.md"]},
+    "nominal_run_id": {"value": "20261019T210917210892Z", "unit": "run id", "rationale": "Nominal recording whose registered references nominal replay executes and whose camera size and frequency the evaluation environment uses.", "evidence": ["data/manifests/20261019T210917210892Z/reference_index.json"]},
+    "episode_cap": {"value": 320, "unit": "control steps (actions)", "rationale": "Same cap as the nominal recording (run_config max_steps). Every method stops at this many executed actions.", "evidence": ["data/nominal/20261019T210917210892Z/run_config.json:max_steps"]},
+    "reset_match_tolerance": {"value": 1e-07, "unit": "m and quaternion units", "rationale": "Shared start/reset tolerance. A case whose reset hash differs from the manifest still matches if every object pose agrees within it (another machine or library build); otherwise it is a setup error, never a failure.", "evidence": ["docs/architecture/contracts.md:verification_tolerances"]},
+    "allow_provisional_references": {"value": false, "unit": "bool", "rationale": "Nominal replay uses only strictly replay-verified references by default. Provisional references are development-only and need an explicit opt-in.", "evidence": ["src/phase_mppi/vla/references.py:load_registered_reference"]}
+  }
+}

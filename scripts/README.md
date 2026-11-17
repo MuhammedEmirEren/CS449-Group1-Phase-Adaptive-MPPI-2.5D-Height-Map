@@ -41,3 +41,11 @@ the nominal case and every configured variant for each task/init in a live LIBER
 rechecks that valid cases reset to the same hash, and writes `manifest.jsonl`, `summary.json`
 and per-init contact sheets. It exits 1 when a case raises. See
 [the variant contract](../docs/architecture/variants.md).
+
+`evaluate_cases.py [--tasks ...] [--inits ...] [--variants all|valid|nominal|<ids>]
+[--methods nominal_replay fresh_vla] [--videos] [--compare <ledger.jsonl>] --output <new-dir>`
+runs every method on the same frozen manifest cases in a live LIBERO simulator and
+writes `run.json`, `ledger.jsonl`, `ledger.csv` and `summary.json`. `fresh_vla` needs
+`--policy-factory module:function` returning `(policy, identity)`. It exits 1 on a
+setup/runtime error or when `--compare` finds a difference. See
+[the evaluation contract](../docs/architecture/evaluation.md).

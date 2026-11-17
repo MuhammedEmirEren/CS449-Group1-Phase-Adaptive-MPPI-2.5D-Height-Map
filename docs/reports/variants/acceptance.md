@@ -84,6 +84,6 @@ replaces the first one.
 
 - Thresholds are project defaults (see the config); none was tuned on controller
   outcomes. The relation limits encode our reading of the instructions.
-- Validity does not mean solvable: no controller or VLA has run on these variants.
 - Only macOS was used. Another machine must compare object poses, not hashes.
-- The paired evaluator and its ledger (package 2, part B) are not implemented.
+- Validity does not mean solvable: nominal replay has since run on every case, see
+  [the evaluation record](../evaluation/acceptance.md); no VLA or MPPI has.
