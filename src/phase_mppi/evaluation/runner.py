@@ -49,7 +49,7 @@ def runtime_identity(sources):
                                     text=True).stdout.strip()
     return dict(platform=platform.platform(), python=platform.python_version(),
                 packages={p: package(p) for p in ("mujoco", "robosuite", "hf-libero", "lerobot",
-                                                  "numpy")},
+                                                  "numpy", "torch", "bddl", "robomimic")},
                 code_revision=git("rev-parse", "HEAD"),
                 code_dirty=bool(git("status", "--porcelain", "src", "configs", "scripts")),
                 source_sha256={p: hashlib.sha256((REPO / p).read_bytes()).hexdigest()
@@ -74,7 +74,7 @@ def _add(target, values, keys, label):
         target[key] += value
 
 
-def run_trial(env, method, case, row, config, variant_config=None, video_path=None):
+def run_trial(env, method, case, row, config, variant_config=None, video_path=None, trace_path=None):
     """One method on one case; always returns a checked record, never raises for the case."""
     from phase_mppi.environment.cases import _base, reset_case, snapshot_hash
 
@@ -94,6 +94,8 @@ def run_trial(env, method, case, row, config, variant_config=None, video_path=No
         record["method_case"] = method.prepare(case)
     except MethodSkip as skip:
         return done("skipped", skip.reason, str(skip))
+    except Exception as error:
+        return done("setup_error", "method_prepare_failed", f"{type(error).__name__}: {error}")
     timings, counters = record["timings_s"], record["counters"]
     started = perf_counter()
     try:
@@ -110,6 +112,7 @@ def run_trial(env, method, case, row, config, variant_config=None, video_path=No
     except Exception as error:
         return done("setup_error", "reset_failed", f"{type(error).__name__}: {error}")
     status, reason, error_text, video = None, None, None, None
+    trace = None
     try:
         if video_path is not None:
             import imageio.v2 as imageio
@@ -119,6 +122,10 @@ def run_trial(env, method, case, row, config, variant_config=None, video_path=No
                                        macro_block_size=None)
         method.start(env, case, world, obs)
         base = _base(env)
+        if trace_path is not None:
+            from phase_mppi.evaluation.traces import TrialTrace
+
+            trace = TrialTrace(env, world, obs)
         end = "episode_cap"
         if video is not None:
             video.append_data(env.agent_frame(obs))
@@ -142,6 +149,8 @@ def run_trial(env, method, case, row, config, variant_config=None, video_path=No
             success = bool(base._check_success())
             if "is_success" not in info or bool(info["is_success"]) != success:
                 raise RuntimeError("wrapper/native LIBERO success disagreement")
+            if trace is not None:
+                trace.add(env, obs, action, success, decision.phase)
             if success:
                 end = "success"
                 break
@@ -149,6 +158,8 @@ def run_trial(env, method, case, row, config, variant_config=None, video_path=No
                 end = "terminated" if terminated else "truncated"
                 break
         record.update(end_reason=end, official_success=end == "success")
+        if trace is not None:
+            trace.save(trace_path)
         status = "success" if end == "success" else "failure"
         if status == "success":
             record["failure_phase"] = None
@@ -169,7 +180,7 @@ def run_trial(env, method, case, row, config, variant_config=None, video_path=No
 
 
 def iter_evaluate(methods, cases, manifest, *, config=None, variant_config=None,
-                  open_env=None, video_dir=None):
+                  open_env=None, video_dir=None, trace_dir=None):
     """Yield records task by task: one env per task, every method on every case in order."""
     from phase_mppi.environment.variants import load_variant_config
 
@@ -191,10 +202,11 @@ def iter_evaluate(methods, cases, manifest, *, config=None, variant_config=None,
             for case in (c for c in cases if c.task_id == task):
                 row = manifest.row(case)
                 for method in methods:
+                    stem = f"{case.slug}_{case.variant_id.replace('/', '_')}"
                     video = None if video_dir is None else (
-                        video_dir / method.name
-                        / f"{case.slug}_{case.variant_id.replace('/', '_')}.mp4")
-                    yield run_trial(env, method, case, row, config, variant_config, video)
+                        video_dir / method.name / f"{stem}.mp4")
+                    trace = None if trace_dir is None else trace_dir / method.name / f"{stem}.npz"
+                    yield run_trial(env, method, case, row, config, variant_config, video, trace)
         finally:
             env.close()
 

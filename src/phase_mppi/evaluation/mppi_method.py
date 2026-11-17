@@ -1,0 +1,140 @@
+"""Adapter from the shared live evaluator to the phase-adaptive MPPI controller."""
+
+import hashlib
+from dataclasses import replace
+from time import perf_counter
+
+from phase_mppi.evaluation.methods import REPO, Decision, MethodSkip, NominalReplay
+
+
+class PhaseAdaptiveMPPI(NominalReplay):
+    name = "phase_adaptive_mppi"
+
+    def __init__(self, run_id, *, config_path=None, allow_provisional=False):
+        from phase_mppi.controllers import load_config
+        from phase_mppi.phases.configuration import load_configuration
+
+        super().__init__(run_id, allow_provisional=allow_provisional)
+        self.config = load_config(config_path)
+        self.phase_config = load_configuration(REPO / "configs/phases")
+        self.worker = self.reference = self.source = None
+
+    def identity(self):
+        return dict(name=self.name, nominal_run_id=self.run_id, backend="mujoco",
+                    controller_config_sha256=self.config.sha256,
+                    phase_config_sha256=self.phase_config.sha256,
+                    heightmap_config_sha256=hashlib.sha256(
+                        (REPO / "configs/heightmaps/heightmap.json").read_bytes()).hexdigest(),
+                    allow_provisional=self.allow_provisional)
+
+    def prepare(self, case):
+        from phase_mppi.phases import NominalReference
+        from phase_mppi.phases.guards import profile_from_config
+        from phase_mppi.phases.observations import RecordedObservations
+        from phase_mppi.vla.references import load_registered_reference
+
+        nominal = replace(case, variant_id="nominal")
+        status = self._status.get(nominal, "missing")
+        if status in ("missing", "unavailable"):
+            raise MethodSkip("nominal_reference_unavailable", status)
+        if status == "provisional" and not self.allow_provisional:
+            raise MethodSkip("nominal_reference_provisional")
+        profile = profile_from_config(case.task_id, self.phase_config.components["fsm"],
+                                      allow_provisional=self.allow_provisional)
+        if profile.calibration["status"] == "unsupported":
+            raise MethodSkip("phase_profile_unsupported")
+        # Reuse one nominal trace across consecutive variants of the same initial state.
+        if self.reference is None or self.reference.case != nominal:
+            registered = load_registered_reference(REPO, self.run_id, nominal,
+                                                   allow_provisional=self.allow_provisional)
+            self.reference = NominalReference.from_registered(registered)
+            self.source = RecordedObservations(registered.source_path, status,
+                                               allow_provisional=self.allow_provisional)
+        return dict(trajectory_sha256=self.reference.trajectory_sha256, validation_status=status)
+
+    def start(self, env, case, world, obs):
+        import random
+
+        import numpy as np
+
+        from phase_mppi.controllers import MPPI, LiberoRollouts
+        from phase_mppi.environment.nominal import reset_fixed
+        from phase_mppi.heightmaps import task_from_sim
+        from phase_mppi.phases import FSM
+        from phase_mppi.phases.live import LivePhaseObservations
+        from phase_mppi.phases.providers import build_components
+        from robometer_mppi.libero.environment import LiberoEnvironment
+
+        self.world, self.index, self.phase, self.height_map = world, 0, None, None
+        self.last_action = self.last_time = None
+        self.task = task_from_sim(env, case.task_id)
+        self.observer = LivePhaseObservations(env, world, self.source)
+        components = build_components(self.phase_config, allow_provisional=self.allow_provisional,
+                                      reference_sources=(self.source,))
+        self.fsm = FSM(components, self.phase_config.sha256, allow_provisional=self.allow_provisional)
+        py_rng, np_rng = random.getstate(), np.random.get_state()
+        try:
+            self.worker = LiberoEnvironment(env.config).open()
+            reset_fixed(self.worker, case.init_state_idx, case.seed)
+        finally:
+            random.setstate(py_rng)
+            np.random.set_state(np_rng)
+        self.backend = LiberoRollouts(env, self.worker)
+        self.controller = MPPI(self.backend, self.config, allow_provisional=self.allow_provisional)
+        self.preflight = None
+
+    def act(self, env, obs):
+        from phase_mppi.environment.cases import read_world_state
+        from phase_mppi.heightmaps import build_map, refresh_map
+
+        tick = perf_counter()
+        if self.index:
+            self.world = read_world_state(env, obs, self.world.case, self.world.reset_hash)
+        state = self.observer.observe(env, self.world, self.index, self.last_action, self.last_time)
+        self.phase = self.fsm.update(state, self.phase, self.reference)
+        phase = self.phase.phase.value
+        timings = {"fsm": perf_counter() - tick}
+        aligned = self.phase.alignment
+        settings = self.config.for_phase(self.phase.phase)
+        planning = dict(backend="mujoco", samples=settings.samples, horizon=settings.horizon,
+                        usable_horizon=aligned.usable_horizon, reference_segment=aligned.segment,
+                        reference_cursor=aligned.cursor, alignment_reason=aligned.reason,
+                        preflight=self.preflight)
+        if not self.phase.planning_allowed:
+            reason = self.phase.planning_reason
+            if reason in ("fallback_required", "failed", "unsupported", "invalid_input"):
+                reason = self.phase.decision.reason
+            return Decision(None, reason, timings_s=timings, phase=phase, planning=planning)
+        tick = perf_counter()
+        self.height_map = (build_map(self.world.scene, self.task) if self.height_map is None else
+                           refresh_map(self.height_map, self.world.scene, self.task)[0])
+        timings["map"] = perf_counter() - tick
+        counters = {}
+        tick = perf_counter()
+        if self.preflight is None:
+            start = aligned.cursor
+            end = start + min(3, aligned.usable_horizon)
+            self.preflight = self.backend.preflight(state, self.reference.actions[start:end])
+            counters = {"candidates": self.preflight["candidate_sequences"],
+                        "simulated_steps": self.preflight["simulator_steps"]}
+        action, report = self.controller.act(state, self.reference, self.phase, self.height_map)
+        timings["planning"] = perf_counter() - tick
+        counters["candidates"] = counters.get("candidates", 0) + report["candidate_sequences"]
+        counters["simulated_steps"] = counters.get("simulated_steps", 0) + report["simulator_steps"]
+        planning.update(usable_horizon=report["horizon"], preflight=self.preflight,
+                        valid_candidates=report.get("valid_candidates"),
+                        exact_checks_required=sum(report.get("exact_check_required", ())),
+                        effective_sample_size=report["effective_sample_size"])
+        if report["status"] == "fallback":
+            counters["fallbacks"] = 1
+            return Decision(None, report["reason"], timings, counters, phase, planning)
+        self.index += 1
+        self.last_action, self.last_time = action, state.time_s
+        return Decision(action, report["reason"], timings, counters, phase, planning)
+
+    def finish(self):
+        if self.worker is not None:
+            try:
+                self.worker.close()
+            finally:
+                self.worker = None

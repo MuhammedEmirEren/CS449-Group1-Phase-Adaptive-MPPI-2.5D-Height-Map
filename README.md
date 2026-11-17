@@ -116,12 +116,16 @@ See [dependency provenance](docs/setup/dependencies.md).
 
 ## Phase-adaptive MPPI core
 
+For experiments, see [Colab VLA and local LIBERO benchmark runs](docs/setup/benchmark_runs.md).
+The shared evaluator can collect local nominal replay and phase-adaptive MPPI,
+then pair their case results with the fresh VLA runs from Colab.
+
 The [core controller](src/phase_mppi/controllers/README.md) implements masked
 Gaussian sampling, normalized task/map costs, stable weighted updates and
-one-action receding-horizon corrections. It consumes the shared PhaseOutput;
-the remaining alignment/mask provider plugs into that interface. A separate
-LIBERO simulator adapter requires an isolation preflight. Full-dimensional MPPI
-and closed-loop benchmark results remain future work.
+one-action receding-horizon corrections. The local evaluator connects it to the
+live phase, alignment, mask and height-map providers. Candidate predictions run
+in a separate LIBERO simulator after an isolation preflight. Full-dimensional
+MPPI and completed benchmark results remain future work.
 
 Read [the walkthrough](docs/setup/mppi.md) or open
 [the small diagnostic notebook](notebooks/05_phase_adaptive_mppi.ipynb). With the

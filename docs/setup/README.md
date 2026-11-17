@@ -1,5 +1,9 @@
 # Setup and reproduction
 
+For new experiments, follow [Colab VLA and local LIBERO benchmark runs](benchmark_runs.md).
+It covers the shared case selection, durable run folders, trajectory traces and
+offline comparison of independently collected results.
+
 Use [Colab](colab.md) for step-1 model inference and nominal recording. Use the
 local `.venv` for NumPy cache loading, development tests, notebook generation and
 plots. Read [dependency provenance](dependencies.md) before changing pins, and

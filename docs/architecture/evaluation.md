@@ -53,7 +53,7 @@ A method only chooses actions; it never resets or steps the live environment.
 | --- | --- | --- |
 | `nominal_replay` | Implemented, runs locally | Executes the recorded nominal actions of the same task/init/seed open loop. Only strictly replay-verified references (26 of 30); `unavailable` and, by default, `provisional` references are `skipped`. On a shifted scene it is the "ignore the shift" baseline |
 | `fresh_vla` | Implemented, needs the OFT policy (GPU, Colab) | Queries `policy.predict_action_chunk` every 8 actions, as the nominal collector does. Tested locally with the recorded chunks standing in for the model |
-| reduced / full MPPI | Not implemented here | Plug in as a method once a live phase provider exists: report requested K/H in `Decision.planning`, actual candidates and simulated steps in `Decision.counters`, the phase in `Decision.phase`, and planning/map/FSM time in `Decision.timings_s`. Use `controllers.LiberoRollouts` with the `WorldState` from `reset_case` |
+| `phase_adaptive_mppi` | Implemented, runs locally | Uses the real phase provider, current height map and private `LiberoRollouts` predictions; reports K/H, candidates, simulator control steps and planning/map/FSM time. A full-dimensional baseline is separate future work |
 
 The candidate-rollout adapter passes the strict isolation tests on a shifted scene
 (`tests/test_evaluation_live.py`): preflight, order-reversed candidates equal to
@@ -105,12 +105,15 @@ run was reproduced; the CLI's `--compare` exits 1 otherwise.
 `scripts/evaluate_cases.py --output <new-dir>` writes `run.json` (configuration,
 manifest SHA-256, method identities, platform, packages, git revision and source
 hashes), `ledger.jsonl`, `ledger.csv`, `summary.json` (summaries, every method pair,
-reproduction result) and, with `--videos`, one agent-camera MP4 per completed trial.
+reproduction result and ledger checksum), optionally `--traces` for compact
+per-trial trajectories and `--videos` for agent-camera MP4s.
 It exits 1 on a setup/runtime error or a failed reproduction.
+
+[Benchmark runs](../setup/benchmark_runs.md) explains how to save each Colab/local
+shard and use `scripts/compare_benchmark_runs.py` to pair them offline.
 
 ## Limitations
 
-- Only nominal replay has run on the simulator here; no VLA or MPPI result exists.
-- MPPI methods need the live phase provider (package 3) and the online driver
-  (package 5); the evaluator does not supply phases.
+- The original evaluator report covers nominal replay. A full-sweep fresh VLA
+  versus MPPI comparison still requires both campaign runs.
 - Reset hashes are platform-specific; another machine falls back to the pose check.
