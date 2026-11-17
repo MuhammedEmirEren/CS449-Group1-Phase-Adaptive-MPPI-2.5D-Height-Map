@@ -68,10 +68,15 @@ def runtime_identity():
                               text=True).stdout.strip()
     dirty = bool(subprocess.run(["git", "status", "--porcelain", "src", "configs"], cwd=REPO,
                                 capture_output=True, text=True).stdout.strip())
+    sources = ("src/phase_mppi/environment/variants.py", "src/phase_mppi/environment/cases.py",
+               "src/phase_mppi/environment/nominal.py", "configs/environment/variants.json",
+               "scripts/build_variant_manifest.py")
     return dict(platform=platform.platform(), python=platform.python_version(),
                 packages={p: version(p) for p in ("mujoco", "robosuite", "hf-libero", "lerobot",
                                                   "numpy")},
-                code_revision=revision, code_dirty=dirty)
+                code_revision=revision, code_dirty=dirty,
+                source_sha256={p: hashlib.sha256((REPO / p).read_bytes()).hexdigest()
+                               for p in sources})
 
 
 def contact_sheet(frames, title, output):
@@ -93,14 +98,18 @@ def contact_sheet(frames, title, output):
     plt.close(fig)
 
 
+def identity_row(case):
+    spec = VariantSpec.parse(case.variant_id)
+    return dict(case=case.to_dict(), variant_id=case.variant_id,
+                family=spec.family if spec else NOMINAL, axis=spec.axis if spec else None)
+
+
 def run_case(env, case, config, baseline, repeat):
     started = time.perf_counter()
-    spec = VariantSpec.parse(case.variant_id)
     obs, report = apply_variant(env, case, config)
     frame = env.agent_frame(obs).copy()
     validation = validate_variant(env, report, config, baseline=baseline)
-    row = dict(case=case.to_dict(), variant_id=case.variant_id,
-               family=spec.family if spec else NOMINAL, axis=spec.axis if spec else None,
+    row = dict(identity_row(case),
                requested_shift_m=list(report.requested_shift_m), status=validation["status"],
                reasons=validation["reasons"], moved=list(report.moved),
                realized_shift_m={k: list(v) for k, v in report.realized_shift_m.items()},
@@ -155,7 +164,7 @@ def main(argv=None):
                             .read_text(encoding="utf-8"))
     config, identity = load_variant_config(), runtime_identity()
     specs = enumerate_specs(config)
-    rows, errors = [], 0
+    rows = []
     with (args.output / "manifest.jsonl").open("w", encoding="utf-8") as stream:
         for task in args.tasks:
             env = open_env(task, run_config)
@@ -169,9 +178,7 @@ def main(argv=None):
                         try:
                             row, frame = run_case(env, case, config, baseline, not args.no_repeat)
                         except Exception as error:  # recorded per case; the run continues
-                            errors += 1
-                            row = dict(case=case.to_dict(), variant_id=variant_id,
-                                       status="error", reasons=["exception"],
+                            row = dict(identity_row(case), status="error", reasons=["exception"],
                                        error=f"{type(error).__name__}: {error}",
                                        traceback=traceback.format_exc(limit=5))
                             frame = None
@@ -195,7 +202,7 @@ def main(argv=None):
                                               encoding="utf-8")
     print(json.dumps(dict(status_counts=summary["status_counts"],
                           reason_counts=summary["reason_counts"]), indent=2))
-    return 1 if errors else 0
+    return 1 if summary["status_counts"].get("error") else 0
 
 
 if __name__ == "__main__":

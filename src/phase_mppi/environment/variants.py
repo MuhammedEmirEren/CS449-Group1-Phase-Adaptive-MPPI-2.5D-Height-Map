@@ -44,6 +44,7 @@ class VariantConfig:
     table_margin_m: float
     penetration_tolerance_m: float
     max_realization_error_m: float
+    max_bystander_displacement_m: float
     settle_steps: int
     settle_max_displacement_m: float
     settle_max_tilt_deg: float
@@ -77,16 +78,16 @@ def load_variant_config(path=None):
     axes = tuple(params["axes"])
     if not axes or set(axes) - set(AXES) or len(set(axes)) != len(axes):
         raise ValueError("axes must be distinct world axes x/y")
-    shifts = tuple(float(_number(s, "shift", -0.5, 0.5)) for s in params["shifts_m"])
-    if not shifts or 0.0 in shifts or len(set(shifts)) != len(shifts):
-        raise ValueError("shifts must be distinct and nonzero")
+    shifts = tuple(VariantSpec("goal_only", "x", s).shift_m for s in params["shifts_m"])
+    if len(set(shifts)) != len(shifts) or not shifts:
+        raise ValueError("shifts must be distinct")
     aliases = params["region_aliases"]
     if not isinstance(aliases, Mapping) or not all(
             isinstance(k, str) and isinstance(v, str) and k and v for k, v in aliases.items()):
         raise ValueError("region_aliases must map nouns to object names")
     lengths = {k: float(_number(params[k], k, 0.0, 1.0)) for k in (
         "table_margin_m", "penetration_tolerance_m", "max_realization_error_m",
-        "settle_max_displacement_m",
+        "max_bystander_displacement_m", "settle_max_displacement_m",
         "max_reach_xy_m", "between_max_offset_m", "next_to_max_m", "center_max_m",
         "uniqueness_margin_m")}
     return VariantConfig(
@@ -111,6 +112,8 @@ class VariantSpec:
         shift = float(_number(self.shift_m, "shift_m", -0.5, 0.5))
         if shift == 0.0:
             raise ValueError("a variant needs a nonzero shift; use the nominal case instead")
+        if abs(round(shift, 2) - shift) > 1e-12:
+            raise ValueError("shifts are whole centimetres, as written in the variant ID")
         object.__setattr__(self, "shift_m", shift)
 
     @property

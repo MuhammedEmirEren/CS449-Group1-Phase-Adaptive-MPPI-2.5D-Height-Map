@@ -1,8 +1,8 @@
 {
   "cases": 750,
   "status_counts": {
-    "valid": 467,
-    "invalid": 139,
+    "valid": 466,
+    "invalid": 140,
     "unsupported": 144
   },
   "valid_by_task_family": {
@@ -143,8 +143,8 @@
         "valid": 13
       },
       "goal_only": {
-        "valid": 14,
-        "invalid": 10
+        "valid": 13,
+        "invalid": 11
       },
       "coordinated_layout": {
         "valid": 24
@@ -169,6 +169,7 @@
   "reason_counts": {
     "target_support_is_fixture": 144,
     "placement_unstable": 79,
+    "bystander_displaced": 73,
     "new_contact": 56,
     "penetration": 49,
     "settle_unstable": 44,
@@ -221,6 +222,7 @@
     "table_margin_m": 0.02,
     "penetration_tolerance_m": 0.002,
     "max_realization_error_m": 0.005,
+    "max_bystander_displacement_m": 0.005,
     "settle_steps": 20,
     "settle_max_displacement_m": 0.005,
     "settle_max_tilt_deg": 5.0,
@@ -230,9 +232,9 @@
     "next_to_max_m": 0.2,
     "center_max_m": 0.08,
     "uniqueness_margin_m": 0.03,
-    "config_sha256": "44db998bc0c45c821f2a2d72cd8860525d644a095c61bc085f199f04679711b3"
+    "config_sha256": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5"
   },
-  "variant_config_sha256": "44db998bc0c45c821f2a2d72cd8860525d644a095c61bc085f199f04679711b3",
+  "variant_config_sha256": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5",
   "runtime": {
     "platform": "macOS-15.7.4-arm64-arm-64bit",
     "python": "3.12.14",
@@ -243,9 +245,16 @@
       "lerobot": "0.6.1",
       "numpy": "2.2.6"
     },
-    "code_revision": "154cb625ebbcc0eb5738f9034615316393ac4076",
-    "code_dirty": true
+    "code_revision": "5409b09c4748f29751f7ed4e2e5355a7d73ce818",
+    "code_dirty": true,
+    "source_sha256": {
+      "src/phase_mppi/environment/variants.py": "75bc4e6434086e0cfe43a0c263664aa303ece2fe55da805fb2b0338de24ed8bf",
+      "src/phase_mppi/environment/cases.py": "ab8679c412c2366671361105688ca632a3b5d25ffb4734fc9b1c7825cc69960f",
+      "src/phase_mppi/environment/nominal.py": "5a8707d43a499e8a5e9e090770b73b1070db5d86d0c99aa30767c3987f064553",
+      "configs/environment/variants.json": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5",
+      "scripts/build_variant_manifest.py": "e4c431538c763cb2034d566243a5541c1a33d585083b5d3da542dedd3a320005"
+    }
   },
-  "created_utc": "2026-11-16T22:00:24+00:00",
-  "manifest_sha256": "650e338ddc6590836db0020697a107a383707dc37af23bdac122a785fe76d688"
+  "created_utc": "2026-11-16T22:42:28+00:00",
+  "manifest_sha256": "12b576604a27a7c3a25255ebb543e49860ee361cb5866a8c4444c8f254dfd500"
 }

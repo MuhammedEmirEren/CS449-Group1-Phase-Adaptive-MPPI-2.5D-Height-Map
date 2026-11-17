@@ -53,7 +53,8 @@ def test_configuration_enumerates_canonical_unique_variants(config):
 
 
 @pytest.mark.parametrize("variant_id", ["goal_only/z+0.05", "goal_only/x+0.1", "teleport/x+0.05",
-                                        "goal_only/x+0.00", "goal_only/x0.05", ""])
+                                        "goal_only/x+0.00", "goal_only/x0.05", "goal_only/x+0.025",
+                                        ""])
 def test_malformed_or_noncanonical_variant_ids_are_rejected(variant_id):
     with pytest.raises(ValueError):
         VariantSpec.parse(variant_id)
@@ -132,7 +133,7 @@ def test_configuration_guards(tmp_path, config):
 
 
 def test_frozen_manifest_is_complete_and_consistent(config):
-    root = Path(__file__).resolve().parents[1] / "data/manifests/variants/20261116T220024Z"
+    root = Path(__file__).resolve().parents[1] / "data/manifests/variants/20261116T224228Z"
     raw = (root / "manifest.jsonl").read_bytes()
     summary = json.loads((root / "summary.json").read_text(encoding="utf-8"))
     assert hashlib.sha256(raw).hexdigest() == summary["manifest_sha256"]
@@ -170,3 +171,40 @@ def test_recorded_scenes_resolve_groups_and_nominal_relations(task, config):
     unsupported = scene.movable_group("object_only")[1]
     assert (unsupported == "target_support_is_fixture") == (task in (4, 7, 9))
     assert scene.movable_group("goal_only") == ((PLATE,), None)
+
+
+def test_shifts_finer_than_the_variant_id_are_rejected():
+    with pytest.raises(ValueError, match="centimetres"):
+        VariantSpec("goal_only", "x", 0.025)
+
+
+def test_variant_report_serializes():
+    from types import MappingProxyType
+
+    from phase_mppi.common.contracts import CaseKey
+    from phase_mppi.environment.cases import VariantReport
+
+    report = VariantReport(CaseKey(0, 0, 0, "goal_only/x+0.05"), "applied", (PLATE,),
+                           (0.05, 0.0, 0.0), MappingProxyType({PLATE: (0.05, 0.0, 0.0)}), 0.0,
+                           MappingProxyType({PLATE: (0.1,) * 7}), "0" * 64)
+    record = json.loads(json.dumps(report.to_dict()))
+    assert record["case"]["variant_id"] == "goal_only/x+0.05" and record["moved"] == [PLATE]
+
+
+def test_manifest_summary_counts_error_rows(config):
+    import importlib.util
+    from argparse import Namespace
+
+    path = Path(__file__).resolve().parents[1] / "scripts/build_variant_manifest.py"
+    spec = importlib.util.spec_from_file_location("build_variant_manifest", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    from phase_mppi.common.contracts import CaseKey
+
+    error = dict(module.identity_row(CaseKey(0, 0, 0, "goal_only/x+0.05")), status="error",
+                 reasons=["exception"])
+    valid = dict(module.identity_row(CaseKey(0, 0, 0)), status="valid", reasons=[])
+    summary = module.summarize([error, valid], config,
+                               Namespace(tasks=[0], inits=[0], seed=0), identity={})
+    assert summary["status_counts"] == {"error": 1, "valid": 1}
+    assert summary["valid_by_task_family"]["task00"]["goal_only"] == {"error": 1}

@@ -9,7 +9,12 @@ unsupported cases are never counted as controller failures.
 
 | Run | Cases | Valid | Invalid | Unsupported | Variant config |
 | --- | --- | --- | --- | --- | --- |
-| [20261116T220024Z](20261116T220024Z/README.md) | 750 (30 nominal + 720 variants) | 467 (30 nominal) | 139 | 144 | `44db998b...` |
+| [20261116T224228Z](20261116T224228Z/README.md) | 750 (30 nominal + 720 variants) | 466 (30 nominal) | 140 | 144 | `1915e7c5...` |
+
+It replaces `20261116T220024Z` (commit `5409b09`, removed): that run's reset hashes
+depended on the process's Python RNG and on earlier episodes' gripper commands, and
+it lacked the check that unmoved objects stay put (task 8 init 2 `goal_only/y+0.10`
+was wrongly valid). Object poses of all other cases are identical in both runs.
 
 See [the contract](../../../docs/architecture/variants.md) and
 [the validation record](../../../docs/reports/variants/acceptance.md). A changed

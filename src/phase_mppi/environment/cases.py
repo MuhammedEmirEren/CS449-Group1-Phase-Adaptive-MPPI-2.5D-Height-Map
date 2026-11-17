@@ -10,7 +10,7 @@ import math
 import random
 from collections.abc import Mapping
 from copy import deepcopy
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from types import MappingProxyType
 
 import numpy as np
@@ -56,10 +56,11 @@ class VariantReport:
     reason: str | None = None
 
     def to_dict(self):
-        result = asdict(self)
-        result["case"] = self.case.to_dict()
-        result["realized_shift_m"] = {k: list(v) for k, v in self.realized_shift_m.items()}
-        result["object_poses_wxyz"] = {k: list(v) for k, v in self.object_poses_wxyz.items()}
+        result = {name: getattr(self, name) for name in self.__dataclass_fields__}
+        result.update(case=self.case.to_dict(), moved=list(self.moved),
+                      requested_shift_m=list(self.requested_shift_m),
+                      realized_shift_m={k: list(v) for k, v in self.realized_shift_m.items()},
+                      object_poses_wxyz={k: list(v) for k, v in self.object_poses_wxyz.items()})
         return result
 
 
@@ -133,6 +134,8 @@ def _free_joint(sim, body):
 
 def _settle(env, steps):
     """The wrapper's own post-reset no-op steps; returns the formatted observation."""
+    if steps < 1:
+        raise ValueError("settling needs at least one no-op step")
     raw_env = env._require_single_env()._env
     raw = None
     for _ in range(steps):
@@ -140,13 +143,36 @@ def _settle(env, steps):
     return dict(env._format_raw_observation(raw))
 
 
+def reset_seeded(env, case: CaseKey):
+    """Fixed reset that does not depend on the process or on earlier episodes.
+
+    LIBERO seeds only NumPy's global RNG; the snapshot (and so the reset hash) also
+    contains Python's RNG state, which would otherwise differ per process. robosuite
+    keeps each gripper's smoothed command across resets, so after an episode that
+    ended closed the fingers would still be opening during the post-reset no-op
+    steps (3 mm finger offset). It is cleared to its freshly constructed value first.
+    """
+    from phase_mppi.environment.nominal import reset_fixed
+
+    if getattr(env._require_single_env(), "_env", None) is not None:   # built lazily
+        for robot in _base(env).robots:
+            if isinstance(robot.gripper, dict):
+                raise RuntimeError("composite grippers require explicit handling")
+            robot.gripper.current_action = np.zeros_like(robot.gripper.current_action)
+    obs, _ = reset_fixed(env, case.init_state_idx, case.seed)
+    random.seed(case.seed)
+    return obs
+
+
 def apply_variant(env, case: CaseKey, config: VariantConfig | None = None):
     """Fresh fixed reset, then the case's rigid shift; returns (observation, VariantReport).
 
     An unsupported family (its group rests on a fixture) leaves the nominal reset and
-    reports why. Nothing from an earlier case is reused.
+    reports why. Nothing from an earlier case is reused. A shifted case settles with
+    the wrapper's no-op steps a second time, so it starts num_steps_wait control steps
+    (0.5 s) later than the nominal case of the same init state.
     """
-    from phase_mppi.environment.nominal import reset_fixed, scene_roles
+    from phase_mppi.environment.nominal import scene_roles
 
     config = config or load_variant_config()
     if env.config.task_id != case.task_id or env.config.suite != case.suite:
@@ -154,7 +180,7 @@ def apply_variant(env, case: CaseKey, config: VariantConfig | None = None):
     spec = VariantSpec.parse(case.variant_id)
     if spec is not None and spec.family not in config.families:
         raise ValueError(f"family {spec.family} is not enabled in the variant configuration")
-    obs, _ = reset_fixed(env, case.init_state_idx, case.seed)
+    obs = reset_seeded(env, case)
     bodies = scene_roles(env)["bodies"]
     zero = (0.0, 0.0, 0.0)
     if spec is None:
@@ -251,18 +277,26 @@ def _settle_drift(env, steps):
 
 
 def nominal_baseline(env, case: CaseKey, config: VariantConfig | None = None):
-    """Contact pairs, support predicates and trial-settle drift of the nominal reset.
+    """Nominal reference for validating the variants of one task/init state/seed.
 
-    Leaves the environment in an advanced nominal state; callers reset or restore.
+    Contact pairs and support predicates of the nominal reset; object poses after a
+    second num_steps_wait no-op settle (the time a shifted case starts, used to check
+    objects a variant did not move); and trial-settle drift from that time. Leaves
+    the environment in an advanced nominal state; callers reset or restore.
     """
-    from phase_mppi.environment.nominal import reset_fixed
+    from phase_mppi.environment.nominal import scene_roles
     from phase_mppi.heightmaps import scene_from_sim
 
     config = config or load_variant_config()
-    reset_fixed(env, case.init_state_idx, case.seed)
-    pairs = contacts(env, scene_from_sim(env, case))
+    nominal = CaseKey(case.task_id, case.init_state_idx, case.seed, suite=case.suite)
+    reset_seeded(env, nominal)
+    pairs = contacts(env, scene_from_sim(env, nominal))
     predicates = _support_predicates(env)
-    return dict(contact_pairs=sorted([a, b] for a, b, _ in pairs), predicates=predicates,
+    _settle(env, env._require_single_env().num_steps_wait)
+    base = _base(env)
+    bodies = {n: b for n, b in scene_roles(env)["bodies"].items() if n not in base.fixtures_dict}
+    return dict(case=nominal.to_dict(), contact_pairs=sorted([a, b] for a, b, _ in pairs),
+                predicates=predicates, settled_poses_wxyz=_object_poses(env, bodies),
                 settle_drift=_settle_drift(env, config.settle_steps))
 
 
@@ -270,25 +304,44 @@ def validate_variant(env, report: VariantReport, config: VariantConfig | None = 
                      baseline=None):
     """Physical and semantic validity of the state ``apply_variant`` just produced.
 
-    Checks placement realization, table margin, interpenetration and new contacts,
-    the language relation, reach, no starting success, and a private trial settle
-    (stability, support predicates). The environment is restored to the case start.
+    Checks placement realization, objects the variant did not move, table margin,
+    interpenetration and new contacts, the language relation, reach, no starting
+    success, and a private trial settle (stability, support predicates). The
+    environment is restored to the case start, also when a check raises.
     Returns dict(status, valid, reasons, checks).
     """
-    from phase_mppi.environment.nominal import scene_roles
-    from phase_mppi.heightmaps import build_map, scene_from_sim, task_from_sim
-    from phase_mppi.heightmaps.diagnostics import object_points
-
     config = config or load_variant_config()
     if report.status == "unsupported":
         return dict(status="unsupported", valid=False, reasons=[report.reason], checks={})
     current, start = snapshot_hash(env)
     if current != report.reset_hash:
         raise RuntimeError("validate_variant must run on the state apply_variant produced")
+    nominal_case = CaseKey(report.case.task_id, report.case.init_state_idx, report.case.seed,
+                           suite=report.case.suite)
     rng = (random.getstate(), deepcopy(np.random.get_state()))
     if baseline is None:
-        baseline = nominal_baseline(env, report.case, config)
+        try:
+            baseline = nominal_baseline(env, report.case, config)
+        finally:
+            _restore(env, start, rng, report.reset_hash)
+    if baseline["case"] != nominal_case.to_dict():
+        raise ValueError("baseline belongs to a different task, init state or seed")
+    try:
+        reasons, checks = _checks(env, report, config, baseline)
+    finally:
         _restore(env, start, rng, report.reset_hash)
+    checks["restore_exact"] = True
+    reasons = sorted(set(reasons))
+    return dict(status="invalid" if reasons else "valid", valid=not reasons, reasons=reasons,
+                checks=checks)
+
+
+def _checks(env, report, config, baseline):
+    """Every validity check on the current case start; returns (reasons, checks)."""
+    from phase_mppi.environment.nominal import scene_roles
+    from phase_mppi.heightmaps import build_map, scene_from_sim, task_from_sim
+    from phase_mppi.heightmaps.diagnostics import object_points
+
     base, roles = _base(env), scene_roles(env)
     bodies, moved = roles["bodies"], set(report.moved)
     reasons, checks = [], {}
@@ -297,6 +350,14 @@ def validate_variant(env, report: VariantReport, config: VariantConfig | None = 
         checks["realization_error_m"] = report.max_realization_error_m
         if report.max_realization_error_m > config.max_realization_error_m:
             reasons.append("placement_unstable")
+
+    settled = baseline["settled_poses_wxyz"]
+    poses = _object_poses(env, {name: bodies[name] for name in settled})
+    bystanders = {name: float(np.linalg.norm(np.subtract(poses[name][:3], settled[name][:3])))
+                  for name in settled if name not in moved}
+    checks["bystander_max_displacement_m"] = max(bystanders.values(), default=None)
+    if bystanders and max(bystanders.values()) > config.max_bystander_displacement_m:
+        reasons.append("bystander_displaced")
 
     scene = scene_from_sim(env, report.case)
     x0, x1, y0, y1 = build_map(scene, task_from_sim(env, report.case.task_id)).extent
@@ -353,9 +414,4 @@ def validate_variant(env, report: VariantReport, config: VariantConfig | None = 
         reasons.append("support_lost")
     if base._check_success():
         reasons.append("succeeds_while_settling")
-    _restore(env, start, rng, report.reset_hash)
-    checks["restore_exact"] = True
-
-    reasons = sorted(set(reasons))
-    return dict(status="invalid" if reasons else "valid", valid=not reasons, reasons=reasons,
-                checks=checks)
+    return reasons, checks

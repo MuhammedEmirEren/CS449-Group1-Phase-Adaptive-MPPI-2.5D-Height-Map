@@ -24,7 +24,8 @@ Every method starts a case with `reset_case`. It raises for an unsupported varia
 `variant_id` is `nominal` or `<family>/<axis><signed shift>`, e.g. `object_only/x+0.05`.
 Shifts are world-axis translations in metres: a positive shift is a positive world
 coordinate, independent of the camera view. Generated shifts are +-0.05/+-0.10 m in X
-and in Y (24 per init state). Combined XY shifts are not generated.
+and in Y (24 per init state). Shifts are whole centimetres, exactly as the ID writes
+them; finer shifts are rejected. Combined XY shifts are not generated.
 
 | Family | Moved together |
 | --- | --- |
@@ -39,26 +40,42 @@ for `object_only` and `coordinated_layout`) is `unsupported`, not invalid.
 
 ## How a case starts
 
-1. Fixed reset: `reset_fixed(init_state_idx, seed)`. The LeRobot wrapper itself runs
-   10 LIBERO no-op steps after loading the init state so objects settle.
+1. History-free fixed reset (`reset_seeded`): clear each gripper's smoothed command,
+   `reset_fixed(init_state_idx, seed)`, then seed Python's `random` with the case seed.
+   The LeRobot wrapper runs 10 LIBERO no-op steps after loading the init state so
+   objects settle. robosuite keeps the gripper command across resets: without the
+   clearing, an earlier episode that ended with a closed gripper left the fingers 3 mm
+   off at the next start. LIBERO seeds only NumPy's RNG; Python's RNG is part of the
+   snapshot, so it is seeded too.
 2. Variant: add the shift to the free-joint position of every object in the group,
-   zero their velocities, `sim.forward()`, then run the same 10 no-op steps again so
-   a shifted scene settles exactly as a nominal one does.
+   zero their velocities, `sim.forward()`, then run the 10 no-op steps again so the
+   shifted objects settle the way a reset settles them.
 3. Measure each moved object's realized displacement and hash the full snapshot.
 
+A shifted case therefore starts 10 control steps (0.5 s) later than the nominal case
+of its init state: `WorldState.time_s` is 0.5 s larger and 10 fewer steps remain
+before robosuite's 1000-step horizon (the episode cap of 320 actions is unaffected).
+Objects a variant did not move are compared with the nominal scene after the same
+extra 10 steps; the task-5 bowl, which rocks on the ramekin, differs by 1.6 mm from
+the nominal start itself.
+
 `reset_hash` is the SHA-256 content hash of the full physics/controller/sensor/RNG
-snapshot (the same fingerprint the MPPI rollout adapter compares). It identifies a
-start within one runtime; rendering and floating point can differ across machines,
-so the manifest also stores every object's pose for a tolerance comparison elsewhere.
+snapshot (the same fingerprint the MPPI rollout adapter compares). It does not depend
+on the process or on earlier episodes in the same environment (tested), but rendering
+and floating point can differ across machines and library versions, so the manifest
+also stores every object's pose for a tolerance comparison elsewhere.
 
 ## Validity checks
 
 `validate_variant` runs on the state `apply_variant` produced and restores it exactly
-afterwards (the reset hash is checked). Reasons are machine-readable:
+afterwards, also when a check raises (the reset hash is checked). A supplied nominal
+baseline must belong to the same task, init state and seed. Reasons are
+machine-readable:
 
 | Reason | Check |
 | --- | --- |
 | `placement_unstable` | A moved object's realized displacement after settling differs from the request by more than 5 mm |
+| `bystander_displaced` | A movable object the variant did not move is more than 5 mm from its pose in the nominal scene after the same extra settle (it was pushed) |
 | `off_table` | A moved object's collision corner is within 2 cm of the table edge |
 | `penetration` | A contact involving a moved object is deeper than 2 mm |
 | `new_contact` | A moved object touches something it did not touch in the nominal reset |
@@ -75,7 +92,9 @@ black bowl must satisfy the relation at least 3 cm worse, so the instruction sti
 names one bowl. Bowls on an object or fixture keep their relation through LIBERO's
 own predicates. Thresholds are project choices recorded with rationale in the config.
 
-The nominal reset is validated with the same checks and is expected to be valid.
+The nominal reset runs through the same function and is expected to be valid. With
+nothing moved, the table-margin, penetration and new-contact checks have nothing to
+check there; the relation, reach, success, bystander and settle checks still apply.
 Task 5's bowl rocks on the ramekin rim even nominally, which is why stability is
 measured relative to the nominal trial settle. LIBERO's own `on(bowl, ramekin)`
 predicate is false in the nominal task-5 reset (its 3 cm centre rule), so it is not
