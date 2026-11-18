@@ -6,6 +6,7 @@
   <title>LIBERO trajectory inspector</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
+  <script src="/evaluation.js" defer></script>
 </head>
 <body>
   <header>
@@ -15,7 +16,11 @@
     <div><strong>Trajectory inspector</strong><small>LIBERO Spatial</small></div>
     <span class="local">Local simulator</span>
   </header>
-  <div class="shell">
+  <nav class="workspace-tabs" aria-label="Workspace">
+    <a href="#trajectory" id="trajectory-tab" aria-current="page">Trajectory</a>
+    <a href="#evaluation" id="evaluation-tab">Evaluation</a>
+  </nav>
+  <div class="shell" id="trajectory-workspace">
     <aside class="sidebar">
       <div class="sidebar-top">
         <h2>Case</h2>
@@ -126,5 +131,30 @@
       </section>
     </main>
   </div>
+  <main id="evaluation-workspace" hidden>
+    <div class="heading">
+      <div><h1>Evaluation</h1><p class="evaluation-subtitle">Fresh OpenVLA-OFT, nominal replay, and phase-adaptive MPPI</p></div>
+      <span class="chip" id="evaluation-state">Loading</span>
+    </div>
+    <section class="panel evaluation-run" aria-labelledby="evaluation-run-title">
+      <div class="evaluation-run-header">
+        <div><h2 id="evaluation-run-title">Transport fix benchmark</h2><p id="evaluation-current" aria-live="polite"></p></div>
+        <div class="evaluation-actions">
+          <button type="button" class="primary" id="evaluation-start" disabled>Run evaluation</button>
+          <button type="button" class="save-tuning" id="evaluation-pause" hidden>Pause after current case</button>
+        </div>
+      </div>
+      <progress id="evaluation-progress" value="0" max="121" aria-label="Local cases completed"></progress>
+      <p id="evaluation-error" class="error" role="alert"></p>
+      <a id="evaluation-log" href="/api/evaluation/log" target="_blank" rel="noopener" hidden>Latest evaluator log</a>
+    </section>
+    <div class="evaluation-layout">
+      <div id="evaluation-groups"></div>
+      <section class="panel evaluation-detail" id="evaluation-detail" aria-label="Case details">
+        <h2>Case details</h2>
+        <p>Select a variant to inspect its matched results and traces.</p>
+      </section>
+    </div>
+  </main>
 </body>
 </html>

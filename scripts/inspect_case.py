@@ -20,6 +20,7 @@ from uuid import uuid4
 REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO / "src"), str(REPO / "third_party/legacy_adapters")]
 
+from evaluation_campaign import EvaluationCampaign  # noqa: E402
 from phase_mppi.common.contracts import CaseKey  # noqa: E402
 from phase_mppi.controllers.config import TUNABLE_PHASES, load_config, with_run_settings  # noqa: E402
 from phase_mppi.controllers.simulator import MAX_CPU_WORKERS  # noqa: E402
@@ -63,6 +64,8 @@ class InspectorServer(ThreadingHTTPServer):
         self.camera_free_worker = camera_free_worker
         self.lock = Lock()
         self.active = None
+        self.evaluation = EvaluationCampaign()
+        self.evaluation_worker = None
         self.catalog = catalog()
         controller = load_config(self.config_path)
         effective_phases = {phase: controller.for_phase(phase) for phase in TUNABLE_PHASES}
@@ -110,6 +113,8 @@ class InspectorServer(ThreadingHTTPServer):
         if tuning is not None:
             with_run_settings(load_config(self.config_path), samples=samples, horizon=horizon, tuning=tuning)
         with self.lock:
+            if self.evaluation_active():
+                raise RuntimeError("Pause the evaluation and wait for the current case to finish.")
             if self.active is not None and self.active[1].poll() is None:
                 raise RuntimeError("An inspection is already running on this server.")
             run_id = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid4().hex[:8]
@@ -142,6 +147,43 @@ class InspectorServer(ThreadingHTTPServer):
             self.active = run_id, process
             Thread(target=self.finish_recording, args=(directory, process), daemon=True).start()
         return run_id
+
+    def evaluation_active(self):
+        return ((self.evaluation_worker is not None and self.evaluation_worker.poll() is None)
+                or self.evaluation.running())
+
+    def evaluation_status(self):
+        snapshot = self.evaluation.status()
+        if self.evaluation_worker is not None and self.evaluation_worker.poll() is None:
+            if snapshot["can_run"]:
+                snapshot.update(state="running", can_run=False)
+        return snapshot
+
+    def start_evaluation(self):
+        with self.lock:
+            if self.active is not None and self.active[1].poll() is None:
+                raise RuntimeError("Wait for the current trajectory recording to finish.")
+            if self.evaluation_active():
+                raise RuntimeError("An evaluation is already running.")
+            snapshot = self.evaluation.status()
+            if not snapshot["can_run"]:
+                error = next((group["input_error"] for group in snapshot["groups"]
+                              if group.get("input_error")), "The evaluation is already complete.")
+                raise RuntimeError(error)
+            campaign = self.evaluation
+            campaign.pause_path.unlink(missing_ok=True)
+            with (campaign.control / "worker.log").open("ab") as log:
+                self.evaluation_worker = subprocess.Popen(
+                    [sys.executable, "-u", str(Path(__file__).with_name("evaluation_campaign.py"))],
+                    cwd=REPO, stdout=log, stderr=subprocess.STDOUT,
+                    start_new_session=os.name == "posix",
+                )
+
+    def pause_evaluation(self):
+        with self.lock:
+            if not self.evaluation_active():
+                raise RuntimeError("The evaluation is not running.")
+            self.evaluation.pause_path.touch()
 
     @staticmethod
     def stop_recording(process):
@@ -271,8 +313,28 @@ class InspectorHandler(BaseHTTPRequestHandler):
             self.send_error(403)
             return
         path = unquote(urlsplit(self.path).path)
-        if path in ("/", "/app.js", "/style.css"):
+        if path in ("/", "/app.js", "/evaluation.js", "/style.css"):
             self._file(WEB / (path[1:] or "index.html"))
+        elif path == "/api/evaluation":
+            self._json(self.server.evaluation_status())
+        elif path == "/api/evaluation/log":
+            self._file(self.server.evaluation.log_path)
+        elif case := re.fullmatch(
+                r"/api/evaluation/case/(init0|task5)/([a-zA-Z0-9_+.-]+)"
+                r"(?:/(fresh_vla|nominal_replay|phase_adaptive_mppi)/(trace|video))?", path):
+            campaign = self.server.evaluation
+            group, name, method, kind = case.groups()
+            try:
+                if method is None:
+                    self._json(campaign.case_details(group, name))
+                else:
+                    self._file(campaign.case_artifact(group, name, method, kind))
+            except FileNotFoundError:
+                self.send_error(404)
+            except (OSError, ValueError, KeyError) as error:
+                self._json({"error": str(error)}, 500)
+        elif artifact := re.fullmatch(r"/api/evaluation/(init0|task5)/(comparison\.json|ledger\.csv|examples\.json)", path):
+            self._file(self.server.evaluation.results_folder(artifact[1]) / "comparison" / artifact[2])
         elif path == "/api/catalog":
             self._json(self.server.catalog)
         elif path == "/api/runs":
@@ -318,7 +380,7 @@ class InspectorHandler(BaseHTTPRequestHandler):
         if not self._allow_mutation():
             return
         stop = re.fullmatch(r"/api/run/([^/]+)/stop", urlsplit(self.path).path)
-        if self.path != "/api/run" and not stop:
+        if self.path not in ("/api/run", "/api/evaluation/start", "/api/evaluation/pause") and not stop:
             self.send_error(404)
             return
         try:
@@ -326,7 +388,13 @@ class InspectorHandler(BaseHTTPRequestHandler):
             if not 0 < size <= 4096:
                 raise ValueError("Invalid request size.")
             payload = json.loads(self.rfile.read(size))
-            if stop:
+            if self.path == "/api/evaluation/start":
+                self.server.start_evaluation()
+                self._json(dict(state="starting"), 202)
+            elif self.path == "/api/evaluation/pause":
+                self.server.pause_evaluation()
+                self._json(dict(state="pausing"), 202)
+            elif stop:
                 self.server.request_stop(stop[1])
                 self._json(dict(id=stop[1]), 202)
             else:
@@ -337,6 +405,8 @@ class InspectorHandler(BaseHTTPRequestHandler):
             self._json(dict(error=str(error)), 400)
         except RuntimeError as error:
             self._json(dict(error=str(error)), 409)
+        except OSError as error:
+            self._json(dict(error=str(error)), 500)
 
     def do_DELETE(self):
         if not self._allow_mutation():

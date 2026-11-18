@@ -10,6 +10,45 @@ header small{font-size:.8rem;color:#bbd6c7}
 .mark span{position:absolute;display:block;background:#a0e2bf;width:28px;height:1px;left:5px;top:17px;transform:rotate(-34deg)}
 .mark span:nth-child(2){top:23px}.mark span:nth-child(3){top:29px}
 .local{margin-left:auto;font:500 .77rem "IBM Plex Mono",monospace;border:1px solid #64877a;padding:5px 10px;border-radius:20px}
+.workspace-tabs{display:flex;gap:18px;padding:0 clamp(16px,3vw,44px);border-bottom:1px solid var(--line);background:#fff}
+.workspace-tabs a{padding:9px 2px;border-bottom:2px solid transparent;text-decoration:none;color:var(--muted);font-size:.9rem;font-weight:650}
+.workspace-tabs a[aria-current]{border-color:var(--green);color:var(--green)}
+.evaluation-subtitle,.evaluation-run p{margin-top:5px;color:var(--muted)}
+.evaluation-run p.error{color:#9b3926;margin-bottom:7px}
+.evaluation-run-header,.evaluation-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.evaluation-run-header{justify-content:space-between}
+.evaluation-run progress{display:block;width:100%;height:12px;margin:16px 0 9px}
+.evaluation-group .links{margin:12px 0 0}
+.evaluation-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+.evaluation-results div{display:grid;gap:3px;padding:10px;border:1px solid var(--line);border-radius:6px}
+.evaluation-results strong{font-size:1.35rem;line-height:1.15}
+.evaluation-results span,.evaluation-tasks{font-size:.85rem;color:var(--muted)}
+.evaluation-tasks{display:flex;flex-wrap:wrap;gap:7px;list-style:none;margin:14px 0 0;padding:0}
+.evaluation-tasks li{display:flex;gap:8px;border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.evaluation-layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:start;gap:16px}
+.evaluation-task{margin-top:12px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.evaluation-task summary{cursor:pointer;padding:8px 10px;background:#f4f7f2}
+.evaluation-task summary span{float:right;font-size:.84rem;color:var(--muted)}
+.evaluation-cases{display:grid}
+.evaluation-case{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;text-align:left;align-items:center;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--paper);color:inherit;padding:8px 10px;font:inherit;font-size:.82rem}
+.evaluation-case span:first-child{overflow-wrap:anywhere}
+.evaluation-case span:last-child,.evaluation-detail p,.evaluation-phases{color:var(--muted);font-size:.84rem}
+.evaluation-case:hover,.evaluation-case[aria-pressed=true]{background:var(--light)}
+.evaluation-case:focus-visible{outline-offset:-2px}
+.evaluation-outcome{font-size:.77rem;font-weight:650;border-radius:1em;background:#edf1ec;color:var(--muted);padding:2px 7px;white-space:nowrap}
+.evaluation-outcome.success{background:#e2efe6;color:#205b44}
+.evaluation-outcome.failure{background:#f6e6df;color:#8e3d2c}
+.evaluation-detail{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;overflow-wrap:anywhere}
+.evaluation-method{display:grid;gap:7px;border-top:1px solid var(--line);margin-top:13px;padding-top:13px}
+.evaluation-method-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.evaluation-method a{width:fit-content}
+.evaluation-method video{width:100%;max-height:300px;background:#102d26;border-radius:6px}
+.evaluation-chart{margin:0}
+.evaluation-chart figcaption{font-size:.82rem;font-weight:650}
+.evaluation-chart canvas{display:block;width:100%;height:auto}
+.evaluation-phases{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:5px}
+.evaluation-phases li{display:flex;gap:5px;border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+@media(max-width:900px){.evaluation-layout{grid-template-columns:1fr}.evaluation-detail{position:static;max-height:none;grid-row:1}}
 .shell{display:grid;grid-template-columns:minmax(250px,315px) minmax(0,1fr);min-height:calc(100vh - 74px)}
 .sidebar{border-right:1px solid var(--line);background:#eef2e9;padding:31px clamp(16px,2.5vw,31px)}
 main{padding:clamp(22px,4vw,54px);width:100%;max-width:1520px;margin:0 auto}
