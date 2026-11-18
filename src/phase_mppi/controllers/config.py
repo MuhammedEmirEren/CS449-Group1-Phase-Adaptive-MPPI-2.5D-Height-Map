@@ -1,12 +1,13 @@
 """Small, explicit settings for the phase-adaptive controller."""
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
 
-from phase_mppi.phases.contracts import Phase, content_hash, freeze
+from phase_mppi.phases.contracts import REFERENCE_HOLD_PHASES, Phase, content_hash, freeze, natural
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,7 @@ class MPPIConfig:
     noise_std: tuple = (0.25, 0.25, 0.25)  # semantic dx, dy, dz; covariance = diag(std**2)
     goal_axes: tuple = ("x", "y", "z")
     seed: int = 0
+    reference_hold_steps: Mapping = field(default_factory=dict)
     costs: CostWeights = field(default_factory=CostWeights)
     phase_overrides: object = field(default_factory=lambda: {
         "MOVE_ABOVE": {"goal_axes": ("x", "y")},
@@ -44,7 +46,7 @@ class MPPIConfig:
     def __post_init__(self):
         for name in ("samples", "horizon", "seed"):
             value = getattr(self, name)
-            if type(value) is not int or value < (0 if name == "seed" else 1):
+            if type(value) is not int or value < (1 if name in ("samples", "horizon") else 0):
                 raise ValueError(f"{name} must be an integer in its admissible range")
         if (isinstance(self.temperature, bool) or not np.isfinite(self.temperature)
                 or self.temperature <= 0):
@@ -57,6 +59,14 @@ class MPPIConfig:
             raise ValueError("goal_axes must be a nonempty subset of x/y/z")
         if not isinstance(self.costs, CostWeights):
             raise ValueError("costs must be CostWeights")
+        if not isinstance(self.reference_hold_steps, Mapping):
+            raise ValueError("reference_hold_steps must map motion phases to control-step budgets")
+        holds = freeze(self.reference_hold_steps)
+        if not set(holds) <= REFERENCE_HOLD_PHASES:
+            raise ValueError("reference hold is unsupported for this phase")
+        for phase, steps in holds.items():
+            natural(steps, f"reference_hold_steps.{phase}")
+        object.__setattr__(self, "reference_hold_steps", holds)
         object.__setattr__(self, "noise_std", tuple(sigma.tolist()))
         object.__setattr__(self, "goal_axes", axes)
         overrides = freeze(self.phase_overrides)

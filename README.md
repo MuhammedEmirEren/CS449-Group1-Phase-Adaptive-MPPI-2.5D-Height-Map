@@ -9,15 +9,17 @@ OpenVLA-OFT and full continuous-arm MPPI on the same cases.
 28 original task successes and 26 strictly replay-verified references. Task 5 init 2
 is additionally available through an explicit provisional MPPI-development opt-in.
 See [the dataset record](data/manifests/20261019T210917210892Z/README.md).
-Later controllers remain planned; no MPPI success or speedup has been measured.
+Task 7 has reached native LIBERO success in a local MPPI trial with a +5 cm
+goal shift. See the [single-case trajectory inspector](docs/setup/inspect_case.md)
+to run and review selected scenes.
 
 2.5D height maps and phase-aware clearance features are implemented and validated
 offline on all 30 recorded episodes; see [the height-map contract](docs/architecture/heightmaps.md)
 and [its validation record](docs/reports/heightmaps/acceptance.md).
 
 Portable phase contracts, configuration validation, a composition facade and
-an all-case audit runner are implemented. Live phase providers and the online
-pilot remain pending. See [phase integration](docs/setup/phase_integration.md)
+an all-case audit runner are implemented. The local evaluator uses live phase
+providers and current scene geometry. See [phase integration](docs/setup/phase_integration.md)
 and [its validation record](docs/reports/phases/acceptance.md).
 
 ## Start here
@@ -116,12 +118,16 @@ See [dependency provenance](docs/setup/dependencies.md).
 
 ## Phase-adaptive MPPI core
 
+For experiments, see [Colab VLA and local LIBERO benchmark runs](docs/setup/benchmark_runs.md).
+The shared evaluator can collect local nominal replay and phase-adaptive MPPI,
+then pair their case results with the fresh VLA runs from Colab.
+
 The [core controller](src/phase_mppi/controllers/README.md) implements masked
 Gaussian sampling, normalized task/map costs, stable weighted updates and
-one-action receding-horizon corrections. It consumes the shared PhaseOutput;
-the remaining alignment/mask provider plugs into that interface. A separate
-LIBERO simulator adapter requires an isolation preflight. Full-dimensional MPPI
-and closed-loop benchmark results remain future work.
+one-action receding-horizon corrections. The local evaluator connects it to the
+live phase, alignment, mask and height-map providers. Candidate predictions run
+in a separate LIBERO simulator after an isolation preflight. Full-dimensional
+MPPI and completed benchmark results remain future work.
 
 Read [the walkthrough](docs/setup/mppi.md) or open
 [the small diagnostic notebook](notebooks/05_phase_adaptive_mppi.ipynb). With the

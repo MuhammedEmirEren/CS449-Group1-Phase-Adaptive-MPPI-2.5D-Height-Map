@@ -10,6 +10,7 @@ Needs LIBERO/robosuite/MuJoCo; fresh_vla also needs a policy (GPU), e.g. on Cola
 """
 
 import argparse
+import hashlib
 import importlib
 import itertools
 import json
@@ -35,7 +36,11 @@ from phase_mppi.evaluation.runner import (  # noqa: E402
 SOURCES = ("src/phase_mppi/evaluation/ledger.py", "src/phase_mppi/evaluation/methods.py",
            "src/phase_mppi/evaluation/runner.py", "src/phase_mppi/environment/cases.py",
            "src/phase_mppi/environment/variants.py", "configs/evaluation/evaluation.json",
-           "configs/environment/variants.json", "scripts/evaluate_cases.py")
+           "configs/environment/variants.json", "scripts/evaluate_cases.py",
+           "src/phase_mppi/evaluation/traces.py")
+MPPI_SOURCES = tuple(str(p.relative_to(REPO).as_posix()) for pattern in (
+    "src/phase_mppi/controllers/*.py", "src/phase_mppi/phases/*.py", "src/phase_mppi/heightmaps/*.py",
+) for p in sorted(REPO.glob(pattern))) + ("src/phase_mppi/evaluation/mppi_method.py",)
 
 
 def build_methods(names, config, args):
@@ -50,6 +55,11 @@ def build_methods(names, config, args):
             module, function = args.policy_factory.split(":")
             policy, identity = getattr(importlib.import_module(module), function)()
             methods.append(FreshVLA(policy, identity))
+        elif name == "phase_adaptive_mppi":
+            from phase_mppi.evaluation.mppi_method import PhaseAdaptiveMPPI
+
+            methods.append(PhaseAdaptiveMPPI(config.nominal_run_id, config_path=args.mppi_config,
+                allow_provisional=args.allow_provisional or config.allow_provisional_references))
         else:
             raise SystemExit(f"unknown method {name!r}")
     return methods
@@ -65,12 +75,14 @@ def main(argv=None):
     parser.add_argument("--variants", nargs="*", default=["all"],
                         help="'all', 'valid', 'nominal' or explicit variant IDs")
     parser.add_argument("--methods", nargs="+", default=["nominal_replay"],
-                        choices=["nominal_replay", "fresh_vla"])
+                        choices=["nominal_replay", "fresh_vla", "phase_adaptive_mppi"])
+    parser.add_argument("--mppi-config", type=Path, help="optional phase-adaptive MPPI settings")
     parser.add_argument("--policy-factory",
                         help="module:function returning (policy, identity dict) for fresh_vla")
     parser.add_argument("--allow-provisional", action="store_true",
                         help="let nominal replay use provisional (development-only) references")
     parser.add_argument("--videos", action="store_true", help="save agent-camera videos")
+    parser.add_argument("--traces", action="store_true", help="save compact state/action NPZ traces")
     parser.add_argument("--compare", type=Path, help="earlier ledger.jsonl this run must reproduce")
     parser.add_argument("--output", type=Path, default=REPO / "outputs/evaluation" /
                         datetime.now().strftime("%Y%m%dT%H%M%S"))
@@ -85,19 +97,26 @@ def main(argv=None):
                            variants=variants)
     if not cases:
         raise SystemExit("no manifest case matches the selection")
+    if len(set(args.methods)) != len(args.methods):
+        parser.error("each method may be selected only once")
     methods = build_methods(args.methods, config, args)
     args.output.mkdir(parents=True)
+    sources = SOURCES + (MPPI_SOURCES if "phase_adaptive_mppi" in args.methods else ())
+    if "fresh_vla" in args.methods:
+        sources += ("src/phase_mppi/vla/benchmark.py", "configs/vla/model.json",
+                    "third_party/legacy_adapters/robometer_mppi/openvla/client.py",
+                    "third_party/legacy_adapters/robometer_mppi/openvla/worker.py")
     identity = dict(config=config.to_dict(), manifest=manifest.identity(),
-                    methods=method_identities(methods), runtime=runtime_identity(SOURCES),
+                    methods=method_identities(methods), runtime=runtime_identity(sources),
                     selection=dict(tasks=args.tasks, inits=args.inits, seed=args.seed,
                                    variants=args.variants, cases=len(cases)),
+                    artifacts=dict(traces=bool(args.traces), videos=bool(args.videos)),
                     started_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"))
     (args.output / "run.json").write_text(json.dumps(identity, indent=2) + "\n", encoding="utf-8")
-    records = []
-    with (args.output / "ledger.jsonl").open("w", encoding="utf-8") as stream:
+    with (args.output / "ledger.jsonl").open("w", encoding="utf-8", newline="\n") as stream:
         for record in iter_evaluate(methods, cases, manifest, config=config,
-                                    video_dir=args.output / "videos" if args.videos else None):
-            records.append(record)
+                                    video_dir=args.output / "videos" if args.videos else None,
+                                    trace_dir=args.output / "traces" if args.traces else None):
             stream.write(json.dumps(finite(check_record(record)), sort_keys=True) + "\n")
             stream.flush()
             print(f"{record['method']:>15} task{record['case']['task_id']} "
@@ -109,7 +128,8 @@ def main(argv=None):
     summary = dict(methods=summarize(records),
                    paired=[paired(records, a, b) for a, b in
                            itertools.combinations([m.name for m in methods], 2)],
-                   finished_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+                   finished_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                   ledger_sha256=hashlib.sha256((args.output / "ledger.jsonl").read_bytes()).hexdigest())
     failed = [r for r in records if r["status"] in ("setup_error", "runtime_error")]
     if args.compare:
         differences = compare_ledgers(read_jsonl(args.compare), records)

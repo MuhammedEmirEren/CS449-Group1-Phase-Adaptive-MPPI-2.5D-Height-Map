@@ -165,7 +165,7 @@ def main(argv=None):
     config, identity = load_variant_config(), runtime_identity()
     specs = enumerate_specs(config)
     rows = []
-    with (args.output / "manifest.jsonl").open("w", encoding="utf-8") as stream:
+    with (args.output / "manifest.jsonl").open("w", encoding="utf-8", newline="\n") as stream:
         for task in args.tasks:
             env = open_env(task, run_config)
             try:

@@ -1,0 +1,385 @@
+const $ = (id) => document.getElementById(id);
+const methodNames = {replay: "Nominal VLA replay", mppi: "Phase-adaptive MPPI"};
+const displayWords = (value) => String(value ?? "").replaceAll("_", " ");
+const activeStates = ["queued", "running", "rendering"];
+let catalog, jobId, poll, requestVersion = 0;
+let latest = null, timelines = {}, videos = {}, selectedMethod = "", chosenStep = 1;
+
+async function request(url, options) {
+  const response = await fetch(url, options);
+  if (!response.ok) {
+    const type = response.headers.get("Content-Type") ?? "";
+    const data = type.includes("application/json") ? await response.json() : null;
+    throw new Error(data?.error ?? `Request failed (${response.status})`);
+  }
+  return response.json();
+}
+
+function node(tag, text, className) {
+  const item = document.createElement(tag);
+  if (text !== undefined) item.textContent = text;
+  if (className) item.className = className;
+  return item;
+}
+
+function options(select, choices, preferred = select.value) {
+  select.replaceChildren(...choices.map(([value, label]) => new Option(label, value)));
+  if (choices.some(([value]) => String(value) === String(preferred))) select.value = preferred;
+}
+
+function shiftedName(variant) {
+  if (variant === "nominal") return "Nominal scene";
+  const [family, shift] = variant.split("/");
+  const label = displayWords(family);
+  const cm = Math.round(Number(shift.slice(1))*100);
+  return `${label[0].toUpperCase()}${label.slice(1)} · ${shift[0].toUpperCase()} ${cm > 0 ? "+" : ""}${cm} cm`;
+}
+
+function updateCase() {
+  const task = Number($("task").value);
+  const cases = catalog.cases.filter((c) => c.task_id === task);
+  options($("init"), [...new Set(cases.map((c) => c.init_state_idx))].map((i) => [i, i]));
+  const starts = cases.filter((c) => c.init_state_idx === Number($("init").value));
+  options($("seed"), [...new Set(starts.map((c) => c.seed))].map((seed) => [seed, seed]));
+  const choices = starts.filter((c) => c.seed === Number($("seed").value));
+  options($("variant"), choices.map((c) => [
+    c.variant_id, shiftedName(c.variant_id) + (c.status === "valid" ? "" : ` · ${c.status}`),
+  ]), $("variant").value || "goal_only/x+0.05");
+  $("instruction").textContent = catalog.instructions[task] ?? "";
+  const choice = choices.find((c) => c.variant_id === $("variant").value);
+  $("provisional-box").hidden = choice?.reference !== "provisional";
+  $("profile-label").hidden = $("mode").value === "replay";
+  $("profile").disabled = $("mode").value === "replay";
+  const message = [];
+  if (choice?.status !== "valid") message.push(...(choice?.reasons ?? []).map(displayWords));
+  if (choice?.reference === "verified") message.push("Replay-verified VLA reference.");
+  if (choice?.reference === "provisional") message.push("Provisional reference for development.");
+  if (choice && !["verified", "provisional"].includes(choice.reference)) {
+    message.push("This initial state has no usable VLA reference.");
+  }
+  if (choice && !choice.supported) message.push("This task's MPPI phase profile is unsupported.");
+  $("case-note").textContent = message.join(" ");
+  $("run").disabled = activeStates.includes(latest?.state) || !choice || choice.status !== "valid" ||
+    !["verified", "provisional"].includes(choice.reference) ||
+    (choice.reference === "provisional" && !$("provisional").checked) ||
+    (!choice.supported && $("mode").value === "mppi");
+}
+
+function artifact(name) {
+  return `/files/${jobId}/${name}`;
+}
+
+function linksFor(container, targets) {
+  container.replaceChildren();
+  for (const [label, target] of targets) {
+    const link = node("a", label);
+    link.href = artifact(target);
+    link.target = "_blank";
+    link.rel = "noopener";
+    container.append(link);
+  }
+}
+
+function resultCards() {
+  $("results").replaceChildren();
+  for (const [method, result] of Object.entries(latest.results ?? {})) {
+    const card = node("article", undefined, "result");
+    card.append(node("h3", methodNames[method]));
+    const answer = result.official_success ? "LIBERO success" :
+      result.reason === "episode_cap" ? "Step limit reached" :
+        result.status === "failure" ? "Stopped without success" : displayWords(result.status);
+    card.append(node("strong", answer, result.official_success ? "success" : "failure"));
+    card.append(node("p", `${result.steps} executed steps` +
+      (result.failure_phase ? ` · ${displayWords(result.failure_phase)}` : "")));
+    if (result.reason) card.append(node("p", displayWords(result.reason)));
+    if (result.method_case?.validation_status) {
+      card.append(node("p", `Reference: ${result.method_case.validation_status}`));
+    }
+    if (method === "mppi" && latest.mppi_config) {
+      card.append(node("p", `Settings: ${latest.mppi_config.split(/[\\/]/).at(-1)}`));
+    }
+    if (result.error) card.append(node("p", result.error, "error"));
+    if (result.planning?.reference_hold_actions) {
+      const phases = Object.entries(result.planning.reference_hold_actions);
+      if (phases.length) card.append(node("p", `Extra steps: ${phases.map(([p, n]) => `${displayWords(p)} ${n}`).join(" · ")}`));
+    }
+    const summary = node("details");
+    summary.append(node("summary", "Runtime and candidate counts"));
+    rows(summary, [
+      ["Reset match", result.reset_match],
+      ["Wall time (s)", result.timings_s?.total?.toFixed(2)],
+      ["Planning time (s)", result.timings_s?.planning?.toFixed(2)],
+      ["Candidate sequences", result.counters?.candidates],
+      ["Predicted control steps", result.counters?.simulated_steps],
+      ["Final reference cursor", result.planning?.reference_cursor],
+      ["Final recorded horizon", result.planning?.recorded_horizon],
+      ["Final valid candidates", result.planning?.valid_candidates],
+      ["Final candidates needing exact checks", result.planning?.exact_checks_required],
+    ]);
+    card.append(summary);
+    $("results").append(card);
+  }
+  if (latest.error) $("results").append(node("p", latest.error, "error"));
+}
+
+function phaseAt(step, phases) {
+  return phases.find((phase) => phase.first <= step && step <= phase.last);
+}
+
+function rows(target, values) {
+  const list = node("dl", undefined, "detail-grid");
+  for (const [label, value] of values) {
+    const item = node("div");
+    item.append(node("dt", label), node("dd", value === null || value === undefined ? "—" : value));
+    list.append(item);
+  }
+  target.append(list);
+}
+
+function vector(values) {
+  return Array.isArray(values) ? values.map((v) => Number(v).toFixed(3)).join(", ") : "—";
+}
+
+function selectStep(step, seek = true) {
+  const timeline = timelines[selectedMethod];
+  const current = timeline?.steps[step - 1];
+  if (!current) return;
+  chosenStep = step;
+  $("step").value = step;
+  $("step-value").textContent = step;
+  const phase = phaseAt(step, timeline.phases);
+  for (const item of $("phase-list").children) {
+    item.setAttribute("aria-pressed", String(Number(item.dataset.first) === phase?.first));
+  }
+  const details = $("step-detail");
+  details.replaceChildren();
+  const plan = current.plan;
+  rows(details, [
+    ["Phase", displayWords(current.phase)],
+    ["Active mask", plan ? plan.mask.join(", ") || "None" : "Recorded action"],
+    ["Planner result", displayWords(current.reason) || "—"],
+    ["Reference cursor", plan?.reference_cursor],
+    ["Window", plan ? `${plan.recorded_horizon} recorded · ${plan.horizon} planned` : null],
+    ["Candidates", plan?.valid_candidates !== null && plan?.valid_candidates !== undefined ?
+      `${plan.valid_candidates} / ${plan.samples}` : null],
+  ]);
+  const log = node("details");
+  log.append(node("summary", "Actions, costs and phase guard measurements"));
+  const finite = plan?.scores?.filter(Number.isFinite) ?? [];
+  const best = finite.length ? plan.scores.indexOf(Math.min(...finite)) : -1;
+  rows(log, [
+    ["Action order", plan?.action_order?.join(", ") ?? "dx, dy, dz, drot_x, drot_y, drot_z, gripper"],
+    ["Executed action", vector(current.action)], ["Reference action", vector(plan?.nominal_action)],
+    ["MPPI correction", vector(plan?.correction)], ["Target XYZ (m)", vector(plan?.target_xyz)],
+    ["Lowest candidate score", finite.length ? Math.min(...finite).toFixed(3) : null],
+    ["Best candidate goal cost", plan?.goal_cost?.[best]?.toFixed(3)],
+    ["Best candidate clearance cost", plan?.clearance_cost?.[best]?.toFixed(3)],
+    ["Reference mode", plan?.reference_mode ? displayWords(plan.reference_mode) : null],
+    ["FSM decision", plan?.phase_reason ? displayWords(plan.phase_reason) : null],
+    ...Object.entries(plan?.guard_metrics ?? {}).map(([key, value]) => [
+      displayWords(key), typeof value === "number" ? value.toFixed(4) : String(value),
+    ]),
+  ]);
+  details.append(log);
+  const map = $("phase-map");
+  const hasMap = selectedMethod === "mppi" && phase && timeline.steps[phase.first - 1]?.plan &&
+    latest.state === "done";
+  $("phase-map-panel").hidden = !hasMap;
+  if (hasMap) {
+    const src = artifact(`mppi/phase-${String(phase.first).padStart(3, "0")}.png`);
+    if (map.getAttribute("src") !== src) map.src = src;
+  }
+  if (seek && videos[selectedMethod]) videos[selectedMethod].currentTime = step / timeline.fps;
+}
+
+function phasePanel() {
+  const available = Object.keys(timelines);
+  if (latest.method && latest.state === "running" && !available.includes(latest.method)) {
+    available.push(latest.method);
+  }
+  if (!available.includes(selectedMethod)) {
+    selectedMethod = available.includes("mppi") ? "mppi" : available[0] ?? "";
+  }
+  const timeline = timelines[selectedMethod];
+  const phases = timeline?.phases ?? (selectedMethod === latest.method ? latest.phases : []) ?? [];
+  $("phase-panel").hidden = phases.length === 0;
+  if (!phases.length) return;
+  const selector = $("view-method");
+  selector.hidden = available.length < 2;
+  options(selector, available.map((name) => [name, methodNames[name] + (timelines[name] ? "" : " (live)")]), selectedMethod);
+  $("phase-list").replaceChildren(...phases.map((phase) => {
+    const button = node("button", displayWords(phase.phase), "phase");
+    button.type = "button";
+    button.dataset.first = phase.first;
+    button.disabled = !timeline;
+    button.append(node("small", `Steps ${phase.first}–${phase.last}`));
+    button.addEventListener("click", () => selectStep(phase.first));
+    return button;
+  }));
+  $("step-controls").hidden = !timeline?.steps.length;
+  if (timeline?.steps.length) {
+    $("step").max = timeline.steps.length;
+    selectStep(Math.min(chosenStep, timeline.steps.length), false);
+  }
+}
+
+function addVideo(name, timeline) {
+  const card = node("section", undefined, "result");
+  card.append(node("h3", methodNames[name]));
+  const video = node("video");
+  video.src = artifact(`${name}/video.mp4`);
+  video.controls = true;
+  video.preload = "metadata";
+  video.addEventListener("timeupdate", () => {
+    if (selectedMethod === name && !video.paused) {
+      const step = Math.min(timeline.steps.length, Math.round(video.currentTime*timeline.fps));
+      if (step && step !== chosenStep) selectStep(step, false);
+    }
+  });
+  const speed = node("select");
+  speed.setAttribute("aria-label", `${methodNames[name]} video speed`);
+  options(speed, [[0.25, "0.25×"], [0.5, "0.5×"], [1, "1×"]], 1);
+  speed.addEventListener("change", () => { video.playbackRate = Number(speed.value); });
+  const speedLabel = node("label", "Playback speed", "playback-speed");
+  speedLabel.append(speed);
+  card.append(video, speedLabel);
+  $("videos").append(card);
+  videos[name] = video;
+}
+
+function showPlots(plots) {
+  const names = {trajectory: "End-effector motion", planning: "MPPI planner diagnostics",
+    geometry: "Live grasp and placement measurements",
+    mppi_map: "MPPI before-and-after height maps", replay_map: "Replay before-and-after height maps"};
+  $("plots").replaceChildren();
+  for (const [key, path] of Object.entries(plots ?? {})) {
+    const section = node("article", undefined, "plot");
+    section.append(node("h2", names[key] ?? key));
+    const image = node("img");
+    image.src = artifact(path);
+    image.alt = names[key] ?? key;
+    image.loading = "lazy";
+    section.append(image);
+    $("plots").append(section);
+  }
+}
+
+async function refresh(version) {
+  const status = await request(`/api/run/${jobId}`);
+  if (version !== requestVersion) return;
+  if (status.method && status.method !== latest?.method) {
+    selectedMethod = status.method;
+    chosenStep = 1;
+  }
+  latest = status;
+  $("empty").hidden = true;
+  $("output").hidden = false;
+  const {task_id: task, init_state_idx: init, variant_id: variant} = status.case;
+  $("title").textContent = shiftedName(variant);
+  $("case-id").textContent = `Task ${task} / Init ${init} / Seed ${status.case.seed}`;
+  $("run-state").textContent = displayWords(status.state);
+  $("current").textContent = status.state === "rendering" ? "Saving plots and maps" :
+    status.state === "done" ? "Recording complete" :
+      [methodNames[status.method], displayWords(status.phase)].filter(Boolean).join(" · ") || displayWords(status.state);
+  $("count").textContent = `${status.step ?? 0} / ${status.limit} steps`;
+  $("fill").style.width = `${status.state === "done" ? 100 : (status.step ?? 0)/status.limit*100}%`;
+  resultCards();
+  const targets = [["Run record", "status.json"]];
+  if (status.has_log) targets.push(["Run log", "run.log"]);
+  for (const [name, result] of Object.entries(status.results ?? {})) {
+    if (["success", "failure"].includes(result.status) && !timelines[name]) {
+      try {
+        const timeline = await request(artifact(`${name}/timeline.json`));
+        if (version !== requestVersion) return;
+        timelines[name] = timeline;
+        addVideo(name, timeline);
+      } catch (error) {
+        $("error").textContent = error.message;
+      }
+    }
+    if (timelines[name]) {
+      targets.push([`${methodNames[name]} timeline JSON`, `${name}/timeline.json`],
+                   [`${methodNames[name]} trace NPZ`, `${name}/trace.npz`]);
+    }
+  }
+  if (status.plots?.mppi_map) targets.push(["Final MPPI height map NPZ", "mppi/final.npz"]);
+  linksFor($("downloads"), targets);
+  phasePanel();
+  if (status.state === "done") showPlots(status.plots);
+  updateCase();
+  if (activeStates.includes(status.state)) poll = setTimeout(() => refresh(version).catch(reportError), 1800);
+  else await loadHistory();
+}
+
+function reportError(error) {
+  $("error").textContent = error.message;
+  $("run").disabled = false;
+}
+
+async function activate(id) {
+  clearTimeout(poll);
+  jobId = id;
+  timelines = {};
+  videos = {};
+  latest = null;
+  chosenStep = 1;
+  selectedMethod = "";
+  $("videos").replaceChildren();
+  $("plots").replaceChildren();
+  $("phase-map-panel").hidden = true;
+  $("error").textContent = "";
+  const url = new URL(location.href);
+  url.searchParams.set("run", id);
+  window.history.replaceState(null, "", url);
+  await refresh(++requestVersion);
+}
+
+async function loadHistory() {
+  const runs = await request("/api/runs");
+  $("recent").replaceChildren(...runs.slice(0, 8).map((entry) => {
+    const button = node("button", `Task ${entry.case.task_id} · ${shiftedName(entry.case.variant_id)} · ${entry.state}`);
+    button.addEventListener("click", () => activate(entry.id).catch(reportError));
+    return button;
+  }));
+}
+
+async function init() {
+  catalog = await request("/api/catalog");
+  const tasks = [...new Set(catalog.cases.map((c) => c.task_id))].sort((a, b) => a-b);
+  options($("task"), tasks.map((task) => [task, `Task ${task}`]), 7);
+  const profiles = catalog.profiles ?? {core: "Core"};
+  options($("profile"), Object.entries(profiles), catalog.default_profile ?? "core");
+  $("limit").max = catalog.cap;
+  $("limit").value = catalog.cap;
+  for (const id of ["task", "init", "seed", "variant", "mode", "provisional"]) {
+    $(id).addEventListener("change", updateCase);
+  }
+  $("view-method").addEventListener("change", () => {
+    selectedMethod = $("view-method").value;
+    chosenStep = 1;
+    phasePanel();
+  });
+  $("step").addEventListener("input", () => selectStep(Number($("step").value)));
+  $("case-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    $("run").disabled = true;
+    try {
+      const result = await request("/api/run", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({task: Number($("task").value), init: Number($("init").value),
+          seed: Number($("seed").value), variant: $("variant").value, mode: $("mode").value,
+          profile: $("profile").value,
+          limit: Number($("limit").value), provisional: !$("provisional-box").hidden && $("provisional").checked}),
+      });
+      await activate(result.id);
+    } catch (error) {
+      reportError(error);
+    }
+  });
+  updateCase();
+  await loadHistory();
+  const saved = new URL(location.href).searchParams.get("run");
+  if (saved && /^\d{8}-\d{6}-[a-f0-9]{8}$/.test(saved)) await activate(saved);
+}
+
+init().catch(reportError);
