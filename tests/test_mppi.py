@@ -22,11 +22,11 @@ from phase_mppi.phases import AlignmentResult, FSM, PhaseDecision, Pose
 def inputs(index=0, *, phase="MOVE_ABOVE", mask=(1, 1, 0, 0, 0, 0, 0),
            previous=None, status="verified", horizon=5, order=None, ee_z=1.25, task_id=0,
            hold_phases=(), segment_stop=10, grip_command=1.0, dz_command=0.0, guard_metrics=None,
-           missing_segment=False, live_gripper=None):
+           missing_segment=False, live_gripper=None, ee_xy=(0, 0)):
     from phase_mppi.common.contracts import CaseKey
 
     obs = observation(index, order=order, case=CaseKey(task_id, 0, 0),
-        ee_pose=Pose((0, 0, ee_z), tuple(DOWN)), gripper_qpos=(0.04, -0.04),
+        ee_pose=Pose((*ee_xy, ee_z), tuple(DOWN)), gripper_qpos=(0.04, -0.04),
         gripper_command=live_gripper,
         object_poses_wxyz={"bowl": (0.1, 0, 0.925, 1, 0, 0, 0),
                            "plate": (-0.2, 0.1, 0.905, 1, 0, 0, 0)})
@@ -121,6 +121,27 @@ def test_approach_cost_prefers_lateral_alignment_during_the_whole_descent():
         MPPIConfig(costs=CostWeights(clearance=0)))
     np.testing.assert_allclose(terms["goal"], [0, 1/3])
     assert costs[0] < costs[1]
+
+
+def test_approach_aligns_with_the_live_grasp_before_sampling_descent():
+    backend = Predictor()
+    controller = MPPI(backend, MPPIConfig(samples=8, horizon=3))
+    options = dict(phase="APPROACH", mask=(1, 1, 1, 0, 0, 0, 0), dz_command=-0.6,
+                   grip_command=-1.0)
+    misaligned = inputs(**options, guard_metrics=dict(grasp_xy_error_m=.20, grasp_xy_limit_m=.025))
+    action, _ = controller.act(*misaligned, previous_action=misaligned[1].actions[0])
+    alignment_samples = backend.batches[-1]
+    assert np.all(alignment_samples[0, :, 0] > 0.0)
+    assert np.all(alignment_samples[:, :, 2] >= 0.0)
+    assert action[2] >= 0.0
+    np.testing.assert_array_equal(alignment_samples[:, :, 6], -1.0)
+
+    aligned = inputs(1, previous=misaligned[2], ee_xy=(.18, 0), **options,
+                     guard_metrics=dict(grasp_xy_error_m=.02, grasp_xy_limit_m=.025))
+    _, report = controller.act(*aligned)
+    np.testing.assert_array_equal(backend.batches[-1][0, :, :2], 0.0)
+    np.testing.assert_array_equal(backend.batches[-1][0, :, 2], -0.6)
+    assert not report["warm_start_used"]
 
 
 def test_weights_handle_flat_single_extreme_partial_invalid_and_all_invalid():

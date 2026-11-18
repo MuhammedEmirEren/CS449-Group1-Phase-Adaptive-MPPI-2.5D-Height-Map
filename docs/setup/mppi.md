@@ -25,9 +25,10 @@ can search from that neutral prior using the same mask, live target and costs.
 The remaining gripper and retreat actions follow live phase guards.
 
 During APPROACH, the goal also scores XY alignment across the predicted descent.
-Within the grasp alignment tolerance, the lateral prior is neutral and MPPI can
-sample small corrections. If the tool reaches grasp height outside that tolerance,
-the prior pauses descent while the planner recenters.
+Outside the live grasp XY tolerance, the prior points toward the grasp target and
+the planner samples only level or upward Z commands. Once the gripper is aligned,
+the planner can descend with a neutral lateral prior and small XY corrections.
+All candidates still pass through the same height-map clearance checks.
 
 In `PLACE`, once the bowl is within the release height band, the prior stops
 inheriting downward motion while the bowl is outside the release XY limit.

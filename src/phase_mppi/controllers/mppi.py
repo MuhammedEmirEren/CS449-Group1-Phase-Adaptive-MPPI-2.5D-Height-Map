@@ -171,20 +171,29 @@ class MPPI:
             if not exhausted:
                 diagnostics["reference_mode"] = "recorded_with_hold_padding"
         mask = np.array(phase_output.action_mask, dtype=bool)
+        search_low = low.copy()
+        approach_aligning = False
         if phase_output.phase.value == "APPROACH":
             metrics = phase_output.decision.guard_metrics
             xy_limit = metrics.get("grasp_xy_limit_m")
             if xy_limit is not None:
-                xy_error = metrics["grasp_xy_error_m"]
-                if xy_error <= xy_limit:
-                    for axis in ("dx", "dy"):
-                        i = state.controller.order.index(axis)
-                        if mask[i]:
-                            nominal[:, i] = np.clip(0.0, low[i], high[i])
-                elif metrics["grasp_height_error_m"] <= metrics["grasp_z_limit_m"]:
-                    z = state.controller.order.index("dz")
-                    if mask[z]:
-                        np.maximum(nominal[:, z], np.clip(0.0, low[z], high[z]), out=nominal[:, z])
+                approach_aligning = metrics["grasp_xy_error_m"] > xy_limit
+                controller = state.controller
+                arm_order = tuple(name for name in controller.order if name != "gripper")
+                offset = np.asarray(phase_output.target_pose.xyz) - state.ee_pose.xyz
+                for axis, error in zip(TRANSLATIONS, offset):
+                    i = controller.order.index(axis)
+                    if not mask[i]:
+                        continue
+                    j = arm_order.index(axis)
+                    output = (controller.output_low[j], controller.output_high[j])
+                    if axis != "dz":
+                        correction = error / h if approach_aligning else 0.0
+                        nominal[:, i] = np.interp(correction, output, (low[i], high[i]))
+                    elif approach_aligning:
+                        # Keep the search horizontal or upward until the live gripper is aligned.
+                        search_low[i] = np.interp(0.0, output, (low[i], high[i]))
+                        np.maximum(nominal[:, i], search_low[i], out=nominal[:, i])
         if phase_output.phase.value == "PLACE":
             metrics = phase_output.decision.guard_metrics
             z = state.controller.order.index("dz")
@@ -198,14 +207,14 @@ class MPPI:
         if any(mask[i] for i, name in enumerate(state.controller.order) if name not in TRANSLATIONS):
             raise ValueError("phase-adaptive MPPI preserves nominal rotation and gripper")
         active = np.flatnonzero(mask & (sigma > 0))
-        warm_key = (phase_output.phase, aligned.segment, tuple(mask))
+        warm_key = (phase_output.phase, aligned.segment, tuple(mask), approach_aligning)
         reuse = (self._warm_key == warm_key and self._next_cursor == aligned.cursor
                  and state.state_index == self._last_index + 1)
         residual = np.zeros_like(nominal)
         if reuse:
             length = min(h, len(self._residual))
             residual[:length] = self._residual[:length]
-        center = np.clip(nominal + residual * mask, low, high)
+        center = np.clip(nominal + residual * mask, search_low, high)
         center[:, ~mask] = nominal[:, ~mask]
         previous = previous_action
         if previous is None:
@@ -229,7 +238,7 @@ class MPPI:
         candidates = np.broadcast_to(nominal, (config.samples, h, 7)).copy()
         noise = self.rng.normal(size=(config.samples, h, len(active))) * sigma[active]
         proposed = center[:, active] + noise
-        bounded = np.clip(proposed, low[active], high[active])
+        bounded = np.clip(proposed, search_low[active], high[active])
         candidates[:, :, active] = bounded
         candidates[0] = nominal
         if config.samples > 1:
@@ -270,7 +279,7 @@ class MPPI:
             diagnostics.update(status="fallback", reason="all_candidates_invalid", delta_action=[0.0]*7)
             return self._finish(state, fingerprint, nominal[0].copy(), diagnostics, started)
         updated = center + np.einsum("k,khd->hd", weights, candidates - center)
-        updated = np.clip(updated, low, high)
+        updated = np.clip(updated, search_low, high)
         updated[:, ~mask] = nominal[:, ~mask]
         correction = updated - nominal
         # Execute-prefix length is one. A changed phase/segment/cursor discards this
