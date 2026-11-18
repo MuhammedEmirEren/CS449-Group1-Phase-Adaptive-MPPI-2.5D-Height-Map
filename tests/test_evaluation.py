@@ -382,6 +382,32 @@ def test_reference_tail_grasp_only_lifts_after_bilateral_contact(contact, xy_err
     assert mode == "grasp_close_after_reference"
 
 
+@pytest.mark.parametrize("task, variant, phase, status, authorized, grip, use_pickup", [
+    (5, "goal_only/x+0.05", "APPROACH", "running", True, -1, True),
+    (5, "goal_only/x+0.05", "LIFT", "running", True, 1, True),
+    (5, "goal_only/x+0.05", "LIFT", "running", True, -1, False),
+    (5, "goal_only/x+0.05", "TRANSPORT", "running", True, 1, False),
+    (5, "goal_only/x+0.05", "GRASP", "fallback_required", True, 1, False),
+    (5, "goal_only/x+0.05", "GRASP", "running", False, 1, False),
+    (5, "object_only/x+0.10", "GRASP", "running", True, 1, False),
+    (0, "goal_only/x+0.05", "GRASP", "running", True, 1, False),
+])
+def test_task5_pickup_reuses_recorded_motion_until_live_handoff(task, variant, phase, status,
+                                                               authorized, grip, use_pickup):
+    from phase_mppi.evaluation.mppi_method import recorded_pickup_action
+
+    controller = SimpleNamespace(order=("dx", "dy", "dz", "drot_x", "drot_y", "drot_z", "gripper"))
+    state = SimpleNamespace(case=CaseKey(task, 2, 0, variant), controller=controller,
+                            state_index=1, official_success=False)
+    decision = SimpleNamespace(phase=phase, status=status, planning_allowed=authorized)
+    reference = SimpleNamespace(controller=controller, actions=((0,) * 7, (.1, 0, 0, 0, 0, 0, grip)))
+    result = recorded_pickup_action(SimpleNamespace(observation=state, decision=decision), reference)
+    if use_pickup:
+        np.testing.assert_array_equal(result, reference.actions[1])
+    else:
+        assert result is None
+
+
 def test_reset_must_reproduce_the_manifest(fake_runtime):
     fake_runtime.hash = "other machine"
     fake_runtime.poses = {"bowl": (5e-8,) * 7}

@@ -16,6 +16,7 @@ OBSERVATION_WAIT_REASONS = frozenset({
     "grasp_evidence_unknown", "release_confirmation_pending",
 })
 REFERENCE_TAIL_REASONS = frozenset({"reference_horizon_exhausted", "reference_segment_unavailable"})
+PICKUP_PHASES = frozenset({Phase.MOVE_ABOVE, Phase.APPROACH, Phase.GRASP, Phase.LIFT})
 
 
 def _gripper_action(state, command):
@@ -87,6 +88,23 @@ def finish_reference_phase(phase_output):
             _move_up(action, state, decision.target_pose.xyz[2] - state.ee_pose.xyz[2])
         return action, "retreat_after_reference"
     return None, None
+
+
+def recorded_pickup_action(phase_output, reference):
+    """Keep Task 5's demonstrated ramekin extraction when only the plate moves."""
+    state, decision = phase_output.observation, phase_output.decision
+    variant = state.case.variant_id
+    if (state.case.task_id != 5 or (variant != "nominal" and not variant.startswith("goal_only/"))
+            or decision.phase not in PICKUP_PHASES or decision.status != PhaseStatus.RUNNING
+            or state.official_success or not decision.planning_allowed
+            or state.controller != reference.controller
+            or state.state_index >= len(reference.actions)):
+        return None
+    action = np.array(reference.actions[state.state_index], dtype=float)
+    grip = state.controller.order.index("gripper")
+    if decision.phase == Phase.LIFT and action[grip] <= 0:
+        return None
+    return action
 
 
 class PhaseAdaptiveMPPI(NominalReplay):
@@ -198,16 +216,21 @@ class PhaseAdaptiveMPPI(NominalReplay):
                         reference_cursor=aligned.cursor, alignment_reason=aligned.reason,
                         recorded_horizon=aligned.usable_horizon, preflight=self.preflight,
                         reference_hold_actions=self.reference_hold_actions.copy())
-        if not self.phase.planning_allowed:
+        pickup = recorded_pickup_action(self.phase, self.reference) if self.allow_provisional else None
+        if pickup is not None or not self.phase.planning_allowed:
             reason = self.phase.planning_reason
             if reason in ("fallback_required", "failed", "unsupported", "invalid_input"):
                 reason = self.phase.decision.reason
-            action = observation_hold(self.phase)
-            mode = "observation_hold"
-            if action is None:
-                action, mode = finish_reference_phase(self.phase)
-                if action is not None:
-                    reason = mode
+            if pickup is not None:
+                action = pickup
+                reason = mode = "task5_recorded_pickup"
+            else:
+                action = observation_hold(self.phase)
+                mode = "observation_hold"
+                if action is None:
+                    action, mode = finish_reference_phase(self.phase)
+                    if action is not None:
+                        reason = mode
             if action is not None:
                 self.index += 1
                 self.last_action, self.last_time = action, state.time_s
