@@ -9,8 +9,8 @@ from typing import Mapping
 import numpy as np
 
 from phase_mppi.phases.guards import (
-    grasp_evidence, guard_metrics, hysteresis, in_descent_corridor, load_profile, motion_metrics,
-    rotation_distance,
+    descent_alignment, grasp_evidence, guard_metrics, hysteresis, in_descent_corridor, load_profile,
+    motion_metrics, rotation_distance,
 )
 from phase_mppi.phases.targets import capture_held, phase_target, relative_transform
 
@@ -469,8 +469,16 @@ def advance(observation, memory=None, task_profile=None):
 
     target = phase_target(current.phase, observation, current.held_object, profile)
     if current.phase not in {"START", "RECOVER", "PRE_EXTRACT", "DONE"} and current.status == "running":
-        error = _phase_error(current.phase, metrics, observation, target, profile)
-        if current.best_error is None or error < current.best_error - profile.value("progress_epsilon_m"):
+        alignment = descent_alignment(current.phase, metrics)
+        centering = alignment is not None and alignment[0] > alignment[1]
+        before = None
+        if alignment is not None and current.phase == previous.phase:
+            before = descent_alignment(current.phase, dict(previous.guard_metrics))
+        was_centering = before is not None and before[0] > before[1]
+        error = alignment[0] if centering else _phase_error(current.phase, metrics, observation, target, profile)
+        # Start a fresh error baseline when the controller changes which axes it can correct.
+        if (current.best_error is None or centering != was_centering
+                or error < current.best_error - profile.value("progress_epsilon_m")):
             current = replace(current, best_error=error, last_progress_at=observation.time_s)
         elapsed = observation.time_s - current.entered_at
         stalled = observation.time_s - current.last_progress_at >= profile.value("stall_timeout_s")

@@ -212,6 +212,18 @@ def in_descent_corridor(xy_error_m, height_above_goal_m, profile):
     return bool(xy_error_m <= radius + 1e-9)
 
 
+def descent_alignment(phase, metrics):
+    """Return the live XY error and limit for a phase that centers before descent."""
+    if phase == "APPROACH":
+        error_key, limit_key = "grasp_xy_error_m", "grasp_xy_limit_m"
+    elif phase == "PLACE":
+        error_key, limit_key = "placement_xy_error_m", "release_xy_limit_m"
+    else:
+        return None
+    error, limit = metrics.get(error_key), metrics.get(limit_key)
+    return (error, limit) if error is not None and limit is not None else None
+
+
 def rotation_distance(first, second):
     cosine = (np.trace(np.asarray(first).T @ np.asarray(second)) - 1) / 2
     return float(np.arccos(np.clip(cosine, -1, 1)))

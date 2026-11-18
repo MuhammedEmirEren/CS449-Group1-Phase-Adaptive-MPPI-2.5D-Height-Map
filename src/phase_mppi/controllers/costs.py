@@ -3,6 +3,7 @@
 import numpy as np
 
 from phase_mppi.heightmaps import clearance_features
+from phase_mppi.phases.guards import descent_alignment
 
 
 def trajectory_costs(rollouts, actions, nominal, previous_action, phase_output, height_map, config):
@@ -33,14 +34,20 @@ def trajectory_costs(rollouts, actions, nominal, previous_action, phase_output, 
         # A finite 2.5D cost cannot certify free space under a drawer/overhang.
         valid[ids] &= ~features.requires_exact_check | rollouts.exact_collision_checked[ids]
         axes = ["xyz".index(axis) for axis in config.goal_axes]
+        phase = phase_output.phase.value
+        target = np.array(phase_output.target_pose.xyz)
+        alignment = descent_alignment(phase, phase_output.decision.guard_metrics)
+        if phase == "PLACE" and alignment is not None and alignment[0] > alignment[1]:
+            # Descent is blocked while centering. Score height relative to the live pose.
+            target[2] = phase_output.observation.ee_pose.xyz[2]
         final = positions[np.arange(len(ids)), lengths - 1]
-        error = final[:, axes] - np.asarray(phase_output.target_pose.xyz)[axes]
+        error = final[:, axes] - target[axes]
         terms["goal"][ids] = np.sum(error**2, axis=1) / config.costs.goal_scale_m**2
         xy = [axis for axis in axes if axis < 2]
-        if phase_output.phase.value == "APPROACH" and xy:
-            lateral = positions[:, :, xy] - np.asarray(phase_output.target_pose.xyz)[xy]
+        if phase in ("APPROACH", "PLACE") and xy:
+            lateral = positions[:, :, xy] - target[xy]
             lateral_cost = np.sum(lateral**2, axis=-1)
-            limit = phase_output.decision.guard_metrics.get("grasp_xy_limit_m", config.costs.goal_scale_m / 2)
+            limit = alignment[1] if alignment is not None else config.costs.goal_scale_m / 2
             terms["goal"][ids] += np.where(used, lateral_cost, 0).sum(axis=1) / (lengths * limit**2)
         # np.where avoids 0 * inf for terminal padding and rejected map cells.
         terms["clearance"][ids] = (np.where(used, features.step_cost, 0).sum(axis=1)

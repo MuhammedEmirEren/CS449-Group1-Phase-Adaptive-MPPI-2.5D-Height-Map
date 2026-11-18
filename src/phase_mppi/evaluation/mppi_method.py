@@ -73,7 +73,9 @@ def finish_reference_phase(phase_output):
         in_z = metrics["grasp_z_error_m"] <= metrics["grasp_z_limit_m"]
         contact = metrics["grasp_evidence"] is True
         command = state.controller.high[grip]
-        if in_xy and (in_z or contact) and command > 0:
+        # The pose gate locates the bowl before contact. A bilateral grip can
+        # sit off that pose and still needs the FSM's upward co-motion check.
+        if (contact or (in_xy and in_z)) and command > 0:
             action = _gripper_action(state, command)
             if action is not None and contact:
                 lift = decision.target_pose.xyz[2] - state.ee_pose.xyz[2]

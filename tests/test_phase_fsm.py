@@ -763,6 +763,37 @@ def test_place_counts_lateral_progress_at_plate_height():
     assert decision.phase == "RELEASE"
 
 
+def test_place_counts_centering_progress_even_when_the_bowl_rises():
+    obs, decision, task_profile = at_transport()
+    delta = np.asarray((*obs.plate.xyz[:2], obs.plate_height_m + 0.14)) - obs.bowl.xyz
+    obs = next_frame(obs, ee=shift(obs.ee, delta), bowl=shift(obs.bowl, delta))
+    decision = advance(obs, decision.next_memory, task_profile)
+    assert decision.phase == "PLACE"
+
+    delta = [0.07, 0, 0]
+    obs = next_frame(obs, ee=shift(obs.ee, delta), bowl=shift(obs.bowl, delta))
+    decision = advance(obs, decision.next_memory, task_profile)
+    initial_distance = decision.guard_metrics["placement_distance_m"]
+    frames = int(task_profile.value("stall_timeout_s") / obs.dt) + 2
+    for _ in range(frames):
+        delta = [-0.0005, 0, 0.001]
+        obs = next_frame(obs, ee=shift(obs.ee, delta), bowl=shift(obs.bowl, delta))
+        decision = advance(obs, decision.next_memory, task_profile)
+        assert decision.phase == "PLACE" and decision.planning_allowed
+    assert decision.guard_metrics["placement_distance_m"] > initial_distance
+
+    delta = [obs.plate.xyz[0] - obs.bowl.xyz[0], 0, 0]
+    obs = next_frame(obs, ee=shift(obs.ee, delta), bowl=shift(obs.bowl, delta))
+    decision = advance(obs, decision.next_memory, task_profile)
+    assert decision.next_memory.best_error == decision.guard_metrics["placement_distance_m"]
+    assert decision.next_memory.last_progress_at == obs.time_s
+
+    for _ in range(frames):
+        obs = next_frame(obs)
+        decision = advance(obs, decision.next_memory, task_profile)
+    assert decision.status == "fallback_required" and decision.reason == "phase_stalled"
+
+
 @pytest.mark.parametrize("possession", ["missing", "lost", "unknown"])
 def test_diagonal_placement_handoff_requires_current_possession(possession):
     obs, decision, task_profile = descent_case("TRANSPORT")

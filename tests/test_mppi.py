@@ -125,6 +125,23 @@ def test_approach_cost_prefers_lateral_alignment_during_the_whole_descent():
     assert costs[0] < costs[1]
 
 
+@pytest.mark.parametrize("offset, preferred", [(0.03, 0), (0.02, 1)])
+def test_place_cost_targets_current_height_while_centering(offset, preferred):
+    state, _, phase, height_map = inputs(
+        phase="PLACE", mask=(1, 1, 1, 0, 0, 0, 0), ee_xy=(0.2 - offset, 0), ee_z=1.45,
+        guard_metrics=dict(placement_xy_error_m=offset, release_xy_limit_m=0.025))
+    xyz = np.broadcast_to(phase.target_pose.xyz, (2, 3, 3)).copy()
+    xyz[0, :, 2] = state.ee_pose.xyz[2]
+    xyz[1, :2, 0] += 0.03
+    actions = np.zeros((2, 3, 7))
+    costs, _, _ = trajectory_costs(
+        RolloutBatch(xyz, "surrogate", ee_quat_xyzw=state.ee_pose.quat_xyzw),
+        actions, actions[0], actions[0, 0], phase, height_map,
+        MPPIConfig(costs=CostWeights(clearance=0)))
+    assert np.isfinite(costs).all()
+    assert costs[preferred] < costs[1 - preferred]
+
+
 def test_approach_aligns_with_the_live_grasp_before_sampling_descent():
     backend = Predictor()
     controller = MPPI(backend, MPPIConfig(samples=8, horizon=3))
