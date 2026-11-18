@@ -44,8 +44,11 @@ class MPPIConfig:
         "TRANSPORT": {"goal_axes": ("x", "y")},
         "LIFT": {"goal_axes": ("z",)},
     })
+    transport_live_xy_prior: bool = False
 
     def __post_init__(self):
+        if type(self.transport_live_xy_prior) is not bool:
+            raise ValueError("transport_live_xy_prior must be a boolean")
         for name in ("samples", "horizon", "seed"):
             value = getattr(self, name)
             if type(value) is not int or value < (1 if name in ("samples", "horizon") else 0):

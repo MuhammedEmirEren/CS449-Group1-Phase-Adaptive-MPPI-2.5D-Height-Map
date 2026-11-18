@@ -182,8 +182,9 @@ class MPPI:
         aligning = False
         phase = phase_output.phase.value
         alignment = descent_alignment(phase, phase_output.decision.guard_metrics)
-        if alignment is not None:
-            aligning = alignment[0] > alignment[1]
+        live_transport = phase == "TRANSPORT" and config.transport_live_xy_prior
+        if alignment is not None or live_transport:
+            aligning = alignment is not None and alignment[0] > alignment[1]
             controller = state.controller
             arm_order = tuple(name for name in controller.order if name != "gripper")
             offset = np.asarray(phase_output.target_pose.xyz) - state.ee_pose.xyz
@@ -194,7 +195,7 @@ class MPPI:
                 j = arm_order.index(axis)
                 output = (controller.output_low[j], controller.output_high[j])
                 if axis != "dz":
-                    correction = error / h if aligning or phase == "PLACE" else 0.0
+                    correction = error / h if aligning or phase == "PLACE" or live_transport else 0.0
                     nominal[:, i] = np.interp(correction, output, (low[i], high[i]))
                 elif aligning:
                     # Keep the search horizontal or upward until the live target is aligned.

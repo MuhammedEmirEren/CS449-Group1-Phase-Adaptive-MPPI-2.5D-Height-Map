@@ -163,6 +163,19 @@ def test_approach_aligns_with_the_live_grasp_before_sampling_descent():
     assert not report["warm_start_used"]
 
 
+def test_transport_prior_points_back_to_live_target_after_overshoot():
+    backend = Predictor()
+    controller = MPPI(backend, MPPIConfig(samples=4, horizon=4, transport_live_xy_prior=True))
+    state, reference, phase, height_map = inputs(
+        phase="TRANSPORT", ee_xy=(0.35, -0.1), dz_command=0.2)
+    action, _ = controller.act(state, reference, phase, height_map)
+    prior = backend.batches[-1][0]
+    assert np.all(prior[:, 0] < 0)  # The recording continues in positive X.
+    assert np.all(prior[:, 1] > 0)
+    np.testing.assert_allclose(prior[:, 2:], np.asarray(reference.actions)[:4, 2:])
+    assert action[0] < 0
+
+
 def test_weights_handle_flat_single_extreme_partial_invalid_and_all_invalid():
     np.testing.assert_allclose(softmin_weights([3, 3], 1), [.5, .5])
     np.testing.assert_array_equal(softmin_weights([2], 1), [1])
