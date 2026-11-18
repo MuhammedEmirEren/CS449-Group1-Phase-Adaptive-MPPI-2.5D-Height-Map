@@ -1,5 +1,8 @@
 # Development scripts
 
+Use [the trajectory inspector](../docs/setup/inspect_case.md) to run one local
+LIBERO task and variant with annotated videos, phase diagnostics, and height maps.
+
 `check_mppi_core.py` runs the phase-adaptive core against a real registered
 reference and archived height map, with an explicitly kinematic predictor and
 diagnostic phase fixture. It writes candidate terms/weights and separate backend

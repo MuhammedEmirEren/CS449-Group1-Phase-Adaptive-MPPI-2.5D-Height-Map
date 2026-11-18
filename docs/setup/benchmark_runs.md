@@ -73,6 +73,9 @@ it must not be counted as a model failure or fixed by weakening the tolerance.
 
 ## Local: run the simulator without VLA
 
+For one case with annotated videos, phase plots and before-and-after maps, use
+the [trajectory inspector](inspect_case.md).
+
 From the repository folder in PowerShell (or omit the `wsl … --` prefix inside
 Ubuntu):
 

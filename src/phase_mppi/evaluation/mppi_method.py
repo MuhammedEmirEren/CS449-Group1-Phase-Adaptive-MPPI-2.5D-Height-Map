@@ -10,13 +10,14 @@ from phase_mppi.evaluation.methods import REPO, Decision, MethodSkip, NominalRep
 class PhaseAdaptiveMPPI(NominalReplay):
     name = "phase_adaptive_mppi"
 
-    def __init__(self, run_id, *, config_path=None, allow_provisional=False):
+    def __init__(self, run_id, *, config_path=None, allow_provisional=False, on_plan=None):
         from phase_mppi.controllers import load_config
         from phase_mppi.phases.configuration import load_configuration
 
         super().__init__(run_id, allow_provisional=allow_provisional)
         self.config = load_config(config_path)
         self.phase_config = load_configuration(REPO / "configs/phases")
+        self.on_plan = on_plan
         self.worker = self.reference = self.source = None
 
     def identity(self):
@@ -122,6 +123,8 @@ class PhaseAdaptiveMPPI(NominalReplay):
                         "simulated_steps": self.preflight["simulator_steps"]}
         action, report = self.controller.act(state, self.reference, self.phase, self.height_map)
         timings["planning"] = perf_counter() - tick
+        if self.on_plan is not None:
+            self.on_plan(self.phase, self.height_map, report)
         counters["candidates"] = counters.get("candidates", 0) + report["candidate_sequences"]
         counters["simulated_steps"] = counters.get("simulated_steps", 0) + report["simulator_steps"]
         planning.update(usable_horizon=report["horizon"], preflight=self.preflight,

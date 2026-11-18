@@ -9,15 +9,17 @@ OpenVLA-OFT and full continuous-arm MPPI on the same cases.
 28 original task successes and 26 strictly replay-verified references. Task 5 init 2
 is additionally available through an explicit provisional MPPI-development opt-in.
 See [the dataset record](data/manifests/20261019T210917210892Z/README.md).
-Later controllers remain planned; no MPPI success or speedup has been measured.
+Task 7 has reached native LIBERO success in a local MPPI trial with a +5 cm
+goal shift. See the [single-case trajectory inspector](docs/setup/inspect_case.md)
+to run and review selected scenes.
 
 2.5D height maps and phase-aware clearance features are implemented and validated
 offline on all 30 recorded episodes; see [the height-map contract](docs/architecture/heightmaps.md)
 and [its validation record](docs/reports/heightmaps/acceptance.md).
 
 Portable phase contracts, configuration validation, a composition facade and
-an all-case audit runner are implemented. Live phase providers and the online
-pilot remain pending. See [phase integration](docs/setup/phase_integration.md)
+an all-case audit runner are implemented. The local evaluator uses live phase
+providers and current scene geometry. See [phase integration](docs/setup/phase_integration.md)
 and [its validation record](docs/reports/phases/acceptance.md).
 
 ## Start here

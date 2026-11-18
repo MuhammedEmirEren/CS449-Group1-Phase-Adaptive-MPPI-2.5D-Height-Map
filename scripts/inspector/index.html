@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>LIBERO trajectory inspector</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="mark" aria-hidden="true">
+      <span></span><span></span><span></span>
+    </div>
+    <div><strong>Trajectory inspector</strong><small>LIBERO Spatial</small></div>
+    <span class="local">Local simulator</span>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <h2>Case</h2>
+        <p>Run a single frozen scene.</p>
+      </div>
+      <form id="case-form">
+        <label>Task<select id="task" required></select></label>
+        <p id="instruction" class="instruction"></p>
+        <div class="split">
+          <label>Initial state<select id="init" required></select></label>
+          <label>Seed<select id="seed" required></select></label>
+        </div>
+        <label>Variant<select id="variant" required></select></label>
+        <p id="case-note" class="note"></p>
+        <label>Method
+          <select id="mode">
+            <option value="compare">VLA replay → MPPI</option>
+            <option value="mppi">Phase-adaptive MPPI</option>
+            <option value="replay">Nominal VLA replay</option>
+          </select>
+        </label>
+        <label id="profile-label">MPPI settings<select id="profile" required></select></label>
+        <label>Stop after step <input id="limit" type="number" min="1" required></label>
+        <label id="provisional-box" class="check" hidden>
+          <input id="provisional" type="checkbox"> Use provisional recording
+        </label>
+        <button id="run" class="primary" type="submit">Run selected case <span aria-hidden="true">↗</span></button>
+        <p id="error" class="error" role="alert"></p>
+      </form>
+      <div class="history">
+        <h2>Recent runs</h2>
+        <div id="recent"></div>
+      </div>
+    </aside>
+    <main>
+      <div class="heading">
+        <div><p class="eyebrow" id="case-id">Workspace</p><h1 id="title">Inspect one trajectory</h1></div>
+        <span id="run-state" class="chip">Ready</span>
+      </div>
+      <div id="empty" class="empty">
+        <div class="empty-mark" aria-hidden="true">⌖</div>
+        <h2>Select a case to begin</h2>
+        <p>Run MPPI, replay the recorded VLA actions, or compare both on the same initial scene.</p>
+      </div>
+      <section id="output" hidden>
+        <div id="progress" class="progress" aria-live="polite">
+          <div class="progress-head"><span id="current"></span><span id="count"></span></div>
+          <div class="track"><div id="fill"></div></div>
+        </div>
+        <div id="results" class="result-grid"></div>
+        <section class="panel" id="phase-panel" hidden>
+          <div class="panel-title"><div><h2>Phase timeline</h2><p>Choose a phase to seek to it in the recording.</p></div>
+            <select id="view-method" aria-label="Timeline method"></select></div>
+          <div id="phase-list" class="phases"></div>
+          <div id="step-controls" hidden>
+            <label for="step">Executed step <strong id="step-value"></strong></label>
+            <input id="step" type="range" min="1" value="1">
+            <div id="step-detail"></div>
+          </div>
+        </section>
+        <div id="videos" class="result-grid"></div>
+        <section id="phase-map-panel" class="panel" hidden>
+          <h2>Selected phase on the height map</h2>
+          <img id="phase-map" alt="Selected phase height map and executed trajectory">
+        </section>
+        <section id="plots" class="plot-grid"></section>
+        <div id="downloads" class="links"></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

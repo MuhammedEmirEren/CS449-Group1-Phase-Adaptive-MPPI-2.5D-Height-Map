@@ -74,7 +74,8 @@ def _add(target, values, keys, label):
         target[key] += value
 
 
-def run_trial(env, method, case, row, config, variant_config=None, video_path=None, trace_path=None):
+def run_trial(env, method, case, row, config, variant_config=None, video_path=None, trace_path=None,
+              *, on_frame=None):
     """One method on one case; always returns a checked record, never raises for the case."""
     from phase_mppi.environment.cases import _base, reset_case, snapshot_hash
 
@@ -129,6 +130,8 @@ def run_trial(env, method, case, row, config, variant_config=None, video_path=No
         end = "episode_cap"
         if video is not None:
             video.append_data(env.agent_frame(obs))
+        if on_frame is not None:
+            on_frame(env, obs, 0, None, False)
         while record["steps"] < config.episode_cap:
             decision = method.act(env, obs)
             _add(timings, decision.timings_s, TIMINGS, "timing")
@@ -151,6 +154,8 @@ def run_trial(env, method, case, row, config, variant_config=None, video_path=No
                 raise RuntimeError("wrapper/native LIBERO success disagreement")
             if trace is not None:
                 trace.add(env, obs, action, success, decision.phase)
+            if on_frame is not None:
+                on_frame(env, obs, record["steps"], decision, success)
             if success:
                 end = "success"
                 break
