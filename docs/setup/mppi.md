@@ -36,6 +36,11 @@ All candidates still pass through the same height-map clearance checks.
 During `PLACE`, the prior guides the held bowl toward the live plate center.
 The planner allows descent once the bowl is within the release XY tolerance,
 and continues correcting XY as it lowers the bowl.
+While descent is blocked, the goal cost uses the current end-effector height
+as its vertical target. It scores lateral alignment throughout the prediction
+in both parts of PLACE.
+APPROACH and PLACE track lateral progress while centering and start a new
+progress baseline for descent. The stall timer uses the active movement goal.
 
 The first proposal is the reference. On the next real step, a remaining correction
 from the previous plan can warm-start the proposal. It is reused only when the

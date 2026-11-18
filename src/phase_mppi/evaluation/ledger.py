@@ -133,6 +133,27 @@ class VariantManifest:
                     variant_config_sha256=self.variant_config_sha256)
 
 
+def evaluation_cases(manifest, config, selection):
+    """Resolve the same evaluation order for the runner and comparison."""
+    variants = selection["variants"]
+    mode = variants[0] if len(variants) == 1 else None
+    cases = manifest.cases(tasks=set(selection["tasks"]), inits=set(selection["inits"]),
+                           seed=selection["seed"],
+                           variants="valid" if mode == "eligible" else
+                           mode if mode in ("all", "valid", "nominal") else variants)
+    if mode == "eligible":
+        from phase_mppi.phases.guards import load_profile
+
+        index_path = REPO / "data/manifests" / config.nominal_run_id / "reference_index.json"
+        index = json.loads(index_path.read_text(encoding="utf-8"))
+        verified = {case_key(entry["case"])[:-1] for entry in index["references"]
+                    if entry["validation_status"] == "verified"}
+        supported = {task: load_profile(task).supported for task in {case.task_id for case in cases}}
+        cases = [case for case in cases if case.variant_id != NOMINAL and supported[case.task_id]
+                 and case_key(case)[:-1] in verified]
+    return cases
+
+
 def case_fields(case):
     """Variant columns shared by every record of the case."""
     spec = VariantSpec.parse(case.variant_id)

@@ -358,8 +358,10 @@ def test_exhausted_release_opens_only_with_valid_live_placement(xy, height_ready
         assert action is None
 
 
-@pytest.mark.parametrize("contact, expected_dz", [(False, 0.0), (True, 0.1)])
-def test_reference_tail_grasp_only_lifts_after_bilateral_contact(contact, expected_dz):
+@pytest.mark.parametrize("contact, xy_error, expected_dz", [
+    (False, .01, 0.0), (True, .01, 0.1), (True, .03, 0.1), (False, .03, None),
+])
+def test_reference_tail_grasp_only_lifts_after_bilateral_contact(contact, xy_error, expected_dz):
     from phase_mppi.evaluation.mppi_method import finish_reference_phase
 
     controller = SimpleNamespace(order=("gripper", "dx", "dy", "dz", "drot_x", "drot_y", "drot_z"),
@@ -367,12 +369,15 @@ def test_reference_tail_grasp_only_lifts_after_bilateral_contact(contact, expect
                                  output_low=(-.05,) * 6, output_high=(.05,) * 6)
     pose = SimpleNamespace(xyz=(0, 0, 0))
     state = SimpleNamespace(controller=controller, official_success=False, ee_pose=pose)
-    metrics = dict(grasp_xy_error_m=.01, grasp_xy_limit_m=.025, grasp_z_error_m=.01,
+    metrics = dict(grasp_xy_error_m=xy_error, grasp_xy_limit_m=.025, grasp_z_error_m=.01,
                    grasp_z_limit_m=.02, grasp_evidence=contact, verification_lift_m=.005)
     target = SimpleNamespace(xyz=(0, 0, .035))
     decision = SimpleNamespace(status="running", phase="GRASP", guard_metrics=metrics, target_pose=target)
     phase = SimpleNamespace(observation=state, decision=decision, planning_reason="reference_segment_unavailable")
     action, mode = finish_reference_phase(phase)
+    if expected_dz is None:
+        assert (action, mode) == (None, None)
+        return
     np.testing.assert_allclose(action, [1, 0, 0, expected_dz, 0, 0, 0])
     assert mode == "grasp_close_after_reference"
 

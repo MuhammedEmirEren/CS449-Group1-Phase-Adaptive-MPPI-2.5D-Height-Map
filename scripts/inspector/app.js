@@ -40,10 +40,20 @@ function shiftedName(variant) {
   return `${label[0].toUpperCase()}${label.slice(1)} · ${shift[0].toUpperCase()} ${cm > 0 ? "+" : ""}${cm} cm`;
 }
 
-function updateCase() {
+function updateCase(event) {
   const task = Number($("task").value);
   const cases = catalog.cases.filter((c) => c.task_id === task);
-  options($("init"), [...new Set(cases.map((c) => c.init_state_idx))].map((i) => [i, i]));
+  const initialIds = [...new Set(cases.map((c) => c.init_state_idx))];
+  const verified = new Set(cases.filter((c) => c.reference === "verified").map((c) => c.init_state_idx));
+  const provisional = new Set(cases.filter((c) => c.reference === "provisional").map((c) => c.init_state_idx));
+  let preferred = $("init").value;
+  if (!preferred || (event?.target.id === "task" && !verified.has(Number(preferred)))) {
+    preferred = initialIds.find((i) => verified.has(i)) ?? initialIds.find((i) => provisional.has(i));
+  }
+  options($("init"), initialIds.map((i) => [
+    i, verified.has(i) ? String(i) : provisional.has(i) ? `${i} · provisional` : `${i} · no reference`,
+  ]), preferred);
+  if (["task", "init", "seed"].includes(event?.target.id)) $("provisional").checked = false;
   const starts = cases.filter((c) => c.init_state_idx === Number($("init").value));
   options($("seed"), [...new Set(starts.map((c) => c.seed))].map((seed) => [seed, seed]));
   const choices = starts.filter((c) => c.seed === Number($("seed").value));
@@ -60,7 +70,10 @@ function updateCase() {
   if (choice?.reference === "verified") message.push("Replay-verified VLA reference.");
   if (choice?.reference === "provisional") message.push("Provisional reference for development.");
   if (choice && !["verified", "provisional"].includes(choice.reference)) {
-    message.push("This initial state has no usable VLA reference.");
+    const available = initialIds.filter((i) => verified.has(i) || provisional.has(i));
+    message.push(available.length
+      ? `Init ${choice.init_state_idx} has no VLA reference. Available initial states: ${available.join(", ")}.`
+      : "This task has no usable VLA reference.");
   }
   if (choice && !choice.supported) message.push("This task's MPPI phase profile is unsupported.");
   $("case-note").textContent = message.join(" ");

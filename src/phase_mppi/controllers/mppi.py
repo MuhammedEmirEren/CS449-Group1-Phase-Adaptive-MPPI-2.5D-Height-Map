@@ -11,6 +11,7 @@ from phase_mppi.controllers.rollouts import RolloutBatch
 from phase_mppi.heightmaps import HeightMap
 from phase_mppi.phases import NominalReference, PhaseObservation, PhaseOutput, PhaseStatus
 from phase_mppi.phases.contracts import content_hash, nominal_case
+from phase_mppi.phases.guards import descent_alignment
 
 TRANSLATIONS = ("dx", "dy", "dz")
 
@@ -180,32 +181,28 @@ class MPPI:
         search_low = low.copy()
         aligning = False
         phase = phase_output.phase.value
-        if phase in ("APPROACH", "PLACE"):
-            metrics = phase_output.decision.guard_metrics
-            xy_error_key, xy_limit_key = (("grasp_xy_error_m", "grasp_xy_limit_m") if phase == "APPROACH"
-                                          else ("placement_xy_error_m", "release_xy_limit_m"))
-            xy_limit = metrics.get(xy_limit_key)
-            if xy_limit is not None:
-                aligning = metrics[xy_error_key] > xy_limit
-                controller = state.controller
-                arm_order = tuple(name for name in controller.order if name != "gripper")
-                offset = np.asarray(phase_output.target_pose.xyz) - state.ee_pose.xyz
-                for axis, error in zip(TRANSLATIONS, offset):
-                    i = controller.order.index(axis)
-                    if not mask[i]:
-                        continue
-                    j = arm_order.index(axis)
-                    output = (controller.output_low[j], controller.output_high[j])
-                    if axis != "dz":
-                        correction = error / h if aligning or phase == "PLACE" else 0.0
-                        nominal[:, i] = np.interp(correction, output, (low[i], high[i]))
-                    elif aligning:
-                        # Keep the search horizontal or upward until the live target is aligned.
-                        search_low[i] = np.interp(0.0, output, (low[i], high[i]))
-                        if phase == "PLACE":
-                            diagnostics["place_descent_prior_neutralized"] = bool(
-                                np.any(nominal[:, i] < search_low[i]))
-                        np.maximum(nominal[:, i], search_low[i], out=nominal[:, i])
+        alignment = descent_alignment(phase, phase_output.decision.guard_metrics)
+        if alignment is not None:
+            aligning = alignment[0] > alignment[1]
+            controller = state.controller
+            arm_order = tuple(name for name in controller.order if name != "gripper")
+            offset = np.asarray(phase_output.target_pose.xyz) - state.ee_pose.xyz
+            for axis, error in zip(TRANSLATIONS, offset):
+                i = controller.order.index(axis)
+                if not mask[i]:
+                    continue
+                j = arm_order.index(axis)
+                output = (controller.output_low[j], controller.output_high[j])
+                if axis != "dz":
+                    correction = error / h if aligning or phase == "PLACE" else 0.0
+                    nominal[:, i] = np.interp(correction, output, (low[i], high[i]))
+                elif aligning:
+                    # Keep the search horizontal or upward until the live target is aligned.
+                    search_low[i] = np.interp(0.0, output, (low[i], high[i]))
+                    if phase == "PLACE":
+                        diagnostics["place_descent_prior_neutralized"] = bool(
+                            np.any(nominal[:, i] < search_low[i]))
+                    np.maximum(nominal[:, i], search_low[i], out=nominal[:, i])
         sigma = np.array([config.noise_std[TRANSLATIONS.index(name)] if name in TRANSLATIONS
                           else 0.0 for name in state.controller.order])
         if any(mask[i] for i, name in enumerate(state.controller.order) if name not in TRANSLATIONS):
