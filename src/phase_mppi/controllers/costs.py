@@ -36,6 +36,12 @@ def trajectory_costs(rollouts, actions, nominal, previous_action, phase_output, 
         final = positions[np.arange(len(ids)), lengths - 1]
         error = final[:, axes] - np.asarray(phase_output.target_pose.xyz)[axes]
         terms["goal"][ids] = np.sum(error**2, axis=1) / config.costs.goal_scale_m**2
+        xy = [axis for axis in axes if axis < 2]
+        if phase_output.phase.value == "APPROACH" and xy:
+            lateral = positions[:, :, xy] - np.asarray(phase_output.target_pose.xyz)[xy]
+            lateral_cost = np.sum(lateral**2, axis=-1)
+            limit = phase_output.decision.guard_metrics.get("grasp_xy_limit_m", config.costs.goal_scale_m / 2)
+            terms["goal"][ids] += np.where(used, lateral_cost, 0).sum(axis=1) / (lengths * limit**2)
         # np.where avoids 0 * inf for terminal padding and rejected map cells.
         terms["clearance"][ids] = (np.where(used, features.step_cost, 0).sum(axis=1)
                                     * features.weight / lengths / config.costs.clearance_scale_m**2)

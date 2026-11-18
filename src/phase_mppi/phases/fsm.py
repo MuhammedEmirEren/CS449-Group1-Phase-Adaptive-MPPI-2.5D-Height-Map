@@ -443,12 +443,11 @@ def advance(observation, memory=None, task_profile=None):
             descending = _descent_handoff(observation, previous, metrics, profile, phase)
             # LIFT already verified source clearance. Destination descent must not
             # require climbing back above the source's old support height.
-            nonpenetrating = metrics["plate_gap_m"] >= -profile.value("penetration_limit_m")
-            if ready and (aligned or descending) and nonpenetrating:
+            if ready and (aligned or descending) and metrics["placement_nonpenetrating"]:
                 reason = "placement_descent_corridor" if descending and not aligned else "above_live_plate"
                 current = _transition(current, "PLACE", observation.time_s, reason)
         elif phase == "PLACE":
-            if metrics["plate_gap_m"] < -profile.value("penetration_limit_m"):
+            if not metrics["placement_nonpenetrating"]:
                 current = replace(current, status="fallback_required", reason="plate_penetration")
             elif (ready and metrics["placement_xy_error_m"] <= metrics["release_xy_limit_m"]
                   and metrics["placement_height_ready"]):
@@ -457,7 +456,7 @@ def advance(observation, memory=None, task_profile=None):
         if releasing:
             start = current.release_started_at
             start = observation.time_s if start is None else start
-            current = replace(current, release_started_at=start)
+            current = replace(current, release_started_at=start, reason="release_confirmation_pending")
             if ready and observation.time_s - start + 1e-9 >= profile.value("loss_confirm_s"):
                 current = replace(current, held_object=None, held_reference=None, held_history=(),
                                   release_observed=True)

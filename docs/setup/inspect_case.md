@@ -60,7 +60,7 @@ effective configuration.
 The live phase panel shows the measured XY error against the current handoff
 limit and the temperature and noise in use. MOVE_ABOVE hands off at 4.5 cm
 so APPROACH can finish the fine alignment. PLACE uses 2.5 cm for release,
-or 3.5 cm when the bowl touches the plate. Both release paths require the bowl
+or 2.8 cm when the bowl touches the plate. Both release paths require the bowl
 to be within the placement height band.
 
 ## Read the output

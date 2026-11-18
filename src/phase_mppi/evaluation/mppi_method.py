@@ -4,9 +4,87 @@ import hashlib
 from dataclasses import replace
 from time import perf_counter
 
+import numpy as np
+
 from phase_mppi.controllers.config import load_config, with_run_settings
 from phase_mppi.controllers.simulator import MAX_CPU_WORKERS
 from phase_mppi.evaluation.methods import REPO, Decision, MethodSkip, NominalReplay
+from phase_mppi.phases import Phase, PhaseStatus
+
+OBSERVATION_WAIT_REASONS = frozenset({
+    "possession_loss_pending", "possession_unknown", "held_motion_unconfirmed",
+    "grasp_evidence_unknown", "release_confirmation_pending",
+})
+REFERENCE_TAIL_REASONS = frozenset({"reference_horizon_exhausted", "reference_segment_unavailable"})
+
+
+def _gripper_action(state, command):
+    action = np.zeros(7)
+    action[state.controller.order.index("gripper")] = command
+    if np.any(action < state.controller.low) or np.any(action > state.controller.high):
+        return None
+    return action
+
+
+def observation_hold(phase_output):
+    state = phase_output.observation
+    decision = phase_output.decision
+    if (decision.status != PhaseStatus.RUNNING or state.official_success
+            or decision.reason not in OBSERVATION_WAIT_REASONS or state.gripper_command is None):
+        return None
+    return _gripper_action(state, state.gripper_command)
+
+
+def open_at_release_end(phase_output):
+    state, decision = phase_output.observation, phase_output.decision
+    if (decision.phase != Phase.RELEASE or decision.status != PhaseStatus.RUNNING
+            or state.official_success or phase_output.planning_reason not in REFERENCE_TAIL_REASONS):
+        return None
+    metrics = decision.guard_metrics
+    if (not metrics.get("placement_height_ready") or not metrics.get("placement_nonpenetrating")
+            or metrics["placement_xy_error_m"] > metrics["release_xy_limit_m"]):
+        return None
+    command = state.controller.low[state.controller.order.index("gripper")]
+    return _gripper_action(state, command) if command < 0 else None
+
+
+def _move_up(action, state, distance):
+    spec = state.controller
+    z = spec.order.index("dz")
+    arm_order = tuple(name for name in spec.order if name != "gripper")
+    coord = arm_order.index("dz")
+    if distance > 0:
+        action[z] = np.interp(distance, (spec.output_low[coord], spec.output_high[coord]),
+                              (spec.low[z], spec.high[z]))
+    return action
+
+
+def finish_reference_phase(phase_output):
+    state, decision = phase_output.observation, phase_output.decision
+    if (decision.status != PhaseStatus.RUNNING or state.official_success
+            or phase_output.planning_reason not in REFERENCE_TAIL_REASONS):
+        return None, None
+    if decision.phase == Phase.RELEASE:
+        return open_at_release_end(phase_output), "release_open_after_reference"
+    metrics = decision.guard_metrics
+    grip = state.controller.order.index("gripper")
+    if decision.phase == Phase.GRASP:
+        in_xy = metrics["grasp_xy_error_m"] <= metrics["grasp_xy_limit_m"]
+        in_z = metrics["grasp_z_error_m"] <= metrics["grasp_z_limit_m"]
+        contact = metrics["grasp_evidence"] is True
+        command = state.controller.high[grip]
+        if in_xy and (in_z or contact) and command > 0:
+            action = _gripper_action(state, command)
+            if action is not None and contact:
+                lift = decision.target_pose.xyz[2] - state.ee_pose.xyz[2]
+                _move_up(action, state, min(lift, metrics["verification_lift_m"]))
+            return action, "grasp_close_after_reference"
+    if decision.phase == Phase.RETREAT and state.gripper_command is not None and state.gripper_command < 0:
+        action = _gripper_action(state, state.gripper_command)
+        if action is not None:
+            _move_up(action, state, decision.target_pose.xyz[2] - state.ee_pose.xyz[2])
+        return action, "retreat_after_reference"
+    return None, None
 
 
 class PhaseAdaptiveMPPI(NominalReplay):
@@ -63,8 +141,6 @@ class PhaseAdaptiveMPPI(NominalReplay):
 
     def start(self, env, case, world, obs):
         import random
-
-        import numpy as np
 
         from phase_mppi.controllers import MPPI, LiberoRollouts
         from phase_mppi.controllers.simulator import ParallelLiberoRollouts, disable_candidate_cameras
@@ -124,7 +200,22 @@ class PhaseAdaptiveMPPI(NominalReplay):
             reason = self.phase.planning_reason
             if reason in ("fallback_required", "failed", "unsupported", "invalid_input"):
                 reason = self.phase.decision.reason
-            return Decision(None, reason, timings_s=timings, phase=phase, planning=planning)
+            action = observation_hold(self.phase)
+            mode = "observation_hold"
+            if action is None:
+                action, mode = finish_reference_phase(self.phase)
+                if action is not None:
+                    reason = mode
+            if action is not None:
+                self.index += 1
+                self.last_action, self.last_time = action, state.time_s
+                planning["reference_mode"] = mode
+            if self.on_plan is not None:
+                self.on_plan(self.phase, self.height_map, dict(
+                    status="hold" if action is not None else "stopped", reason=reason,
+                    samples=0, horizon=0, effective_sample_size=0,
+                    reference_mode=mode if action is not None else "recorded"))
+            return Decision(action, reason, timings_s=timings, phase=phase, planning=planning)
         tick = perf_counter()
         self.height_map = (build_map(self.world.scene, self.task) if self.height_map is None else
                            refresh_map(self.height_map, self.world.scene, self.task)[0])
@@ -132,12 +223,21 @@ class PhaseAdaptiveMPPI(NominalReplay):
         counters = {}
         tick = perf_counter()
         if self.preflight is None:
-            start = min(aligned.cursor, aligned.segment[1] - 1)
-            end = min(start + 3, aligned.segment[1])
-            self.preflight = self.backend.preflight(state, self.reference.actions[start:end])
+            if aligned.segment is None:
+                command = self.reference.hold_gripper_command(self.phase.phase, None,
+                                                              live_command=state.gripper_command)
+                neutral = _gripper_action(state, command)
+                if neutral is None:
+                    raise ValueError("Controller bounds do not permit a neutral reference.")
+                prefix = [neutral]
+            else:
+                start = min(aligned.cursor, aligned.segment[1] - 1)
+                prefix = self.reference.actions[start:min(start + 3, aligned.segment[1])]
+            self.preflight = self.backend.preflight(state, prefix)
             counters = {"candidates": self.preflight["candidate_sequences"],
                         "simulated_steps": self.preflight["simulator_steps"]}
-        action, report = self.controller.act(state, self.reference, self.phase, self.height_map)
+        action, report = self.controller.act(state, self.reference, self.phase, self.height_map,
+                                             previous_action=self.last_action)
         timings["planning"] = perf_counter() - tick
         if self.on_plan is not None:
             self.on_plan(self.phase, self.height_map, report)

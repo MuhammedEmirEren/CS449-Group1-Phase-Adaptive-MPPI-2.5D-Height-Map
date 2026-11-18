@@ -3,7 +3,6 @@
   "seed": 0,
   "samples": 64,
   "horizon": 12,
-  "reference_hold_phases": ["MOVE_ABOVE", "PLACE"],
   "temperature": 1.0,
   "noise_std": [0.25, 0.25, 0.25],
   "goal_axes": ["x", "y", "z"],
@@ -18,7 +17,7 @@
   "phase_overrides": {
     "MOVE_ABOVE": {"goal_axes": ["x", "y"], "temperature": 0.5, "noise_std": [0.40, 0.40, 0.25]},
     "TRANSPORT": {"goal_axes": ["x", "y"]},
-    "LIFT": {"goal_axes": ["z"]},
+    "LIFT": {"goal_axes": ["z"], "temperature": 0.5, "noise_std": [0.25, 0.25, 0.40]},
     "PLACE": {"temperature": 0.6, "noise_std": [0.35, 0.35, 0.20]}
   }
 }

@@ -26,12 +26,12 @@ PLACE uses standard deviations of 0.35, 0.35 and 0.20 in X, Y and Z with
 temperature 0.6. Larger noise explores a wider range of moves. Lower temperature
 gives the better-scoring candidates more influence on the executed action.
 
-`reference_hold_phases` enables prior padding for `MOVE_ABOVE` and `PLACE`.
-At the end of a recorded segment, MPPI keeps its configured horizon using
-zero relative arm motion and the last same-phase gripper command. It can
-adjust the translation axes in that phase's mask. The final gripper command
-must agree with the phase. Live FSM progress and timeout rules govern how
-long the phase can continue.
+All translation phases use reference continuation by default. Near the end
+of a recorded segment, MPPI can pad its horizon with zero relative arm motion
+and a gripper command consistent with the current phase. After the segment
+ends, MPPI can plan from this neutral prior with the same phase mask and live
+target. Set `reference_hold_phases` to an explicit list to limit this behavior.
+Live FSM guards and progress checks govern when the phase advances or stops.
 
 Strict replay references are required by default. A task-5 provisional reference
 needs opt-in at loading, phase integration and controller construction, and stays

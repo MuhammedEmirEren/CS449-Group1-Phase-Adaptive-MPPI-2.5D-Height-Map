@@ -121,11 +121,13 @@ class FSM:
             if any(proposed_mask[i] for i, name in enumerate(observation.controller.order)
                    if name in PROTECTED_COORDINATES):
                 raise ValueError("version 1 mask must preserve nominal rotation and gripper")
-            if (reason == "reference_horizon_exhausted" and decision.phase in self.reference_hold_phases
-                    and aligned.reason == "segment_exhausted"
-                    and aligned.segment[0] < aligned.cursor == aligned.segment[1]
+            reference_finished = (reason == "reference_segment_unavailable" or
+                                  (reason == "reference_horizon_exhausted" and aligned.reason == "segment_exhausted"
+                                   and aligned.cursor == aligned.segment[1]))
+            if (reference_finished and decision.phase in self.reference_hold_phases
                     and any(proposed_mask)
-                    and nominal_ref.hold_gripper_command(decision.phase, aligned.segment) is not None):
+                    and nominal_ref.hold_gripper_command(decision.phase, aligned.segment,
+                                                         live_command=observation.gripper_command) is not None):
                 # Keep the alignment truthful. The controller may now supply its own
                 # bounded neutral arm prior, while the FSM still owns phase transitions.
                 reason = "reference_hold"

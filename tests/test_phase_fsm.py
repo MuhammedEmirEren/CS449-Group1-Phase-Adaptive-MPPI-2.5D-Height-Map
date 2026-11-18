@@ -724,7 +724,7 @@ def test_move_above_handoff_leaves_fine_alignment_to_approach():
 
 
 @pytest.mark.parametrize("offset, contact, phase", [
-    (0.032, False, "PLACE"), (0.032, True, "RELEASE"), (0.036, True, "PLACE"),
+    (0.027, False, "PLACE"), (0.027, True, "RELEASE"), (0.032, True, "PLACE"),
 ])
 def test_place_widens_the_release_gate_only_with_plate_contact(offset, contact, phase):
     obs, decision, task_profile = at_transport()

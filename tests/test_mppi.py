@@ -21,11 +21,13 @@ from phase_mppi.phases import AlignmentResult, FSM, PhaseDecision, Pose
 
 def inputs(index=0, *, phase="MOVE_ABOVE", mask=(1, 1, 0, 0, 0, 0, 0),
            previous=None, status="verified", horizon=5, order=None, ee_z=1.25, task_id=0,
-           hold_phases=(), segment_stop=10, grip_command=1.0, dz_command=0.0, guard_metrics=None):
+           hold_phases=(), segment_stop=10, grip_command=1.0, dz_command=0.0, guard_metrics=None,
+           missing_segment=False, live_gripper=None):
     from phase_mppi.common.contracts import CaseKey
 
     obs = observation(index, order=order, case=CaseKey(task_id, 0, 0),
         ee_pose=Pose((0, 0, ee_z), tuple(DOWN)), gripper_qpos=(0.04, -0.04),
+        gripper_command=live_gripper,
         object_poses_wxyz={"bowl": (0.1, 0, 0.925, 1, 0, 0, 0),
                            "plate": (-0.2, 0.1, 0.905, 1, 0, 0, 0)})
     action = {"dx": 0.1, "dz": dz_command, "gripper": grip_command}
@@ -43,6 +45,9 @@ def inputs(index=0, *, phase="MOVE_ABOVE", mask=(1, 1, 0, 0, 0, 0, 0),
             guard_metrics=guard_metrics)
 
     def align(state, decision, nominal, memory):
+        if missing_segment:
+            return AlignmentResult(segment=None, cursor=None, progress=0, usable_horizon=0,
+                                   reason="phase_missing")
         cursor = min(index, segment_stop)
         return AlignmentResult(segment=(0, segment_stop), cursor=cursor, progress=cursor/segment_stop,
             usable_horizon=min(horizon, segment_stop-cursor),
@@ -104,6 +109,18 @@ def test_saved_motion_settings_apply_multiple_phases_and_inherit_each_axis():
     assert settings.for_phase("LIFT").temperature == .9
     assert settings.for_phase("LIFT").noise_std == (.25, .6, .3)
     assert settings.for_phase("PLACE").noise_std == (.35, .6, .20)
+
+
+def test_approach_cost_prefers_lateral_alignment_during_the_whole_descent():
+    _, _, phase, height_map = inputs(phase="APPROACH", mask=(1, 1, 1, 0, 0, 0, 0))
+    xyz = np.broadcast_to(phase.target_pose.xyz, (2, 3, 3)).copy()
+    xyz[1, 1, 0] += .025
+    actions = np.zeros((2, 3, 7))
+    costs, terms, _ = trajectory_costs(
+        RolloutBatch(xyz, "surrogate"), actions, actions[0], actions[0, 0], phase, height_map,
+        MPPIConfig(costs=CostWeights(clearance=0)))
+    np.testing.assert_allclose(terms["goal"], [0, 1/3])
+    assert costs[0] < costs[1]
 
 
 def test_weights_handle_flat_single_extreme_partial_invalid_and_all_invalid():
@@ -191,6 +208,9 @@ def test_cursor_jump_discards_warm_start_and_reference_end_never_pads_actions():
 
 @pytest.mark.parametrize("phase,mask,grip_command", [
     ("MOVE_ABOVE", (1, 1, 0, 0, 0, 0, 0), -1.0),
+    ("APPROACH", (1, 1, 1, 0, 0, 0, 0), -1.0),
+    ("LIFT", (0, 0, 1, 0, 0, 0, 0), 1.0),
+    ("TRANSPORT", (1, 1, 0, 0, 0, 0, 0), 1.0),
     ("PLACE", (1, 1, 1, 0, 0, 0, 0), 1.0),
 ])
 def test_phase_tail_keeps_full_horizon_past_the_old_step_limit(phase, mask, grip_command):
@@ -261,10 +281,27 @@ def test_place_stops_reusing_downward_prior_only_when_ready_to_center(height_rea
     np.testing.assert_array_equal(backend.batches[0][:, :, 6], 1.0)
 
 
-@pytest.mark.parametrize("phase", ["APPROACH", "GRASP", "LIFT", "TRANSPORT", "RELEASE"])
+@pytest.mark.parametrize("phase", ["GRASP", "RELEASE", "RETREAT"])
 def test_reference_hold_config_is_limited_to_core_phases(phase):
     with pytest.raises(ValueError, match="reference hold is supported only"):
         MPPIConfig(reference_hold_phases=(phase,))
+
+
+@pytest.mark.parametrize("live_gripper", [1.0, -1.0, None])
+def test_missing_motion_segment_continues_only_with_matching_gripper(live_gripper):
+    backend = Predictor()
+    controller = MPPI(backend, MPPIConfig(samples=4, horizon=4, reference_hold_phases=("TRANSPORT",)))
+    options = dict(phase="TRANSPORT", hold_phases=("TRANSPORT",), missing_segment=True,
+                   live_gripper=live_gripper)
+    first = inputs(**options)
+    action, report = controller.act(*first)
+    if live_gripper == 1.0:
+        assert action[6] == 1 and report["reference_mode"] == "neutral_hold"
+        assert first[2].alignment.segment is None and report["horizon"] == 4
+        _, next_report = controller.act(*inputs(1, previous=first[2], **options))
+        assert next_report["warm_start_used"]
+    else:
+        assert action is None and report["reason"] == "reference_segment_unavailable"
 
 
 def test_invalid_candidates_are_ignored_and_all_invalid_falls_back_explicitly():

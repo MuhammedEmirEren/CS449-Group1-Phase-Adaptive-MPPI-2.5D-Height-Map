@@ -139,16 +139,17 @@ class MPPI:
                 or height_map.source["case"] not in (None, state.case.to_dict())):
             raise ValueError("height map belongs to a different case or target object")
         aligned = phase_output.alignment
-        if (aligned.segment is None or aligned.cursor is None
-                or aligned.segment[1] > len(nominal_ref.actions)):
+        if ((aligned.segment is None and phase_output.planning_reason != "reference_hold")
+                or (aligned.segment is not None and
+                    (aligned.cursor is None or aligned.segment[1] > len(nominal_ref.actions)))):
             raise ValueError("planning requires an available, bounded reference horizon")
         config = self.config.for_phase(phase_output.phase)
-        _, stop = aligned.segment
         exhausted = not aligned.usable_horizon
         hold_gripper = None
         if (phase_output.phase.value in config.reference_hold_phases
-                and aligned.cursor + aligned.usable_horizon == stop):
-            hold_gripper = nominal_ref.hold_gripper_command(phase_output.phase, aligned.segment)
+                and (aligned.segment is None or aligned.cursor + aligned.usable_horizon == aligned.segment[1])):
+            hold_gripper = nominal_ref.hold_gripper_command(phase_output.phase, aligned.segment,
+                                                           live_command=state.gripper_command if exhausted else None)
         if exhausted:
             if hold_gripper is None or phase_output.planning_reason != "reference_hold":
                 raise ValueError("zero recorded horizon requires explicit reference hold permission")
@@ -170,6 +171,20 @@ class MPPI:
             if not exhausted:
                 diagnostics["reference_mode"] = "recorded_with_hold_padding"
         mask = np.array(phase_output.action_mask, dtype=bool)
+        if phase_output.phase.value == "APPROACH":
+            metrics = phase_output.decision.guard_metrics
+            xy_limit = metrics.get("grasp_xy_limit_m")
+            if xy_limit is not None:
+                xy_error = metrics["grasp_xy_error_m"]
+                if xy_error <= xy_limit:
+                    for axis in ("dx", "dy"):
+                        i = state.controller.order.index(axis)
+                        if mask[i]:
+                            nominal[:, i] = np.clip(0.0, low[i], high[i])
+                elif metrics["grasp_height_error_m"] <= metrics["grasp_z_limit_m"]:
+                    z = state.controller.order.index("dz")
+                    if mask[z]:
+                        np.maximum(nominal[:, z], np.clip(0.0, low[z], high[z]), out=nominal[:, z])
         if phase_output.phase.value == "PLACE":
             metrics = phase_output.decision.guard_metrics
             z = state.controller.order.index("dz")
@@ -261,7 +276,8 @@ class MPPI:
         # Execute-prefix length is one. A changed phase/segment/cursor discards this
         # warm start on the next call; never repeat a final nonzero action as padding.
         self._residual = np.vstack((correction[1:], np.zeros((1, 7))))
-        self._warm_key, self._next_cursor = warm_key, aligned.cursor + (not exhausted)
+        self._warm_key = warm_key
+        self._next_cursor = aligned.cursor if exhausted else aligned.cursor + 1
         diagnostics.update(status="optimized", reason="ready",
             delta_action=correction[0].tolist(), best_cost=float(costs[np.isfinite(costs)].min()))
         return self._finish(state, fingerprint, updated[0].copy(), diagnostics, started)

@@ -18,12 +18,16 @@ outside this implementation.
 
 Suppose the bowl moved. The phase provider supplies a current target, a permitted
 reference interval/cursor and a mask such as XY. The controller slices the
-reference at that cursor and truncates H at the available phase boundary. For
-`MOVE_ABOVE` and `PLACE`, MPPI can fill the remainder with zero
-relative arm motion and the final same-phase gripper command. This follows the
-earlier task-0 prototype. The optimizer can still adjust the active translation
-axes to reach the live target. Padding requires an open gripper command in
-`MOVE_ABOVE` and a closed command in `PLACE`.
+reference at that cursor. In translation phases MPPI can fill the remainder
+with zero relative arm motion and a gripper command consistent with the phase.
+When cached actions are exhausted or the current phase has no segment, MPPI
+can search from that neutral prior using the same mask, live target and costs.
+The remaining gripper and retreat actions follow live phase guards.
+
+During APPROACH, the goal also scores XY alignment across the predicted descent.
+Within the grasp alignment tolerance, the lateral prior is neutral and MPPI can
+sample small corrections. If the tool reaches grasp height outside that tolerance,
+the prior pauses descent while the planner recenters.
 
 In `PLACE`, once the bowl is within the release height band, the prior stops
 inheriting downward motion while the bowl is outside the release XY limit.

@@ -64,7 +64,7 @@ class MPPIConfig:
         holds = self.reference_hold_phases
         if not isinstance(holds, (tuple, list)) or any(
                 not isinstance(phase, str) or phase not in REFERENCE_HOLD_PHASES for phase in holds):
-            raise ValueError("reference hold is supported only for MOVE_ABOVE and PLACE")
+            raise ValueError("reference hold is supported only for translation phases")
         object.__setattr__(self, "reference_hold_phases", tuple(sorted(set(holds))))
         object.__setattr__(self, "noise_std", tuple(sigma.tolist()))
         object.__setattr__(self, "goal_axes", axes)
@@ -90,6 +90,7 @@ def load_config(path=None):
     raw = json.loads(path.read_text(encoding="utf-8"))
     if raw.pop("schema_version", None) != 1:
         raise ValueError("unsupported MPPI configuration version")
+    raw.setdefault("reference_hold_phases", tuple(sorted(phase.value for phase in REFERENCE_HOLD_PHASES)))
     raw["costs"] = CostWeights(**raw.get("costs", {}))
     return MPPIConfig(**raw)
 

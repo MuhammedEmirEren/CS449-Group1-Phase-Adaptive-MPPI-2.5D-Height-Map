@@ -257,7 +257,10 @@ def guard_metrics(observation, profile, held_object=None, *, held_reference=None
     placement_height = bottom - observation.plate_height_m - profile.value("placement_gap_m")
     values = {
         "grasp_xy_error_m": float(np.linalg.norm(approach_delta[:2])),
+        "grasp_xy_limit_m": profile.value("xy_enter_m"),
         "grasp_z_error_m": abs(float(observation.ee.xyz[2] - grasp.xyz[2])),
+        "grasp_z_limit_m": profile.value("grasp_z_enter_m"),
+        "verification_lift_m": profile.value("verification_lift_m"),
         "grasp_height_error_m": float(approach_delta[2]),
         "approach_distance_m": float(np.linalg.norm(approach_delta)),
         "ee_z_m": float(observation.ee.xyz[2]),
@@ -269,9 +272,11 @@ def guard_metrics(observation, profile, held_object=None, *, held_reference=None
         "release_xy_limit_m": max(profile.value("xy_enter_m"), profile.value("place_contact_xy_m"))
         if observation.plate_contact is True else profile.value("xy_enter_m"),
         "placement_height_ready": abs(placement_height) <= profile.value("placement_tolerance_m"),
+        "placement_nonpenetrating": bottom - observation.plate_height_m >= -profile.value("penetration_limit_m"),
         "placement_distance_m": float(np.hypot(plate_xy, placement_height)),
         "grasp_evidence": grasp_evidence(observation),
         "native_grasped": observation.target_grasped,
+        "finger_contacts": observation.finger_contacts,
         "reachable": bool(
             np.linalg.norm(np.asarray(grasp.xyz)[:2]) <= profile.value("reach_xy_m")
             and profile.value("reach_z_min_m") <= grasp.xyz[2]
