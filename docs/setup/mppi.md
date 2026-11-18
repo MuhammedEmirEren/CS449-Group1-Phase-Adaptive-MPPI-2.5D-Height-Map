@@ -18,18 +18,25 @@ outside this implementation.
 
 Suppose the bowl moved. The phase provider supplies a current target, a permitted
 reference interval/cursor and a mask such as XY. The controller slices the
-reference at that cursor and truncates H at the available phase boundary.
+reference at that cursor and truncates H at the available phase boundary. For
+motion phases with a hold budget, MPPI can fill the remainder with zero
+relative arm motion and the final same-phase gripper command. This follows the
+earlier task-0 prototype. The optimizer can still adjust the active translation
+axes to reach the live target. Padding requires an open gripper command in
+`MOVE_ABOVE` and `APPROACH`, and a closed command in `LIFT`, `TRANSPORT`, and
+`PLACE`.
 
 The first proposal is the reference. On the next real step, a remaining correction
 from the previous plan can warm-start the proposal. It is reused only when the
 same episode/phase/segment/mask continues with the next state and next cursor.
-Stalled or jumping cursors and phase changes discard it and re-anchor to VLA.
+A cursor fixed at the end of a segment during a hold also keeps the warm start.
+Other stalled or jumping cursors and phase changes discard it.
 
 Sample Gaussian noise only for named, active translation coordinates. Candidate 0
-is the exact original VLA sequence; candidate 1 is the warm proposal. Other
+is the recorded sequence with any neutral padding; candidate 1 is the warm proposal. Other
 candidates vary around the proposal. Clip active actions to actual controller
-bounds and preserve every inactive nominal coordinate exactly. With K=1 the only
-candidate is VLA; with K=2 there is no random exploration.
+bounds and preserve every inactive nominal coordinate exactly. K=1 evaluates
+only the reference candidate. K=2 also evaluates the warm proposal.
 
 Each candidate is predicted from the same current state. The controller freezes
 the live phase, target, carried geometry and current map across this short horizon;
@@ -53,7 +60,9 @@ task_cost  = w_goal*goal + w_clearance*clearance + w_smooth*smoothness + w_nomin
 The first smoothness difference uses `previous_action` when supplied; otherwise
 the previously returned action on consecutive steps, or the first reference
 action at a fresh/discontinuous start. Costs use actual terminal lengths and
-exclude padding. The map handles gripper/carried footprints and intended contacts.
+exclude repeated terminal observations. Predicted steps from neutral reference
+padding are scored like other executed prediction steps. The map handles
+gripper/carried footprints and intended contacts.
 Out-of-bounds rejection and the requirement for exact undercut/drawer checking
 remain rejection conditions even if clearance's scalar weight is zero.
 
@@ -80,9 +89,23 @@ NaN/Inf/failed-terminal candidates receive zero weight. If none remains, return
 bounded reference action 0 with status=fallback/all_candidates_invalid and clear
 the warm start. The driver must log and handle that status; it may stop/recover.
 Backend exceptions propagate and clear corrections. Nonplanning phases, missing
-references, exhausted references and native completion return action=None: do not
-call env.step(None). A zero mask on a permitted reference returns the nominal
-action without sampling. It still opens/closes the gripper according to VLA.
+references, ordinary exhaustion and native completion return action=None.
+After an enabled motion segment ends, MPPI can execute the number of extra
+steps configured in `reference_hold_steps`. The phase guard, stall check,
+and timeout still apply. The ledger records `reference_hold_actions` by phase
+and `reference_hold_limit` when the budget runs out. A zero mask on a
+permitted reference returns the nominal action without sampling, including any
+gripper command recorded for `GRASP` or `RELEASE`.
+
+The experimental motion-recovery config also enables a bounded `GRASP`
+verification window after its recorded actions end. This window requires live
+grasp evidence and a closed same-phase command. Only upward Z can change. The
+target is anchored to the first consistent grasp observation, and the live FSM
+requires confirmed co-motion of the bowl before entering `LIFT`.
+If the recorded `RELEASE` actions end with the held bowl inside the placement
+tolerances, the same config can make a limited downward correction with the
+gripper closed. The gripper opens with zero arm motion after the simulator
+observes contact with the goal plate.
 
 ## Connecting the native simulator
 

@@ -1,24 +1,28 @@
 """Compose validated phase decisions, alignment and masks without choosing phases."""
 
+from dataclasses import replace
 from time import perf_counter
 
 from phase_mppi.phases.contracts import (
-    AlignmentResult, NominalReference, Phase, PhaseComponents, PhaseContext,
+    HELD_MOTION_PHASES, REFERENCE_HOLD_PHASES, AlignmentResult, NominalReference, Phase,
+    PhaseComponents, PhaseContext,
     PhaseDecision, PhaseObservation, PhaseOutput, PhaseStatus, content_hash,
     nominal_case, sha256_identity, vector,
 )
 
 NONPLANNING_PHASES = frozenset((Phase.START, Phase.RECOVER, Phase.PRE_EXTRACT, Phase.DONE))
-HELD_PHASES = frozenset((Phase.LIFT, Phase.TRANSPORT, Phase.PLACE))
 PROTECTED_COORDINATES = frozenset(("drot_x", "drot_y", "drot_z", "gripper"))
 
 
 class FSM:
     """Stateless facade. Pass the last output; pass None after every episode reset."""
 
-    def __init__(self, components, config_hash, *, allow_provisional=False):
+    def __init__(self, components, config_hash, *, allow_provisional=False, reference_hold_phases=()):
         if not isinstance(components, PhaseComponents) or not isinstance(allow_provisional, bool):
             raise ValueError("FSM requires PhaseComponents and explicit provisional policy")
+        self.reference_hold_phases = frozenset(Phase(phase) for phase in reference_hold_phases)
+        if not self.reference_hold_phases <= REFERENCE_HOLD_PHASES:
+            raise ValueError("reference hold is unsupported for this phase")
         self.components = components
         self.config_hash = sha256_identity(config_hash, "config_hash")
         self.allow_provisional = allow_provisional
@@ -63,6 +67,14 @@ class FSM:
         decision_seconds = perf_counter() - tick
         if not isinstance(decision, PhaseDecision):
             raise ValueError("advance must return PhaseDecision")
+        supported_release = (decision.phase == Phase.RELEASE and Phase.RELEASE in self.reference_hold_phases
+                             and decision.guard_metrics.get("release_supported") is True)
+        if (supported_release and decision.status == PhaseStatus.RUNNING and previous is not None
+                and previous.phase == Phase.RELEASE and previous.planning_reason == "reference_hold"
+                and previous.decision.guard_metrics.get("release_supported") is True
+                and decision.held_object is not None):
+            # During an intentional open the grasp evidence can disappear before release is confirmed.
+            decision = replace(decision, planning_allowed=True)
         if decision.held_object is not None and decision.held_object.name != observation.roles["bowl"]:
             raise ValueError("held object must be the resolved target bowl")
         if decision.status == PhaseStatus.COMPLETE and not observation.official_success:
@@ -72,7 +84,7 @@ class FSM:
         if decision.status == PhaseStatus.RUNNING and decision.phase not in NONPLANNING_PHASES:
             if decision.target_pose is None:
                 raise ValueError("running manipulation phase requires a world target")
-            if decision.phase in HELD_PHASES and decision.held_object is None:
+            if decision.phase in HELD_MOTION_PHASES and decision.held_object is None:
                 raise ValueError("held phase cannot proceed without confirmed carried-object geometry")
         aligned = AlignmentResult(segment=None, cursor=None, progress=0, usable_horizon=0,
                                   reason="no_permitted_reference")
@@ -118,9 +130,36 @@ class FSM:
             if any(proposed_mask[i] for i, name in enumerate(observation.controller.order)
                    if name in PROTECTED_COORDINATES):
                 raise ValueError("version 1 mask must preserve nominal rotation and gripper")
-            if reason == "ready":
+            if (reason == "reference_horizon_exhausted" and decision.phase in self.reference_hold_phases
+                    and aligned.reason == "segment_exhausted"
+                    and aligned.segment[0] < aligned.cursor == aligned.segment[1]
+                    and nominal_ref.hold_gripper_command(decision.phase, aligned.segment) is not None):
+                # Keep the alignment truthful. The controller may now supply its own
+                # bounded neutral arm prior, while the FSM still owns phase transitions.
+                if decision.phase == Phase.GRASP:
+                    verification_z = decision.guard_metrics.get("verification_target_z_m")
+                    if decision.guard_metrics.get("grasp_evidence") is True and verification_z is not None:
+                        target = replace(decision.target_pose,
+                                         xyz=(*observation.ee_pose.xyz[:2], verification_z))
+                        decision = replace(decision, target_pose=target)
+                        proposed_mask = tuple(float(name == "dz") for name in observation.controller.order)
+                        reason = "reference_hold"
+                elif decision.phase == Phase.RELEASE:
+                    if decision.held_object is not None:
+                        seat_z = decision.guard_metrics.get("release_seat_target_z_m")
+                        if supported_release:
+                            proposed_mask = (0.,) * 7
+                            reason = "reference_hold"
+                        elif seat_z is not None:
+                            target = replace(decision.target_pose, xyz=(*observation.ee_pose.xyz[:2], seat_z))
+                            decision = replace(decision, target_pose=target)
+                            proposed_mask = tuple(float(name == "dz") for name in observation.controller.order)
+                            reason = "reference_hold"
+                elif any(proposed_mask):
+                    reason = "reference_hold"
+            if reason in ("ready", "reference_hold"):
                 mask = proposed_mask
-        planning = eligible and reason == "ready"
+        planning = eligible and reason in ("ready", "reference_hold")
         if "phase" in decision.next_memory and decision.next_memory["phase"] != decision.phase.value:
             raise ValueError("decision memory phase contradicts the selected phase")
         context = PhaseContext(case=observation.case, reset_hash=observation.reset_hash,

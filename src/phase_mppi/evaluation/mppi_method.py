@@ -71,7 +71,8 @@ class PhaseAdaptiveMPPI(NominalReplay):
         self.observer = LivePhaseObservations(env, world, self.source)
         components = build_components(self.phase_config, allow_provisional=self.allow_provisional,
                                       reference_sources=(self.source,))
-        self.fsm = FSM(components, self.phase_config.sha256, allow_provisional=self.allow_provisional)
+        self.fsm = FSM(components, self.phase_config.sha256, allow_provisional=self.allow_provisional,
+                       reference_hold_phases=(p for p, steps in self.config.reference_hold_steps.items() if steps))
         py_rng, np_rng = random.getstate(), np.random.get_state()
         try:
             self.worker = LiberoEnvironment(env.config).open()
@@ -82,6 +83,7 @@ class PhaseAdaptiveMPPI(NominalReplay):
         self.backend = LiberoRollouts(env, self.worker)
         self.controller = MPPI(self.backend, self.config, allow_provisional=self.allow_provisional)
         self.preflight = None
+        self.reference_hold_actions = {}
 
     def act(self, env, obs):
         from phase_mppi.environment.cases import read_world_state
@@ -99,7 +101,8 @@ class PhaseAdaptiveMPPI(NominalReplay):
         planning = dict(backend="mujoco", samples=settings.samples, horizon=settings.horizon,
                         usable_horizon=aligned.usable_horizon, reference_segment=aligned.segment,
                         reference_cursor=aligned.cursor, alignment_reason=aligned.reason,
-                        preflight=self.preflight)
+                        recorded_horizon=aligned.usable_horizon, preflight=self.preflight,
+                        reference_hold_actions=self.reference_hold_actions.copy())
         if not self.phase.planning_allowed:
             reason = self.phase.planning_reason
             if reason in ("fallback_required", "failed", "unsupported", "invalid_input"):
@@ -112,8 +115,8 @@ class PhaseAdaptiveMPPI(NominalReplay):
         counters = {}
         tick = perf_counter()
         if self.preflight is None:
-            start = aligned.cursor
-            end = start + min(3, aligned.usable_horizon)
+            start = min(aligned.cursor, aligned.segment[1] - 1)
+            end = min(start + 3, aligned.segment[1])
             self.preflight = self.backend.preflight(state, self.reference.actions[start:end])
             counters = {"candidates": self.preflight["candidate_sequences"],
                         "simulated_steps": self.preflight["simulator_steps"]}
@@ -122,12 +125,20 @@ class PhaseAdaptiveMPPI(NominalReplay):
         counters["candidates"] = counters.get("candidates", 0) + report["candidate_sequences"]
         counters["simulated_steps"] = counters.get("simulated_steps", 0) + report["simulator_steps"]
         planning.update(usable_horizon=report["horizon"], preflight=self.preflight,
+                        reference_mode=report["reference_mode"],
+                        reference_padding_steps=report["reference_padding_steps"],
                         valid_candidates=report.get("valid_candidates"),
                         exact_checks_required=sum(report.get("exact_check_required", ())),
                         effective_sample_size=report["effective_sample_size"])
         if report["status"] == "fallback":
             counters["fallbacks"] = 1
             return Decision(None, report["reason"], timings, counters, phase, planning)
+        if action is None:
+            return Decision(None, report["reason"], timings, counters, phase, planning)
+        if report["reference_mode"] == "neutral_hold":
+            count = self.reference_hold_actions.get(phase, 0) + 1
+            self.reference_hold_actions[phase] = count
+            planning["reference_hold_actions"][phase] = count
         self.index += 1
         self.last_action, self.last_time = action, state.time_s
         return Decision(action, report["reason"], timings, counters, phase, planning)

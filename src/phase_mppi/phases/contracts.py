@@ -31,6 +31,10 @@ class Phase(str, Enum):
     DONE = "DONE"
 
 
+HELD_MOTION_PHASES = frozenset((Phase.LIFT, Phase.TRANSPORT, Phase.PLACE))
+REFERENCE_HOLD_PHASES = HELD_MOTION_PHASES | {Phase.MOVE_ABOVE, Phase.APPROACH, Phase.GRASP, Phase.RELEASE}
+
+
 class PhaseStatus(str, Enum):
     RUNNING = "running"
     COMPLETE = "complete"
@@ -290,6 +294,20 @@ class NominalReference:
                for value, lo, hi in zip(action, self.controller.low, self.controller.high)):
             raise ValueError("reference action outside controller bounds")
         object.__setattr__(self, "actions", actions)
+
+    def hold_gripper_command(self, phase, segment):
+        """Return the gripper command for a continuation already permitted by the FSM."""
+        start, stop = segment
+        if phase not in REFERENCE_HOLD_PHASES or start >= stop:
+            return None
+        grip = self.controller.order.index("gripper")
+        if phase == Phase.RELEASE:
+            return -1.0 if self.controller.low[grip] <= -1.0 <= self.controller.high[grip] else None
+        command = self.actions[stop - 1][grip]
+        closed = phase in HELD_MOTION_PHASES or phase == Phase.GRASP
+        if (command > 0 if closed else command < 0):
+            return command
+        return None
 
     @classmethod
     def from_registered(cls, reference):

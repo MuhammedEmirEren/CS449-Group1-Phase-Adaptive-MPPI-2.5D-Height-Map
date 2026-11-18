@@ -124,9 +124,12 @@ explicitly. Reference controller order, bounds, scale and frequency must match.
 Running held phases require named carried geometry. Native success stops
 planning, and a complete decision requires native success. DONE/failed reports a
 terminal failure without fabricating success. Missing references,
-unsupported/fallback phases, missing segments and exhausted horizons all disable
-planning with zero output masks and explicit reasons. This does not authorize
-execution of any fallback or action; the external driver owns that decision.
+unsupported/fallback phases, missing segments and exhausted horizons normally disable
+planning with zero output masks and explicit reasons. The live evaluator can opt
+into `reference_hold` for an exhausted motion segment while the FSM still
+permits planning. The recorded horizon stays zero, and MPPI supplies a bounded
+neutral prior. The FSM evaluates each phase guard on live observations. The
+external driver handles any fallback.
 
 A running core decision may temporarily forbid planning during possession
 uncertainty. The facade returns a zero usable horizon and mask while retaining

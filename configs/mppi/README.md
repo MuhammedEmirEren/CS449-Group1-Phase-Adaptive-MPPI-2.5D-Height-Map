@@ -21,6 +21,15 @@ The default goal is XYZ, with XY in MOVE_ABOVE/TRANSPORT and Z in LIFT. GRASP an
 RELEASE retain the nominal gripper. Rotation/gripper perturbations are rejected.
 Only one action is returned per call; execution-prefix length is fixed to one.
 
+`reference_hold_steps` assigns extra control-step budgets after a recorded
+segment ends. The checked-in configuration gives 40 steps to `MOVE_ABOVE`
+and 24 to `PLACE` (2 s and 1.2 s at 20 Hz). Near those boundaries, MPPI pads
+its prior with zero relative arm motion and the last same-phase gripper
+command. It can still adjust the translation axes in that phase's mask.
+The final command must agree with the phase, such as closed during `PLACE`.
+The FSM's progress and timeout rules apply throughout. A missing or zero
+budget makes that phase truncate at its boundary.
+
 Strict replay references are required by default. A task-5 provisional reference
 needs opt-in at loading, phase integration and controller construction, and stays
 ineligible as a strict benchmark source. See [the controller guide](../../docs/setup/mppi.md).

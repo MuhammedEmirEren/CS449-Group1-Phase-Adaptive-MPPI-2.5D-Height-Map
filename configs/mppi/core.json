@@ -3,6 +3,7 @@
   "seed": 0,
   "samples": 64,
   "horizon": 12,
+  "reference_hold_steps": {"MOVE_ABOVE": 40, "PLACE": 24},
   "temperature": 1.0,
   "noise_std": [0.25, 0.25, 0.25],
   "goal_axes": ["x", "y", "z"],
