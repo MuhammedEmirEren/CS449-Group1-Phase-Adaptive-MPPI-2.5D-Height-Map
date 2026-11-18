@@ -27,10 +27,27 @@ If WSL is already open in this checkout, use the same command starting at `bash`
 
 Try **Task 7**, **initial state 0**, **seed 0**, **Goal only · X +5 cm** for a case
 that has reached LIBERO success with the default MPPI settings.
-For a recovery example, use **Task 3**, **initial state 0**, **seed 0**,
-**Coordinated layout · Y −5 cm**, and **Motion recovery (experimental)**.
-In a paired local check, its VLA replay ended at step 83 without success and
-its MPPI run reached LIBERO success at step 89.
+
+## Set the MPPI workload
+
+**Samples (K)** is the number of candidate action sequences per decision.
+**Horizon (H)** is how many control steps each sequence can predict.
+The inspector starts at K=64 and H=12. K=32 and H=8 is useful for a quick
+check and can change the controller's success rate.
+Editing either value applies it across phases. Leaving it at its default uses
+the loaded configuration, including any phase-specific settings.
+
+**CPU rollouts** offers one serial worker or two to eight parallel workers.
+Each worker restores the same live snapshot and simulates its share of the
+candidates. MPPI collects predictions in candidate order and scores them
+together. Parallel workers each use memory for their own LIBERO simulator.
+The recording saves the chosen K, H and worker count.
+
+The live phase panel shows the measured XY error against the current handoff
+limit and the temperature and noise in use. MOVE_ABOVE hands off at 4.5 cm
+so APPROACH can finish the fine alignment. PLACE uses 2.5 cm for release,
+or 3.5 cm when the bowl touches the plate. Both release paths require the bowl
+to be within the placement height band.
 
 ## Read the output
 
@@ -65,17 +82,8 @@ wsl -d Ubuntu-22.04 -- bash scripts/run_local_libero.sh scripts/inspect_case.py 
 Use `--mode mppi` or `--mode replay` to run just one method. Use `--limit 3`
 for a short smoke test. The command prints the output folder. The UI can reopen
 these recordings under **Recent runs**.
-
-Select **Motion recovery (experimental)** in the inspector to try the motion
-continuation settings. For CLI runs, add
-`--mppi-config configs/mppi/motion-recovery.json`. That file allows additional
-movement in `APPROACH`, `LIFT`, and `TRANSPORT` and strengthens the preference
-for lower-cost approach trajectories. It also lets MPPI attempt a short upward
-verification move at the end of `GRASP` if live contact evidence is already
-present. The FSM confirms the bowl moved with the gripper before advancing to
-`LIFT`. If the release reference ends near the goal plate, the profile can
-make a small downward correction while holding the bowl. Opening requires
-actual plate contact. Use these settings for selected troubleshooting cases.
+Add `--samples 32 --horizon 8 --rollout-workers 8` for a short parallel
+inspection with eight CPU workers.
 
 The detailed recordings live under `outputs/inspection/` and can be large.
 The [batch evaluator](benchmark_runs.md) uses its existing lean output path.

@@ -32,7 +32,7 @@ class Phase(str, Enum):
 
 
 HELD_MOTION_PHASES = frozenset((Phase.LIFT, Phase.TRANSPORT, Phase.PLACE))
-REFERENCE_HOLD_PHASES = HELD_MOTION_PHASES | {Phase.MOVE_ABOVE, Phase.APPROACH, Phase.GRASP, Phase.RELEASE}
+REFERENCE_HOLD_PHASES = frozenset((Phase.MOVE_ABOVE, Phase.PLACE))
 
 
 class PhaseStatus(str, Enum):
@@ -296,18 +296,13 @@ class NominalReference:
         object.__setattr__(self, "actions", actions)
 
     def hold_gripper_command(self, phase, segment):
-        """Return the gripper command for a continuation already permitted by the FSM."""
+        """Preserve the final same-phase command when it matches the motion."""
         start, stop = segment
         if phase not in REFERENCE_HOLD_PHASES or start >= stop:
             return None
-        grip = self.controller.order.index("gripper")
-        if phase == Phase.RELEASE:
-            return -1.0 if self.controller.low[grip] <= -1.0 <= self.controller.high[grip] else None
-        command = self.actions[stop - 1][grip]
-        closed = phase in HELD_MOTION_PHASES or phase == Phase.GRASP
-        if (command > 0 if closed else command < 0):
-            return command
-        return None
+        command = self.actions[stop - 1][self.controller.order.index("gripper")]
+        matches_phase = command > 0 if phase == Phase.PLACE else command < 0
+        return command if matches_phase else None
 
     @classmethod
     def from_registered(cls, reference):

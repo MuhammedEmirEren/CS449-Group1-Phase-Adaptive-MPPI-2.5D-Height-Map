@@ -20,15 +20,15 @@ from phase_mppi.phases import AlignmentResult, FSM, PhaseDecision, Pose
 
 def inputs(index=0, *, phase="MOVE_ABOVE", mask=(1, 1, 0, 0, 0, 0, 0),
            previous=None, status="verified", horizon=5, order=None, ee_z=1.25, task_id=0,
-           hold_phases=(), segment_stop=10, grip_command=1.0, guard_metrics=None, decision_allows=True):
+           hold_phases=(), segment_stop=10, grip_command=1.0, dz_command=0.0, guard_metrics=None):
     from phase_mppi.common.contracts import CaseKey
 
     obs = observation(index, order=order, case=CaseKey(task_id, 0, 0),
         ee_pose=Pose((0, 0, ee_z), tuple(DOWN)), gripper_qpos=(0.04, -0.04),
         object_poses_wxyz={"bowl": (0.1, 0, 0.925, 1, 0, 0, 0),
                            "plate": (-0.2, 0.1, 0.905, 1, 0, 0, 0)})
-    actions = [[0.1 if name == "dx" else (grip_command if name == "gripper" else 0.0)
-                for name in obs.controller.order] for _ in range(10)]
+    action = {"dx": 0.1, "dz": dz_command, "gripper": grip_command}
+    actions = [[action.get(name, 0.0) for name in obs.controller.order] for _ in range(10)]
     # The action just beyond the segment deliberately switches the gripper.
     if segment_stop < len(actions):
         for action in actions[segment_stop:]:
@@ -39,7 +39,7 @@ def inputs(index=0, *, phase="MOVE_ABOVE", mask=(1, 1, 0, 0, 0, 0, 0),
         return PhaseDecision(phase=phase, status="running", reason="synthetic test",
             target_pose=Pose((0.2, 0, 1.3), tuple(DOWN)),
             held_object=held_object() if phase in ("LIFT", "TRANSPORT", "PLACE", "RELEASE") else None,
-            guard_metrics=guard_metrics, planning_allowed=decision_allows)
+            guard_metrics=guard_metrics)
 
     def align(state, decision, nominal, memory):
         cursor = min(index, segment_stop)
@@ -161,9 +161,9 @@ def test_cursor_jump_discards_warm_start_and_reference_end_never_pads_actions():
     ("MOVE_ABOVE", (1, 1, 0, 0, 0, 0, 0), -1.0),
     ("PLACE", (1, 1, 1, 0, 0, 0, 0), 1.0),
 ])
-def test_phase_tail_continues_with_neutral_arm_and_same_gripper_then_stops(phase, mask, grip_command):
+def test_phase_tail_keeps_full_horizon_past_the_old_step_limit(phase, mask, grip_command):
     backend = Predictor()
-    mppi = MPPI(backend, MPPIConfig(samples=4, horizon=4, reference_hold_steps={phase: 2}))
+    mppi = MPPI(backend, MPPIConfig(samples=4, horizon=4, reference_hold_phases=(phase,)))
     kwargs = dict(phase=phase, hold_phases=(phase,), mask=mask, segment_stop=6, grip_command=grip_command)
     first = inputs(5, **kwargs)
     _, padded = mppi.act(*first)
@@ -171,30 +171,32 @@ def test_phase_tail_continues_with_neutral_arm_and_same_gripper_then_stops(phase
     np.testing.assert_array_equal(anchor[0], first[1].actions[5])
     np.testing.assert_array_equal(anchor[1:, :6], 0)
     np.testing.assert_array_equal(anchor[:, 6], grip_command)
-    assert padded["reference_padding_steps"] == 2
+    assert padded["reference_padding_steps"] == 3
 
     exhausted = inputs(6, previous=first[2], **kwargs)
     assert exhausted[2].alignment.usable_horizon == 0  # no recorded actions left
     assert exhausted[2].action_mask == mask
     action, report = mppi.act(*exhausted)
-    assert report["reference_mode"] == "neutral_hold" and report["horizon"] == 2
+    assert report["reference_mode"] == "neutral_hold" and report["horizon"] == 4
     assert report["status"] == "optimized"
     np.testing.assert_array_equal(action[~np.asarray(mask, dtype=bool)], anchor[-1, np.asarray(mask) == 0])
     np.testing.assert_array_equal(backend.batches[-1][0, :, :6], 0)
     before = len(backend.batches)
     np.testing.assert_array_equal(mppi.act(*exhausted)[0], action)
     assert len(backend.batches) == before  # duplicate calls consume no hold steps
-    assert mppi.act(*inputs(7, **kwargs))[1]["horizon"] == 1
-    action, report = mppi.act(*inputs(8, **kwargs))
-    assert action is None and report["reason"] == "reference_hold_limit"
+    _, next_report = mppi.act(*inputs(7, previous=exhausted[2], **kwargs))
+    assert next_report["horizon"] == 4 and next_report["warm_start_used"]
+    action, report = mppi.act(*inputs(60, **kwargs))
+    assert action is not None and report["horizon"] == 4
 
 
 def test_hold_permission_is_phase_specific_and_preserves_the_fsm_veto():
     backend = Predictor()
-    config = MPPIConfig(reference_hold_steps={"MOVE_ABOVE": 2, "PLACE": 2})
+    config = MPPIConfig(reference_hold_phases=("MOVE_ABOVE", "PLACE"))
     opts = dict(hold_phases=("MOVE_ABOVE", "PLACE"), segment_stop=6)
     assert MPPI(backend, config).act(*inputs(6, phase="APPROACH", **opts))[0] is None
     assert MPPI(backend, config).act(*inputs(6, phase="GRASP", mask=(0,)*7, **opts))[0] is None
+    assert MPPI(backend, config).act(*inputs(6, phase="RELEASE", mask=(0,)*7, **opts))[0] is None
     state, ref, phase, heightmap = inputs(6, grip_command=-1.0, **opts)
     phase = replace(phase, planning_allowed=False, planning_reason="phase_stalled")
     action, report = MPPI(backend, config).act(state, ref, phase, heightmap)
@@ -203,7 +205,7 @@ def test_hold_permission_is_phase_specific_and_preserves_the_fsm_veto():
 
 def test_place_tail_cannot_extend_an_open_gripper_command():
     backend = Predictor()
-    mppi = MPPI(backend, MPPIConfig(reference_hold_steps={"PLACE": 4}))
+    mppi = MPPI(backend, MPPIConfig(reference_hold_phases=("PLACE",)))
     opts = dict(phase="PLACE", hold_phases=("PLACE",), mask=(1, 1, 1, 0, 0, 0, 0),
                 segment_stop=6, grip_command=-1.0)
     first = inputs(5, **opts)
@@ -213,52 +215,24 @@ def test_place_tail_cannot_extend_an_open_gripper_command():
     assert len(backend.batches) == 1
 
 
-def test_grasp_verification_requires_contact_and_uses_only_upward_z():
+@pytest.mark.parametrize("height_ready, offset, expected_z", [
+    (False, 0.045, -0.6), (True, 0.020, -0.6), (True, 0.045, 0.0),
+])
+def test_place_stops_reusing_downward_prior_only_when_ready_to_center(height_ready, offset, expected_z):
     backend = Predictor()
-    mppi = MPPI(backend, MPPIConfig(samples=16, reference_hold_steps={"GRASP": 3},
-                                   phase_overrides={"GRASP": {"goal_axes": ["z"]}}))
-    opts = dict(phase="GRASP", mask=(0,)*7, hold_phases=("GRASP",), segment_stop=6)
-    evidence = {"grasp_evidence": True, "verification_target_z_m": 1.26}
-    action, report = mppi.act(*inputs(5, **opts, guard_metrics=evidence))
-    assert report["status"] == "nominal" and report["horizon"] == 1
-    assert not backend.batches and action[-1] == 1
-    aligned = inputs(6, **opts, guard_metrics=evidence)
-    action, report = mppi.act(*aligned)
-    assert aligned[2].target_pose.xyz == (0, 0, 1.26)
-    assert report["active_coordinates"] == ["dz"] and report["horizon"] == 3
-    assert np.all(backend.batches[-1][..., 2] >= 0)
-    np.testing.assert_array_equal(action[[0, 1, 3, 4, 5, 6]], [0, 0, 0, 0, 0, 1])
-    action, report = mppi.act(*inputs(7, **opts, guard_metrics={"grasp_evidence": False}))
-    assert action is None and report["reason"] == "reference_horizon_exhausted"
+    metrics = dict(placement_height_ready=height_ready, placement_xy_error_m=offset,
+                   release_xy_limit_m=0.035)
+    _, report = MPPI(backend, MPPIConfig(samples=4)).act(*inputs(
+        phase="PLACE", mask=(1, 1, 1, 0, 0, 0, 0), dz_command=-0.6, guard_metrics=metrics))
+    np.testing.assert_array_equal(backend.batches[0][0, :, 2], expected_z)
+    assert bool(report.get("place_descent_prior_neutralized")) == (expected_z == 0.0)
+    np.testing.assert_array_equal(backend.batches[0][:, :, 6], 1.0)
 
 
-def test_supported_release_opens_at_exhaustion_and_stops_if_support_disappears():
-    backend = Predictor()
-    mppi = MPPI(backend, MPPIConfig(reference_hold_steps={"RELEASE": 4}))
-    opts = dict(phase="RELEASE", mask=(0,)*7, hold_phases=("RELEASE",), segment_stop=6)
-    supported = {"release_supported": True}
-    first = inputs(5, **opts, guard_metrics=supported)
-    assert mppi.act(*first)[0][-1] == 1.0
-    release = inputs(6, previous=first[2], **opts, guard_metrics=supported)
-    action, report = mppi.act(*release)
-    np.testing.assert_array_equal(action, [0, 0, 0, 0, 0, 0, -1])
-    assert report["reference_mode"] == "neutral_hold" and not backend.batches
-    still_supported = inputs(7, previous=release[2], **opts, guard_metrics=supported, decision_allows=False)
-    assert mppi.act(*still_supported)[0][-1] == -1.0
-    unsupported = inputs(8, previous=still_supported[2], **opts, decision_allows=False)
-    assert mppi.act(*unsupported)[0] is None
-
-
-def test_release_seating_keeps_gripper_closed_and_limits_downward_motion():
-    backend = Predictor()
-    controller = MPPI(backend, MPPIConfig(samples=8, reference_hold_steps={"RELEASE": 4}))
-    guards = {"release_seat_target_z_m": 1.247, "possession_evidence": True}
-    values = inputs(6, phase="RELEASE", mask=(0,)*7, hold_phases=("RELEASE",),
-                    segment_stop=6, guard_metrics=guards)
-    action, report = controller.act(*values)
-    assert report["active_coordinates"] == ["dz"]
-    assert np.all((backend.batches[0][..., 2] >= -.15) & (backend.batches[0][..., 2] <= 0))
-    np.testing.assert_array_equal(action[[0, 1, 3, 4, 5, 6]], [0, 0, 0, 0, 0, 1])
+@pytest.mark.parametrize("phase", ["APPROACH", "GRASP", "LIFT", "TRANSPORT", "RELEASE"])
+def test_reference_hold_config_is_limited_to_core_phases(phase):
+    with pytest.raises(ValueError, match="reference hold is supported only"):
+        MPPIConfig(reference_hold_phases=(phase,))
 
 
 def test_invalid_candidates_are_ignored_and_all_invalid_falls_back_explicitly():
@@ -363,7 +337,7 @@ def test_config_has_validated_phase_budgets_and_rejects_bad_covariance():
     assert changed.sha256 != config.sha256
     for kwargs in (dict(temperature=0), dict(noise_std=(1, -1, 1)), dict(samples=True),
                    dict(phase_overrides={"GRASP": {"horizon": 0}}),
-                   dict(reference_hold_steps={"RETREAT": 10}), dict(reference_hold_steps={"PLACE": -1})):
+                   dict(reference_hold_phases=("RETREAT",)), dict(reference_hold_phases="PLACE")):
         with pytest.raises(ValueError):
             MPPIConfig(**kwargs)
 

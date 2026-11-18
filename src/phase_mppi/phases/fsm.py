@@ -152,7 +152,9 @@ def _recover(memory, observation, profile, reason):
 
 
 def _phase_error(phase, metrics, observation, target, profile):
-    if phase in {"MOVE_ABOVE", "APPROACH"}:
+    if phase == "MOVE_ABOVE":
+        return metrics["grasp_xy_error_m"]
+    if phase == "APPROACH":
         return float(np.linalg.norm(np.asarray(observation.ee.xyz) - np.asarray(target.xyz)))
     if phase == "GRASP":
         return max(0.0, profile.value("motion_min_m") - metrics.get("verification_motion_m", 0))
@@ -161,7 +163,7 @@ def _phase_error(phase, metrics, observation, target, profile):
     if phase == "TRANSPORT":
         return metrics["placement_xy_error_m"]
     if phase == "PLACE":
-        return abs(metrics["plate_gap_m"] - profile.value("placement_gap_m"))
+        return metrics["placement_distance_m"]
     if phase == "RETREAT":
         return abs(observation.ee.xyz[2] - target.xyz[2])
     return 1.0
@@ -332,15 +334,6 @@ def advance(observation, memory=None, task_profile=None):
                                  planning_allowed=False, guard_metrics=tuple(metrics.items())))
 
     evidence = grasp_evidence(observation)
-    penetration_limit = profile.value("penetration_limit_m")
-    plate_gap = metrics["plate_gap_m"]
-    within_placement = (-penetration_limit <= plate_gap
-                        <= profile.value("placement_gap_m") + profile.value("placement_tolerance_m")
-                        and metrics["placement_xy_error_m"] <= profile.value("xy_enter_m"))
-    release_supported = observation.plate_contact is True and within_placement
-    opening_on_plate = (current.phase == "RELEASE" and release_supported
-                        and observation.gripper_command is not None and observation.gripper_command < 0)
-    metrics["release_supported"] = release_supported
     releasing = (current.phase == "RELEASE" and observation.finger_contacts == (False, False)
                  and observation.target_grasped is not True
                  and observation.gripper_command is not None and observation.gripper_command < 0
@@ -369,7 +362,7 @@ def advance(observation, memory=None, task_profile=None):
             evidence = False
             current = replace(current, grasp_started_at=None, anchor_relative=None,
                               anchor_ee=None, anchor_bowl=None)
-        if evidence is False and not (releasing or opening_on_plate):
+        if evidence is False and not releasing:
             loss_start = current.loss_started_at
             loss_start = observation.time_s if loss_start is None else loss_start
             current = replace(current, loss_started_at=loss_start, reason="possession_loss_pending")
@@ -388,8 +381,6 @@ def advance(observation, memory=None, task_profile=None):
                               held_history=history + ((observation.time_s, relative),),
                               grasp_started_at=None, anchor_relative=None, anchor_ee=None,
                               anchor_bowl=None)
-        elif opening_on_plate:
-            current = replace(current, loss_started_at=None)
     metrics["possession_evidence"] = evidence
 
     dwell = observation.time_s - current.entered_at
@@ -411,8 +402,9 @@ def advance(observation, memory=None, task_profile=None):
     elif phase == "PRE_EXTRACT":
         current = replace(current, status="fallback_required", reason="drawer_extraction_unvalidated")
     elif phase == "MOVE_ABOVE":
-        aligned = hysteresis(metrics["grasp_xy_error_m"], profile.value("xy_enter_m"),
-                             profile.value("xy_exit_m"), current.guard_active)
+        xy_limit = metrics["move_above_xy_limit_m"]
+        aligned = hysteresis(metrics["grasp_xy_error_m"], xy_limit,
+                             max(xy_limit, profile.value("xy_exit_m")), current.guard_active)
         current = replace(current, guard_active=aligned)
         descending = _descent_handoff(observation, previous, metrics, profile, phase)
         if (ready and (aligned or descending)
@@ -458,9 +450,8 @@ def advance(observation, memory=None, task_profile=None):
         elif phase == "PLACE":
             if metrics["plate_gap_m"] < -profile.value("penetration_limit_m"):
                 current = replace(current, status="fallback_required", reason="plate_penetration")
-            elif (ready and metrics["placement_xy_error_m"] <= profile.value("xy_enter_m")
-                  and abs(metrics["plate_gap_m"] - profile.value("placement_gap_m"))
-                  <= profile.value("placement_tolerance_m")):
+            elif (ready and metrics["placement_xy_error_m"] <= metrics["release_xy_limit_m"]
+                  and metrics["placement_height_ready"]):
                 current = _transition(current, "RELEASE", observation.time_s, "at_plate_surface")
     elif phase == "RELEASE":
         if releasing:
@@ -478,15 +469,6 @@ def advance(observation, memory=None, task_profile=None):
             current = replace(current, status="failed")
 
     target = phase_target(current.phase, observation, current.held_object, profile)
-    if current.phase == "GRASP" and current.anchor_ee is not None and evidence is True:
-        metrics["verification_target_z_m"] = current.anchor_ee[2] + profile.value("verification_lift_m")
-    if (current.phase == "RELEASE" and within_placement and observation.plate_contact is False
-            and evidence is True and current.held_object is not None
-            and observation.gripper_command is not None and observation.gripper_command > 0):
-        # Leave headroom for error between the map's top surface and actual contact.
-        travel = min(profile.value("verification_lift_m"), plate_gap + penetration_limit)
-        if travel > 1e-6:
-            metrics["release_seat_target_z_m"] = observation.ee.xyz[2] - travel
     if current.phase not in {"START", "RECOVER", "PRE_EXTRACT", "DONE"} and current.status == "running":
         error = _phase_error(current.phase, metrics, observation, target, profile)
         if current.best_error is None or error < current.best_error - profile.value("progress_epsilon_m"):

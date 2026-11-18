@@ -1,6 +1,5 @@
 """Compose validated phase decisions, alignment and masks without choosing phases."""
 
-from dataclasses import replace
 from time import perf_counter
 
 from phase_mppi.phases.contracts import (
@@ -67,14 +66,6 @@ class FSM:
         decision_seconds = perf_counter() - tick
         if not isinstance(decision, PhaseDecision):
             raise ValueError("advance must return PhaseDecision")
-        supported_release = (decision.phase == Phase.RELEASE and Phase.RELEASE in self.reference_hold_phases
-                             and decision.guard_metrics.get("release_supported") is True)
-        if (supported_release and decision.status == PhaseStatus.RUNNING and previous is not None
-                and previous.phase == Phase.RELEASE and previous.planning_reason == "reference_hold"
-                and previous.decision.guard_metrics.get("release_supported") is True
-                and decision.held_object is not None):
-            # During an intentional open the grasp evidence can disappear before release is confirmed.
-            decision = replace(decision, planning_allowed=True)
         if decision.held_object is not None and decision.held_object.name != observation.roles["bowl"]:
             raise ValueError("held object must be the resolved target bowl")
         if decision.status == PhaseStatus.COMPLETE and not observation.official_success:
@@ -133,30 +124,11 @@ class FSM:
             if (reason == "reference_horizon_exhausted" and decision.phase in self.reference_hold_phases
                     and aligned.reason == "segment_exhausted"
                     and aligned.segment[0] < aligned.cursor == aligned.segment[1]
+                    and any(proposed_mask)
                     and nominal_ref.hold_gripper_command(decision.phase, aligned.segment) is not None):
                 # Keep the alignment truthful. The controller may now supply its own
                 # bounded neutral arm prior, while the FSM still owns phase transitions.
-                if decision.phase == Phase.GRASP:
-                    verification_z = decision.guard_metrics.get("verification_target_z_m")
-                    if decision.guard_metrics.get("grasp_evidence") is True and verification_z is not None:
-                        target = replace(decision.target_pose,
-                                         xyz=(*observation.ee_pose.xyz[:2], verification_z))
-                        decision = replace(decision, target_pose=target)
-                        proposed_mask = tuple(float(name == "dz") for name in observation.controller.order)
-                        reason = "reference_hold"
-                elif decision.phase == Phase.RELEASE:
-                    if decision.held_object is not None:
-                        seat_z = decision.guard_metrics.get("release_seat_target_z_m")
-                        if supported_release:
-                            proposed_mask = (0.,) * 7
-                            reason = "reference_hold"
-                        elif seat_z is not None:
-                            target = replace(decision.target_pose, xyz=(*observation.ee_pose.xyz[:2], seat_z))
-                            decision = replace(decision, target_pose=target)
-                            proposed_mask = tuple(float(name == "dz") for name in observation.controller.order)
-                            reason = "reference_hold"
-                elif any(proposed_mask):
-                    reason = "reference_hold"
+                reason = "reference_hold"
             if reason in ("ready", "reference_hold"):
                 mask = proposed_mask
         planning = eligible and reason in ("ready", "reference_hold")

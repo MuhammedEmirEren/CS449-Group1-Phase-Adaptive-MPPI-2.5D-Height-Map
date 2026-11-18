@@ -88,7 +88,7 @@ class PhaseAdaptiveMPPI(NominalReplay):
         components = build_components(self.phase_config, allow_provisional=self.allow_provisional,
                                       reference_sources=(self.source,))
         self.fsm = FSM(components, self.phase_config.sha256, allow_provisional=self.allow_provisional,
-                       reference_hold_phases=(p for p, steps in self.config.reference_hold_steps.items() if steps))
+                       reference_hold_phases=self.config.reference_hold_phases)
         if self.rollout_workers > 1:
             self.backend = ParallelLiberoRollouts(
                 env, case, self.rollout_workers, camera_free=self.camera_free_worker)

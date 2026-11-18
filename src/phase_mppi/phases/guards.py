@@ -13,8 +13,10 @@ from phase_mppi.phases.contracts import content_hash, plain
 from phase_mppi.phases.targets import bowl_world_points, phase_target, relative_transform
 
 
+PHASE_XY_TOLERANCES = ("move_above_xy_m", "place_contact_xy_m")
 PARAMETER_UNITS = {
     "xy_enter_m": "m", "xy_exit_m": "m",
+    **dict.fromkeys(PHASE_XY_TOLERANCES, "m"),
     "grasp_z_enter_m": "m", "grasp_z_exit_m": "m",
     "approach_clearance_m": "m", "lift_clearance_m": "m",
     "transport_clearance_m": "m", "retreat_clearance_m": "m",
@@ -57,6 +59,8 @@ class TaskProfile:
                 or not isinstance(self.config_hash, str) or not self.config_hash):
             raise ValueError("invalid task profile identity or support status")
         for name in PARAMETER_UNITS:
+            if name in PHASE_XY_TOLERANCES and name not in self.parameters:
+                continue
             value = self.parameters.get(name)
             if (isinstance(value, bool) or not isinstance(value, (float, int))
                     or not np.isfinite(value) or value < 0):
@@ -97,6 +101,8 @@ class TaskProfile:
         object.__setattr__(self, "calibration", _freeze(dict(calibration)))
 
     def value(self, name):
+        if name in PHASE_XY_TOLERANCES and name not in self.parameters:
+            return self.parameters["xy_enter_m"]
         return self.parameters[name]
 
 
@@ -130,6 +136,8 @@ def profile_from_config(task_id, config, *, allow_provisional=False, config_hash
     parameters = {}
     for name, unit in PARAMETER_UNITS.items():
         entry = entries.get(name)
+        if name in PHASE_XY_TOLERANCES and name not in entries:
+            continue
         if not isinstance(entry, dict):
             raise ValueError(f"missing FSM parameter: {name}")
         value = entry.get("value")
@@ -257,6 +265,10 @@ def guard_metrics(observation, profile, held_object=None, *, held_reference=None
         "support_clearance_m": bottom - observation.support_height_m,
         "plate_gap_m": bottom - observation.plate_height_m,
         "placement_xy_error_m": plate_xy,
+        "move_above_xy_limit_m": profile.value("move_above_xy_m"),
+        "release_xy_limit_m": max(profile.value("xy_enter_m"), profile.value("place_contact_xy_m"))
+        if observation.plate_contact is True else profile.value("xy_enter_m"),
+        "placement_height_ready": abs(placement_height) <= profile.value("placement_tolerance_m"),
         "placement_distance_m": float(np.hypot(plate_xy, placement_height)),
         "grasp_evidence": grasp_evidence(observation),
         "native_grasped": observation.target_grasped,
