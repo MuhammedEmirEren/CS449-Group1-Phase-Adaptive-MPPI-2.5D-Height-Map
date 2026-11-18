@@ -12,6 +12,7 @@ import pytest
 from heightmap_fixtures import DOWN, TASK, config as map_config, scene
 from phase_fixtures import components, held_object, observation, reference
 from phase_mppi.controllers import CostWeights, MPPI, MPPIConfig, RolloutBatch, load_config
+from phase_mppi.controllers.config import with_run_settings
 from phase_mppi.controllers.mppi import softmin_weights
 from phase_mppi.controllers.costs import trajectory_costs
 from phase_mppi.heightmaps import build_map
@@ -72,6 +73,37 @@ class Predictor:
         xyz = np.array(state.ee_pose.xyz) + np.cumsum(delta, axis=1)
         return RolloutBatch(xyz, "surrogate", ee_quat_xyzw=state.ee_pose.quat_xyzw,
                             gripper_qpos=state.gripper_qpos)
+
+
+def test_per_run_tuning_preserves_unset_phase_parameters():
+    original = load_config()
+    one_phase = with_run_settings(original, samples=32, tuning=dict(
+        phase="PLACE", temperature=.7, noise={"dy": .5}, seed=42, costs={"goal": 2.0}))
+    assert one_phase.for_phase("MOVE_ABOVE").temperature == original.for_phase("MOVE_ABOVE").temperature
+    assert one_phase.for_phase("PLACE").noise_std == (.35, .5, .20)
+    assert one_phase.for_phase("PLACE").temperature == .7
+    assert one_phase.for_phase("PLACE").samples == 32
+    assert one_phase.seed == 42 and one_phase.costs.goal == 2
+
+    all_phases = with_run_settings(original, tuning=dict(temperature=.8, noise={"dz": 0.0}))
+    assert all_phases.for_phase("PLACE").temperature == .8
+    assert all_phases.for_phase("PLACE").noise_std == (.35, .35, 0.0)
+    assert all_phases.for_phase("APPROACH").noise_std == (.25, .25, 0.0)
+    assert all_phases.for_phase("MOVE_ABOVE").goal_axes == ("x", "y")
+    assert with_run_settings(original) == original
+
+
+def test_saved_motion_settings_apply_multiple_phases_and_inherit_each_axis():
+    original = load_config()
+    settings = with_run_settings(original, tuning={"temperature": .9, "noise": {"dy": .6}, "phases": {
+        "APPROACH": {"temperature": .4, "noise": {"dx": .1}},
+        "LIFT": {"noise": {"dz": .3}},
+    }})
+    assert settings.for_phase("APPROACH").temperature == .4
+    assert settings.for_phase("APPROACH").noise_std == (.1, .6, .25)
+    assert settings.for_phase("LIFT").temperature == .9
+    assert settings.for_phase("LIFT").noise_std == (.25, .6, .3)
+    assert settings.for_phase("PLACE").noise_std == (.35, .6, .20)
 
 
 def test_weights_handle_flat_single_extreme_partial_invalid_and_all_invalid():

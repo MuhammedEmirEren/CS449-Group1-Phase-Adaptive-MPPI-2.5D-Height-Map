@@ -268,9 +268,9 @@ def fake_runtime(monkeypatch):
     return state
 
 
-def trial(env, method, row=ROW, cap=320, case=CaseKey(0, 0, 0)):
+def trial(env, method, row=ROW, cap=320, case=CaseKey(0, 0, 0), **options):
     config = SimpleNamespace(episode_cap=cap, reset_match_tolerance=1e-7)
-    return runner.run_trial(env, method, case, row, config)
+    return runner.run_trial(env, method, case, row, config, **options)
 
 
 def test_trial_success_failure_and_stop(fake_runtime):
@@ -303,6 +303,15 @@ def test_non_completed_cases_never_become_failures(fake_runtime):
     assert "planner crashed" in r["error"] and r["steps"] == 2
     r = trial(FakeEnv(succeed_at=2, disagree=True), Scripted())
     assert r["status"] == "runtime_error" and "disagreement" in r["error"]
+
+
+def test_user_stop_after_planning_does_not_execute_the_pending_action(fake_runtime):
+    env, method = FakeEnv(), Scripted()
+    result = trial(env, method, should_stop=lambda: method.n == 3)
+    assert (result["status"], result["reason"], result["official_success"]) == (
+        "skipped", "stopped_by_user", None)
+    assert result["steps"] == env.t == 2
+    assert method.finished == 1
 
 
 def test_reset_must_reproduce_the_manifest(fake_runtime):

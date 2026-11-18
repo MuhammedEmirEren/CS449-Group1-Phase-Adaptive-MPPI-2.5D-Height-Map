@@ -4,6 +4,7 @@ import hashlib
 from dataclasses import replace
 from time import perf_counter
 
+from phase_mppi.controllers.config import load_config, with_run_settings
 from phase_mppi.controllers.simulator import MAX_CPU_WORKERS
 from phase_mppi.evaluation.methods import REPO, Decision, MethodSkip, NominalReplay
 
@@ -12,18 +13,11 @@ class PhaseAdaptiveMPPI(NominalReplay):
     name = "phase_adaptive_mppi"
 
     def __init__(self, run_id, *, config_path=None, allow_provisional=False, on_plan=None,
-                 samples=None, horizon=None, rollout_workers=1, camera_free_worker=False):
-        from phase_mppi.controllers import load_config
+                 samples=None, horizon=None, rollout_workers=1, camera_free_worker=False, tuning=None):
         from phase_mppi.phases.configuration import load_configuration
 
         super().__init__(run_id, allow_provisional=allow_provisional)
-        self.config = load_config(config_path)
-        overrides = {key: value for key, value in (("samples", samples), ("horizon", horizon))
-                     if value is not None}
-        if overrides:
-            phase_overrides = {phase: {key: value for key, value in values.items() if key not in overrides}
-                               for phase, values in self.config.phase_overrides.items()}
-            self.config = replace(self.config, phase_overrides=phase_overrides, **overrides)
+        self.config = with_run_settings(load_config(config_path), samples=samples, horizon=horizon, tuning=tuning)
         if type(rollout_workers) is not int or not 1 <= rollout_workers <= MAX_CPU_WORKERS:
             raise ValueError(f"CPU workers must be an integer from 1 to {MAX_CPU_WORKERS}")
         self.rollout_workers = rollout_workers

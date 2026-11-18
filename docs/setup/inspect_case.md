@@ -21,6 +21,8 @@ If WSL is already open in this checkout, use the same command starting at `bash`
    checking the first few actions or verifying that video and plots open.
 4. Click **Run selected case**. The current phase and step count update during the run.
    MPPI runs many simulator predictions per action, so a single step may take a while.
+   **Stop run** waits for the current planning step, then saves the partial recording.
+   Stopping during the VLA replay in a comparison ends the comparison at that point.
 5. After a method finishes, use **Phase timeline** to jump to its recorded video.
    The step slider shows the mask, chosen action, reference action, MPPI correction,
    and measured phase guards. The two camera views share the same step index.
@@ -42,6 +44,18 @@ Each worker restores the same live snapshot and simulates its share of the
 candidates. MPPI collects predictions in candidate order and scores them
 together. Parallel workers each use memory for their own LIBERO simulator.
 The recording saves the chosen K, H and worker count.
+
+Enable **Render MPPI video after planning** to turn off RGB during MPPI and
+render the two-camera video by replaying its executed actions afterward. The
+inspector checks the replay against the saved robot and object poses before
+publishing the video. The timing card reports video rendering separately.
+
+Open **Advanced tuning** to set temperature, translation noise, the MPPI sampling
+seed, cost weights and cost scales. Select each motion phase you want to tune.
+The inspector keeps its values when you switch phases. **Save tuning** remembers
+them in this browser. Edits under **All phases** apply unless a phase has its own
+value. The seed and costs apply to the whole run, and the run record saves the
+effective configuration.
 
 The live phase panel shows the measured XY error against the current handoff
 limit and the temperature and noise in use. MOVE_ABOVE hands off at 4.5 cm
@@ -86,6 +100,9 @@ Add `--samples 32 --horizon 8 --rollout-workers 8` for a short parallel
 inspection with eight CPU workers.
 
 The detailed recordings live under `outputs/inspection/` and can be large.
+Select a run under **Recent runs** and use **Delete recording** once it has
+finished saving. Confirm to permanently remove that run's videos, plots, traces
+and log.
 The [batch evaluator](benchmark_runs.md) uses its existing lean output path.
 On this machine `--camera-free-worker` disables RGB only in the private candidate
 simulator. The two live cameras still record the executed trajectory.

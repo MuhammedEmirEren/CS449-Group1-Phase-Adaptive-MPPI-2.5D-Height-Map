@@ -44,6 +44,33 @@
             <label>Horizon (H)<input id="horizon" type="number" min="1" step="1" required></label>
           </div>
           <label>CPU rollouts<select id="rollout-workers" required></select></label>
+          <label id="defer-video-box" class="check" hidden>
+            <input id="defer-video" type="checkbox"> Render MPPI video after planning
+          </label>
+          <details id="advanced-tuning" hidden>
+            <summary>Advanced tuning</summary>
+            <div class="tuning-fields">
+              <p id="tuning-help">Blank fields use the loaded settings.</p>
+              <label>Noise and temperature scope<select id="tuning-phase"></select></label>
+              <label>Temperature<input id="temperature" type="number" step="any" min="0"></label>
+              <div class="split-three">
+                <label>dx noise<input id="noise-dx" type="number" step="any" min="0"></label>
+                <label>dy noise<input id="noise-dy" type="number" step="any" min="0"></label>
+                <label>dz noise<input id="noise-dz" type="number" step="any" min="0"></label>
+              </div>
+              <label>MPPI sampling seed<input id="mppi-seed" type="number" step="1" min="0"></label>
+              <div class="split">
+                <label>Goal weight<input id="cost-goal" type="number" step="any" min="0"></label>
+                <label>Clearance weight<input id="cost-clearance" type="number" step="any" min="0"></label>
+                <label>Smoothness weight<input id="cost-smoothness" type="number" step="any" min="0"></label>
+                <label>Nominal weight<input id="cost-nominal" type="number" step="any" min="0"></label>
+                <label>Goal scale (m)<input id="cost-goal_scale_m" type="number" step="any" min="0"></label>
+                <label>Clearance scale (m)<input id="cost-clearance_scale_m" type="number" step="any" min="0"></label>
+              </div>
+              <button type="button" class="save-tuning" id="save-tuning" hidden>Save tuning</button>
+              <p id="tuning-status" aria-live="polite"></p>
+            </div>
+          </details>
         </fieldset>
         <label>Stop after step <input id="limit" type="number" min="1" required></label>
         <label id="provisional-box" class="check" hidden>
@@ -71,6 +98,11 @@
         <div id="progress" class="progress" aria-live="polite">
           <div class="progress-head"><span id="current"></span><span id="count"></span></div>
           <div class="track"><div id="fill"></div></div>
+          <div id="run-actions" class="run-actions" hidden>
+            <button id="stop-run" type="button" hidden>Stop run</button>
+            <button id="delete-run" type="button" hidden>Delete recording</button>
+            <p id="run-action-error" class="error" role="alert"></p>
+          </div>
         </div>
         <div id="results" class="result-grid"></div>
         <section class="panel" id="phase-panel" hidden>

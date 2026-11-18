@@ -6,7 +6,10 @@ from pathlib import Path
 
 import numpy as np
 
-from phase_mppi.phases.contracts import REFERENCE_HOLD_PHASES, Phase, content_hash, freeze
+from phase_mppi.phases.contracts import REFERENCE_HOLD_PHASES, Phase, content_hash, finite, freeze
+
+TUNABLE_PHASES = ("MOVE_ABOVE", "APPROACH", "LIFT", "TRANSPORT", "PLACE", "RETREAT")
+NOISE_AXES = ("dx", "dy", "dz")
 
 
 @dataclass(frozen=True)
@@ -89,3 +92,73 @@ def load_config(path=None):
         raise ValueError("unsupported MPPI configuration version")
     raw["costs"] = CostWeights(**raw.get("costs", {}))
     return MPPIConfig(**raw)
+
+
+def _tuning_number(value, label):
+    if type(value) not in (int, float):
+        raise ValueError(f"{label} must be a number.")
+    try:
+        return finite(value, label)
+    except OverflowError as error:
+        raise ValueError(f"{label} must be finite.") from error
+
+
+def with_run_settings(config, *, samples=None, horizon=None, tuning=None):
+    """Apply one inspection's overrides and preserve unspecified phase settings."""
+    if tuning is None:
+        tuning = {}
+    if not isinstance(tuning, dict) or set(tuning) - {"phase", "phases", "temperature", "noise", "seed", "costs"}:
+        raise ValueError("Unknown MPPI tuning option.")
+    phases = tuning.get("phases", {})
+    if not isinstance(phases, dict) or set(phases) - set(TUNABLE_PHASES):
+        raise ValueError("Phase tuning must use motion phases.")
+    if "phases" in tuning:
+        base = {key: value for key, value in tuning.items() if key != "phases"}
+        config = with_run_settings(config, samples=samples, horizon=horizon, tuning=base)
+        for phase, settings in phases.items():
+            if not isinstance(settings, dict) or set(settings) - {"temperature", "noise"}:
+                raise ValueError("Phase tuning can only change noise and temperature.")
+            config = with_run_settings(config, tuning={**settings, "phase": phase})
+        return config
+    scope = tuning.get("phase")
+    if scope is not None and scope not in TUNABLE_PHASES:
+        raise ValueError("Choose a motion phase or all phases for noise and temperature.")
+    noise = tuning.get("noise", {})
+    if not isinstance(noise, dict) or set(noise) - set(NOISE_AXES):
+        raise ValueError("Noise settings must use dx, dy, and dz.")
+    noise = {axis: _tuning_number(value, f"{axis} noise") for axis, value in noise.items()}
+    costs = tuning.get("costs", {})
+    if not isinstance(costs, dict) or set(costs) - CostWeights.__dataclass_fields__.keys():
+        raise ValueError("Unknown MPPI cost setting.")
+    costs = {name: _tuning_number(value, name) for name, value in costs.items()}
+    global_settings = {name: value for name, value in (("samples", samples), ("horizon", horizon))
+                       if value is not None}
+    if "seed" in tuning:
+        global_settings["seed"] = tuning["seed"]
+    if costs:
+        global_settings["costs"] = replace(config.costs, **costs)
+    motion = {}
+    if "temperature" in tuning:
+        motion["temperature"] = _tuning_number(tuning["temperature"], "temperature")
+    if not (global_settings or motion or noise):
+        return config
+    phase_overrides = {phase: {key: value for key, value in values.items() if key not in global_settings}
+                       for phase, values in config.phase_overrides.items()}
+    if scope is not None:
+        settings = phase_overrides.setdefault(scope, {})
+        if noise:
+            motion["noise_std"] = tuple(noise.get(axis, default) for axis, default in
+                                        zip(NOISE_AXES, config.for_phase(scope).noise_std))
+        settings.update(motion)
+    else:
+        global_settings.update(motion)
+        for settings in phase_overrides.values():
+            for name in motion:
+                settings.pop(name, None)
+            if noise and "noise_std" in settings:
+                settings["noise_std"] = tuple(noise.get(axis, value) for axis, value in
+                                              zip(NOISE_AXES, settings["noise_std"]))
+        if noise:
+            global_settings["noise_std"] = tuple(noise.get(axis, value) for axis, value in
+                                                 zip(NOISE_AXES, config.noise_std))
+    return replace(config, phase_overrides=phase_overrides, **global_settings)
