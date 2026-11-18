@@ -27,7 +27,8 @@ from phase_mppi.evaluation.ledger import (
 
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "outputs" / "benchmarks" / "init0"
-RUN_NAME = "transport-fix-v1"
+EVALUATION_SAMPLES = 48
+RUN_NAME = f"task5-rim-grasp-k{EVALUATION_SAMPLES}"
 GROUPS = {"task5": ("Task 5 · Init 2", 10), "init0": ("Init 0 benchmark", 111)}
 METHODS = ("nominal_replay", "phase_adaptive_mppi")
 
@@ -335,13 +336,17 @@ class EvaluationCampaign:
                 groups = {group: self.inputs(group) for group in GROUPS}
                 if not self.config_path.is_file():
                     config = read_json(self.root / "mppi.json")
-                    config["transport_live_xy_prior"] = True
+                    config.update(samples=EVALUATION_SAMPLES, transport_live_xy_prior=True)
                     save_json(self.config_path, config)
                 from evaluate_cases import MPPI_SOURCES, SOURCES
 
                 config = read_json(self.config_path)
                 if config.get("transport_live_xy_prior") is not True:
                     raise ValueError("This campaign requires the live transport prior.")
+                if config.get("samples") != EVALUATION_SAMPLES or any(
+                        phase.get("samples", EVALUATION_SAMPLES) != EVALUATION_SAMPLES
+                        for phase in config.get("phase_overrides", {}).values()):
+                    raise ValueError(f"This campaign requires {EVALUATION_SAMPLES} MPPI samples in every phase.")
                 inputs = [self.config_path, *(REPO / path for path in (*SOURCES, *MPPI_SOURCES))]
                 config_hash = hashlib.sha256(b"".join(
                     hashlib.sha256(path.read_bytes()).digest() for path in inputs)).hexdigest()
