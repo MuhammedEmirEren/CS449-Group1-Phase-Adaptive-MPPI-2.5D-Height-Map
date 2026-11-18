@@ -34,7 +34,7 @@ def video_examples(records, limit=2):
             for _, _, methods in sorted(matches)[:limit]]
 
 
-def combine(run_dirs, config, manifest):
+def combine(run_dirs, config, manifest, *, allow_provisional=False):
     """Keep all outcomes; refuse duplicates, partial shards, and incompatible runs."""
     merged, methods, inputs = {}, {}, []
     protocol = ("nominal_run_id", "episode_cap", "reset_match_tolerance")
@@ -62,6 +62,9 @@ def combine(run_dirs, config, manifest):
         accepted = set()
         for row in read_jsonl(ledger_path):
             key = (row["method"], case_key(row["case"]))
+            case = row["case"]
+            if allow_provisional and (case["task_id"], case["init_state_idx"], case["seed"]) != (5, 2, 0):
+                raise ValueError(f"{directory}: provisional comparison is reserved for Task 5 init 2 seed 0")
             if key in merged or key in accepted:
                 raise ValueError(f"{directory}: duplicate method/case {key}")
             if key not in expected:
@@ -75,7 +78,8 @@ def combine(run_dirs, config, manifest):
                         or not row["reset_hash"] or (row["reset_match"] == "hash"
                             and row["reset_hash"] != frozen.get("reset_hash"))):
                     raise ValueError(f"{directory}: completed trial lacks a matched reset: {key}")
-                if (row["method_case"] or {}).get("validation_status") == "provisional":
+                if ((row["method_case"] or {}).get("validation_status") == "provisional"
+                        and not allow_provisional):
                     raise ValueError(f"{directory}: provisional trial belongs in a separate development run")
             merged[key] = row
             accepted.add(key)
