@@ -4,7 +4,8 @@
 benchmark. Open the notebook in Colab. It bundles the frozen source and case
 list, downloads the simulator and model as needed, and uses Drive to save
 all outcomes and clips for the fresh VLA failures.
-Its final section runs Task 5 at init 2 as a separate provisional comparison.
+Its final section runs 10 selected Task 5 shifts at init 2 as a separate
+provisional comparison, for 121 cases across both sections.
 See [the paired benchmark instructions](../docs/setup/benchmark_runs.md#init-0-campaign).
 
 `05_phase_adaptive_mppi.ipynb` is a thin, readable walkthrough of the core

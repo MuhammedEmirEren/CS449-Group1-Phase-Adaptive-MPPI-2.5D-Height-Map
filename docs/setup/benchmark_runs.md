@@ -20,10 +20,12 @@ command to review the selection before opening a simulator.
 The current manifest yields 111 cases over eight tasks. Task 4's phase profile
 is unsupported. Task 5's init 0 has no verified reference. For a Task 5
 development run, use init 2 and explicitly enable its provisional recording in
-the inspector. The last Colab notebook section evaluates the 23 valid shifts
-for Task 5, init 2, seed 0 and saves them under `task05_init002_provisional/`
-along with its own case and failure lists. Keep those outcomes separate from
-the init-0 benchmark.
+the inspector. The last Colab notebook section evaluates 10 selected valid
+shifts for Task 5, init 2, seed 0. It covers four Goal only, three Object only,
+and three Coordinated layout cases, balanced between axes, signs, and
+magnitudes. The full notebook runs 121 cases. Task 5's own case list, failure
+list, and results go under `task05_init002_provisional_10/` for reporting
+alongside the init-0 benchmark.
 
 1. Open [the fresh VLA notebook](../../notebooks/06_fresh_vla_benchmark.ipynb)
    in Colab with an A100-class GPU. It bundles the exact source and frozen case
