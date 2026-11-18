@@ -6,6 +6,46 @@ and the same evaluator, which checks the start against the manifest and uses
 native LIBERO success. Nominal replay is a separate baseline: it plays cached
 actions open loop and requires no VLA model.
 
+## Init 0 campaign
+
+Evaluate init 0 and seed 0 across all ten tasks. The shared `--variants eligible`
+selection takes valid shifted scenes with a supported phase profile and a
+replay-verified reference for that exact initialization. Run the list-only
+command to review the selection before opening a simulator.
+
+```powershell
+.venv\Scripts\python scripts/evaluate_cases.py --inits 0 --seed 0 --variants eligible --list-cases
+```
+
+The current manifest yields 111 cases over eight tasks. Task 4's phase profile
+is unsupported. Task 5's init 0 has no verified reference. For a Task 5
+development run, use init 2 and explicitly enable its provisional recording in
+the inspector. The last Colab notebook section evaluates the 23 valid shifts
+for Task 5, init 2, seed 0 and saves them under `task05_init002_provisional/`
+along with its own case and failure lists. Keep those outcomes separate from
+the init-0 benchmark.
+
+1. Open [the fresh VLA notebook](../../notebooks/06_fresh_vla_benchmark.ipynb)
+   in Colab with an A100-class GPU. It bundles the exact source and frozen case
+   list and downloads the runtime and model as needed. It saves each task's
+   ledger and compact traces under `MyDrive/CS449/benchmarks/init0/fresh_vla/`.
+2. Bring back the `fresh_vla/` directory, including `vla_failures.json`.
+   This list contains only completed native VLA failures. The notebook renders
+   those clips from the recorded actions and checks the replay against the trace.
+3. Run local MPPI and nominal-action replay on **all** cases from the same list,
+   with traces and the frozen MPPI settings. Use `--tasks N --inits 0 --seed 0
+   --variants eligible --methods nominal_replay phase_adaptive_mppi --traces`
+   and the campaign's MPPI configuration. Save one shard per task.
+4. After each local task, pass its run folder and
+   `--vla-failures <path-to-vla_failures.json>` to
+   `scripts/render_benchmark_videos.py` using the local simulator launcher.
+   It produces clips only for matching completed rows from the local ledger.
+5. Compare the complete Colab and local shards using
+   `scripts/compare_benchmark_runs.py --frozen-cases <path-to-cases.json>`
+   with the run directories and a new `--output` directory. `examples.json`
+   selects up to two scenes where MPPI succeeded and fresh VLA failed, with
+   the nominal-replay outcome alongside. All cases remain in the score.
+
 ## One campaign, separate run folders
 
 Use the same Git revision, `configs/evaluation/evaluation.json`, seed, task/init

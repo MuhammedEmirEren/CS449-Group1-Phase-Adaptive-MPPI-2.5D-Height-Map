@@ -1,5 +1,12 @@
 # Colab notebooks
 
+`06_fresh_vla_benchmark.ipynb` runs fresh OpenVLA-OFT on the frozen init-0
+benchmark. Open the notebook in Colab. It bundles the frozen source and case
+list, downloads the simulator and model as needed, and uses Drive to save
+all outcomes and clips for the fresh VLA failures.
+Its final section runs Task 5 at init 2 as a separate provisional comparison.
+See [the paired benchmark instructions](../docs/setup/benchmark_runs.md#init-0-campaign).
+
 `05_phase_adaptive_mppi.ipynb` is a thin, readable walkthrough of the core
 controller. Run it from a project checkout with the Git LFS data, locally or in
 Colab. It imports the controller and existing diagnostic script; it contains no

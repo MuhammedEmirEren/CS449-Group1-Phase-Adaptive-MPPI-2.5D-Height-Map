@@ -25,7 +25,7 @@ if sys.platform == "darwin":
     os.environ.setdefault("MUJOCO_GL", "cgl")
 
 from phase_mppi.evaluation.ledger import (  # noqa: E402
-    VariantManifest, check_record, compare_ledgers, finite, load_evaluation_config, paired,
+    VariantManifest, check_record, compare_ledgers, evaluation_cases, finite, load_evaluation_config, paired,
     read_jsonl, summarize, write_csv,
 )
 from phase_mppi.evaluation.methods import FreshVLA, NominalReplay  # noqa: E402
@@ -75,7 +75,8 @@ def main(argv=None):
     parser.add_argument("--inits", type=int, nargs="*", default=[0, 1, 2])
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--variants", nargs="*", default=["all"],
-                        help="'all', 'valid', 'nominal' or explicit variant IDs")
+                        help="'eligible' for verified, supported, valid shifts; 'all', 'valid', 'nominal' or IDs")
+    parser.add_argument("--list-cases", action="store_true", help="print the exact case list and exit")
     parser.add_argument("--methods", nargs="+", default=["nominal_replay"],
                         choices=["nominal_replay", "fresh_vla", "phase_adaptive_mppi"])
     parser.add_argument("--mppi-config", type=Path, help="optional phase-adaptive MPPI settings")
@@ -93,14 +94,16 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, default=REPO / "outputs/evaluation" /
                         datetime.now().strftime("%Y%m%dT%H%M%S"))
     args = parser.parse_args(argv)
-    if args.output.exists():
-        raise SystemExit(f"output directory exists: {args.output}")
     config = load_evaluation_config(args.config)
     manifest = VariantManifest(config.variant_manifest)
-    variants = args.variants[0] if (len(args.variants) == 1 and args.variants[0] in
-                                    ("all", "valid", "nominal")) else args.variants
-    cases = manifest.cases(tasks=set(args.tasks), inits=set(args.inits), seed=args.seed,
-                           variants=variants)
+    selection = dict(tasks=args.tasks, inits=args.inits, seed=args.seed, variants=args.variants)
+    cases = evaluation_cases(manifest, config, selection)
+    case_keys = [case.to_dict() for case in cases]
+    if args.list_cases:
+        print(json.dumps(dict(manifest=manifest.identity(), selection=selection, cases=case_keys), indent=2))
+        return 0
+    if args.output.exists():
+        raise SystemExit(f"output directory exists: {args.output}")
     if not cases:
         raise SystemExit("no manifest case matches the selection")
     if len(set(args.methods)) != len(args.methods):
@@ -114,8 +117,7 @@ def main(argv=None):
                     "third_party/legacy_adapters/robometer_mppi/openvla/worker.py")
     identity = dict(config=config.to_dict(), manifest=manifest.identity(),
                     methods=method_identities(methods), runtime=runtime_identity(sources),
-                    selection=dict(tasks=args.tasks, inits=args.inits, seed=args.seed,
-                                   variants=args.variants, cases=len(cases)),
+                    selection=dict(selection, cases=len(cases), case_keys=case_keys),
                     artifacts=dict(traces=bool(args.traces), videos=bool(args.videos)),
                     started_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"))
     (args.output / "run.json").write_text(json.dumps(identity, indent=2) + "\n", encoding="utf-8")

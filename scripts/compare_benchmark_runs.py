@@ -11,9 +11,27 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
 from phase_mppi.evaluation.ledger import (  # noqa: E402
-    COMPLETED, VariantManifest, case_key, load_evaluation_config, paired, read_jsonl, summarize,
+    COMPLETED, VariantManifest, case_key, evaluation_cases, load_evaluation_config, paired, read_jsonl, summarize,
     write_csv, write_jsonl,
 )
+
+
+def video_examples(records, limit=2):
+    """Choose matched examples for illustration after counting all outcomes."""
+    by_case = {}
+    for row in records:
+        by_case.setdefault(case_key(row["case"]), {})[row["method"]] = row
+    matches = []
+    for key, methods in by_case.items():
+        proposed = methods.get("phase_adaptive_mppi", {})
+        fresh = methods.get("fresh_vla", {})
+        replay = methods.get("nominal_replay", {})
+        if (proposed.get("status") == "success" and fresh.get("status") == "failure"
+                and replay.get("status") in COMPLETED):
+            matches.append((replay["status"] != "failure", key, methods))
+    return [dict(case=methods["fresh_vla"]["case"],
+                 outcomes={name: row["status"] for name, row in methods.items()})
+            for _, _, methods in sorted(matches)[:limit]]
 
 
 def combine(run_dirs, config, manifest):
@@ -31,13 +49,11 @@ def combine(run_dirs, config, manifest):
                 run["config"].get(key) != getattr(config, key) for key in protocol):
             raise ValueError(f"{directory}: different frozen manifest or evaluation protocol")
         selection = run["selection"]
-        variants = selection["variants"]
-        if len(variants) == 1 and variants[0] in ("all", "valid", "nominal"):
-            variants = variants[0]
-        cases = manifest.cases(tasks=set(selection["tasks"]), inits=set(selection["inits"]),
-                               seed=selection["seed"], variants=variants)
+        cases = evaluation_cases(manifest, config, selection)
         expected = {(name, case_key(case)) for name in run["methods"] for case in cases}
-        if not expected or len(cases) != selection["cases"]:
+        if (not expected or len(cases) != selection["cases"]
+                or selection.get("case_keys", [case.to_dict() for case in cases]) !=
+                [case.to_dict() for case in cases]):
             raise ValueError(f"{directory}: invalid or empty run selection")
         for name, identity in run["methods"].items():
             if name in methods and methods[name] != identity:
@@ -95,6 +111,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runs", nargs="+", type=Path, help="completed run directories (shards may be separate)")
     parser.add_argument("--config", type=Path, help="same protocol used by evaluate_cases.py")
+    parser.add_argument("--frozen-cases", type=Path,
+                        help="require every method to cover this exported case list")
     parser.add_argument("--output", required=True, type=Path, help="new comparison directory")
     args = parser.parse_args(argv)
     if args.output.exists():
@@ -102,6 +120,16 @@ def main(argv=None):
     try:
         config = load_evaluation_config(args.config)
         rows, report = combine(args.runs, config, VariantManifest(config.variant_manifest))
+        if args.frozen_cases:
+            frozen = json.loads(args.frozen_cases.read_text(encoding="utf-8"))
+            if frozen["manifest"] != report["manifest"]:
+                raise ValueError("frozen case list belongs to a different manifest")
+            expected = {case_key(case) for case in frozen["cases"]}
+            for method in report["methods"]:
+                actual = {case_key(row["case"]) for row in rows if row["method"] == method}
+                if actual != expected:
+                    raise ValueError(f"{method}: {len(expected - actual)} missing and "
+                                     f"{len(actual - expected)} extra frozen cases")
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(str(error))
     args.output.mkdir(parents=True)
@@ -109,6 +137,8 @@ def main(argv=None):
     write_csv(args.output / "ledger.csv", rows)
     (args.output / "comparison.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n",
                                                  encoding="utf-8")
+    (args.output / "examples.json").write_text(json.dumps(video_examples(rows), indent=2) + "\n",
+                                              encoding="utf-8")
     print(json.dumps(report["paired"], indent=2))
     return 0
 
