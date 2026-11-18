@@ -95,11 +95,12 @@ planning, or all candidates are invalid. Unsupported drawer profiles and missing
 strict references are explicitly skipped for MPPI. Keep tuning runs separate;
 `--mppi-config` accepts a distinct config for a smoke or development campaign.
 
-On this machine the simulator lives at `~/.local/share/cs449-sim/venv` in Ubuntu
-WSL. Its pinned packages are LeRobot 0.6.1, hf-libero 0.1.4, robosuite 1.4.0,
+On Ubuntu Linux and Ubuntu under WSL, the launcher looks for the simulator at
+`~/.local/share/cs449-sim/venv`. Its pinned packages are LeRobot 0.6.1, hf-libero 0.1.4, robosuite 1.4.0,
 MuJoCo 3.8.1 and NumPy 2.2.6, with CPU Torch. No OpenVLA checkpoint is needed.
-To reproduce this environment in another Ubuntu WSL installation, use a C++
-compiler plus EGL/OpenGL headers (Ubuntu `build-essential libegl1-mesa-dev`) and:
+Install the [Ubuntu system packages](inspect_case.md#ubuntu-linux-and-wsl-runtime),
+then run these commands inside Ubuntu. For native macOS, follow the
+[Apple Silicon setup](inspect_case.md#apple-silicon-macos).
 
 ```bash
 runtime="$HOME/.local/share/cs449-sim"

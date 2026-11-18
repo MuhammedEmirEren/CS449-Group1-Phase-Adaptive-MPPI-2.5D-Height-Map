@@ -35,6 +35,58 @@ and [its validation record](docs/reports/phases/acceptance.md).
    Load its public NPZ/JSON traces locally before implementing the FSM.
 5. Use [the study guide](docs/presentation/README.md) for presentation preparation.
 
+## Run the local inspector UI
+
+Use the setup and launch commands for your platform. To run new cases, install
+the simulator and [download the nominal dataset with Git LFS](#download-the-recorded-dataset).
+The inspector runs the simulation locally with cached OpenVLA actions.
+
+| Platform | How to use the inspector |
+| --- | --- |
+| Windows with WSL 2 | Run new cases in Ubuntu, then open the UI in your Windows browser. [Windows with WSL 2](docs/setup/inspect_case.md#windows-with-wsl-2) |
+| Native Windows PowerShell | Open completed recordings shared by a teammate. For new runs, use WSL 2. [Native Windows setup](docs/setup/inspect_case.md#native-windows-review-saved-recordings) |
+| Ubuntu Linux | Install the pinned Linux simulator and run the launcher from Bash. [Ubuntu setup](docs/setup/inspect_case.md#ubuntu-linux-and-wsl-runtime) |
+| Apple Silicon Mac | Install the simulator in a native Python 3.12 environment and run with CGL. [macOS setup](docs/setup/inspect_case.md#apple-silicon-macos) |
+| Intel Mac | Run new cases in an Ubuntu VM or on a Linux machine. [Intel Mac notes](docs/setup/inspect_case.md#intel-macs) |
+
+### Inspect a case
+
+After setup, launch from the repository root.
+
+```powershell
+# Windows PowerShell, using WSL 2 for simulation
+wsl -d Ubuntu-22.04 -- bash scripts/run_local_libero.sh scripts/inspect_case.py --camera-free-worker
+```
+
+```bash
+# Ubuntu terminal, including Ubuntu under WSL
+bash scripts/run_local_libero.sh scripts/inspect_case.py --camera-free-worker
+
+# Apple Silicon macOS terminal
+MUJOCO_GL=cgl .venv-libero/bin/python scripts/inspect_case.py --camera-free-worker
+```
+
+Leave the launch terminal open and visit [http://127.0.0.1:8765](http://127.0.0.1:8765).
+If port 8765 is already in use, append `--port 8766` and open port 8766 instead.
+Press **Ctrl+C** in the terminal to shut down the inspector.
+
+1. Pick a **Task**, **Initial state**, **Seed**, and **Variant**.
+2. Choose **Phase-adaptive MPPI** to run the controller or **VLA replay → MPPI**
+   to compare it with the cached nominal actions on the same scene.
+3. Click **Run selected case**. Use **Phase timeline** to inspect the annotated
+   video, active action mask, planner diagnostics, and phase path on the height map.
+   Saved recordings appear under **Recent runs** and in `outputs/inspection/`.
+
+To reproduce the verified shifted run, select **Task 0**, **Initial state 0**,
+**Seed 0**, and **Coordinated layout · X +10 cm**. Set **Samples (K)** to 32,
+**Horizon (H)** to 8, and **CPU rollouts** to 8 workers. In **Advanced tuning**,
+set the goal cost weight to 5 and the **APPROACH** dx, dy, dz noise to 0.10,
+0.10, and 0.25. Keep the full step limit. **Render MPPI video after planning**
+defers video capture until the executed trajectory is available.
+
+See [the inspector guide](docs/setup/inspect_case.md) for the output files,
+tuning controls, and command-line use.
+
 ## Download the recorded dataset
 
 The complete collection is shared through Git LFS: all 30 episodes, about 1.71 GiB.
@@ -62,6 +114,8 @@ After installing the [local core environment](#local-core-environment), verify t
 .venv\Scripts\python scripts/verify_nominal_data.py
 ```
 
+On Linux or macOS, run `.venv/bin/python scripts/verify_nominal_data.py`.
+
 Expect `passed: true` and `verified_files: 470`. No ZIP or Colab session is needed
 to download the existing collection. See
 [teammate setup](docs/setup/nominal_dataset.md#get-the-data-as-a-teammate) and
@@ -69,10 +123,9 @@ to download the existing collection. See
 including the task-5 provisional policy. Successful references stay tied to their
 exact task/init/seed; missing cases are not replaced with a different initialization.
 
-Step 1 runs in **Google Colab**, as in the earlier project. Local Python covers
-trajectory loading, tests, plotting and later component development. Local
-LIBERO execution is a separate Linux/WSL environment task; the Windows core
-environment does not install OpenVLA, TensorFlow, LeRobot or MuJoCo.
+Step 1 runs in **Google Colab**, as in the earlier project. The local core
+environment covers trajectory loading, tests and plotting. Use the
+[inspector setup](#run-the-local-inspector-ui) for live LIBERO execution.
 
 ## Five work packages
 
@@ -110,6 +163,9 @@ python -m venv .venv
 .venv\Scripts\python -m pytest
 .venv\Scripts\python scripts/build_nominal_notebook.py --check
 ```
+
+On Linux or macOS, create the environment with `python3 -m venv .venv` and
+use `.venv/bin/python` for the remaining commands.
 
 The Colab environment is intentionally separate: the notebook preserves the
 previous project's Python 3.10 OFT child environment, Torch 2.8/cu128 pins,
