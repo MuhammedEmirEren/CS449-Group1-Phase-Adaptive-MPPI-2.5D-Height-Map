@@ -145,11 +145,12 @@ class MPPI:
             raise ValueError("planning requires an available, bounded reference horizon")
         config = self.config.for_phase(phase_output.phase)
         exhausted = not aligned.usable_horizon
-        hold_gripper = None
-        if (phase_output.phase.value in config.reference_hold_phases
-                and (aligned.segment is None or aligned.cursor + aligned.usable_horizon == aligned.segment[1])):
-            hold_gripper = nominal_ref.hold_gripper_command(phase_output.phase, aligned.segment,
-                                                           live_command=state.gripper_command if exhausted else None)
+        motion_gripper = None
+        if phase_output.phase.value in config.reference_hold_phases:
+            motion_gripper = nominal_ref.hold_gripper_command(phase_output.phase, aligned.segment,
+                                                             live_command=state.gripper_command)
+        at_tail = aligned.segment is None or aligned.cursor + aligned.usable_horizon == aligned.segment[1]
+        hold_gripper = motion_gripper if at_tail else None
         if exhausted:
             if hold_gripper is None or phase_output.planning_reason != "reference_hold":
                 raise ValueError("zero recorded horizon requires explicit reference hold permission")
@@ -158,12 +159,17 @@ class MPPI:
         n_recorded = min(h, aligned.usable_horizon)
         low, high = np.asarray(state.controller.low), np.asarray(state.controller.high)
         nominal = np.zeros((h, 7), dtype=float)
+        grip = state.controller.order.index("gripper")
         if n_recorded:
             nominal[:n_recorded] = nominal_ref.actions[aligned.cursor:aligned.cursor+n_recorded]
+            if motion_gripper is not None:
+                # An offline segment can include the first close or open action.
+                # Keep the gripper in the live motion phase until the FSM advances.
+                commands = nominal[:n_recorded, grip]
+                commands[commands * motion_gripper < 0] = motion_gripper
         if n_recorded < h:
             # The prior halts relative translation and rotation. Carry the last same-phase
             # gripper command rather than borrowing a close/open from the next phase.
-            grip = state.controller.order.index("gripper")
             nominal[n_recorded:, grip] = hold_gripper
             if np.any(nominal[n_recorded:] < low) or np.any(nominal[n_recorded:] > high):
                 raise ValueError("controller bounds do not admit a neutral arm action")
@@ -172,12 +178,15 @@ class MPPI:
                 diagnostics["reference_mode"] = "recorded_with_hold_padding"
         mask = np.array(phase_output.action_mask, dtype=bool)
         search_low = low.copy()
-        approach_aligning = False
-        if phase_output.phase.value == "APPROACH":
+        aligning = False
+        phase = phase_output.phase.value
+        if phase in ("APPROACH", "PLACE"):
             metrics = phase_output.decision.guard_metrics
-            xy_limit = metrics.get("grasp_xy_limit_m")
+            xy_error_key, xy_limit_key = (("grasp_xy_error_m", "grasp_xy_limit_m") if phase == "APPROACH"
+                                          else ("placement_xy_error_m", "release_xy_limit_m"))
+            xy_limit = metrics.get(xy_limit_key)
             if xy_limit is not None:
-                approach_aligning = metrics["grasp_xy_error_m"] > xy_limit
+                aligning = metrics[xy_error_key] > xy_limit
                 controller = state.controller
                 arm_order = tuple(name for name in controller.order if name != "gripper")
                 offset = np.asarray(phase_output.target_pose.xyz) - state.ee_pose.xyz
@@ -188,26 +197,21 @@ class MPPI:
                     j = arm_order.index(axis)
                     output = (controller.output_low[j], controller.output_high[j])
                     if axis != "dz":
-                        correction = error / h if approach_aligning else 0.0
+                        correction = error / h if aligning or phase == "PLACE" else 0.0
                         nominal[:, i] = np.interp(correction, output, (low[i], high[i]))
-                    elif approach_aligning:
-                        # Keep the search horizontal or upward until the live gripper is aligned.
+                    elif aligning:
+                        # Keep the search horizontal or upward until the live target is aligned.
                         search_low[i] = np.interp(0.0, output, (low[i], high[i]))
+                        if phase == "PLACE":
+                            diagnostics["place_descent_prior_neutralized"] = bool(
+                                np.any(nominal[:, i] < search_low[i]))
                         np.maximum(nominal[:, i], search_low[i], out=nominal[:, i])
-        if phase_output.phase.value == "PLACE":
-            metrics = phase_output.decision.guard_metrics
-            z = state.controller.order.index("dz")
-            if (mask[z] and metrics.get("placement_height_ready", False)
-                    and metrics["placement_xy_error_m"] > metrics["release_xy_limit_m"]):
-                neutral_z = np.clip(0.0, low[z], high[z])
-                diagnostics["place_descent_prior_neutralized"] = bool(np.any(nominal[:, z] < neutral_z))
-                np.maximum(nominal[:, z], neutral_z, out=nominal[:, z])
         sigma = np.array([config.noise_std[TRANSLATIONS.index(name)] if name in TRANSLATIONS
                           else 0.0 for name in state.controller.order])
         if any(mask[i] for i, name in enumerate(state.controller.order) if name not in TRANSLATIONS):
             raise ValueError("phase-adaptive MPPI preserves nominal rotation and gripper")
         active = np.flatnonzero(mask & (sigma > 0))
-        warm_key = (phase_output.phase, aligned.segment, tuple(mask), approach_aligning)
+        warm_key = (phase_output.phase, aligned.segment, tuple(mask), aligning)
         reuse = (self._warm_key == warm_key and self._next_cursor == aligned.cursor
                  and state.state_index == self._last_index + 1)
         residual = np.zeros_like(nominal)

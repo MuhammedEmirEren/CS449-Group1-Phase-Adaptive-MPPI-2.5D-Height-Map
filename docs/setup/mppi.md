@@ -20,6 +20,9 @@ Suppose the bowl moved. The phase provider supplies a current target, a permitte
 reference interval/cursor and a mask such as XY. The controller slices the
 reference at that cursor. In translation phases MPPI can fill the remainder
 with zero relative arm motion and a gripper command consistent with the phase.
+When an enabled motion phase's reference includes a premature close or open,
+use the last compatible command from that phase, or the compatible live command.
+This keeps APPROACH open until GRASP and preserves possession through PLACE.
 When cached actions are exhausted or the current phase has no segment, MPPI
 can search from that neutral prior using the same mask, live target and costs.
 The remaining gripper and retreat actions follow live phase guards.
@@ -30,9 +33,9 @@ the planner samples only level or upward Z commands. Once the gripper is aligned
 the planner can descend with a neutral lateral prior and small XY corrections.
 All candidates still pass through the same height-map clearance checks.
 
-In `PLACE`, once the bowl is within the release height band, the prior stops
-inheriting downward motion while the bowl is outside the release XY limit.
-The planner still samples Z corrections along with X and Y.
+During `PLACE`, the prior guides the held bowl toward the live plate center.
+The planner allows descent once the bowl is within the release XY tolerance,
+and continues correcting XY as it lowers the bowl.
 
 The first proposal is the reference. On the next real step, a remaining correction
 from the previous plan can warm-start the proposal. It is reused only when the
@@ -43,7 +46,7 @@ Other stalled or jumping cursors and phase changes discard it.
 Sample Gaussian noise only for named, active translation coordinates. Candidate 0
 is the phase prior and candidate 1 is the warm proposal. Other
 candidates vary around the proposal. Clip active actions to actual controller
-bounds and preserve every inactive nominal coordinate exactly. K=1 evaluates
+bounds and preserve every inactive coordinate of the phase prior. K=1 evaluates
 only the reference candidate. K=2 also evaluates the warm proposal.
 
 Each candidate is predicted from the same current state. The controller freezes

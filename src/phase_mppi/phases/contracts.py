@@ -296,15 +296,17 @@ class NominalReference:
         object.__setattr__(self, "actions", actions)
 
     def hold_gripper_command(self, phase, segment, *, live_command=None):
-        """Find a gripper command consistent with continuing the current motion."""
+        """Use the last phase-compatible gripper command, then the live command."""
         if phase not in REFERENCE_HOLD_PHASES:
             return None
         expected = 1 if phase in HELD_MOTION_PHASES else -1
-        if segment is not None and segment[0] < segment[1]:
-            _, stop = segment
-            command = self.actions[stop - 1][self.controller.order.index("gripper")]
-            if expected * command > 0:
-                return command
+        if segment is not None:
+            start, stop = segment
+            grip = self.controller.order.index("gripper")
+            for index in range(stop - 1, start - 1, -1):
+                command = self.actions[index][grip]
+                if expected * command > 0:
+                    return command
         return live_command if live_command is not None and expected * live_command > 0 else None
 
     @classmethod

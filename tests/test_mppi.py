@@ -22,7 +22,7 @@ from phase_mppi.phases import AlignmentResult, FSM, PhaseDecision, Pose
 def inputs(index=0, *, phase="MOVE_ABOVE", mask=(1, 1, 0, 0, 0, 0, 0),
            previous=None, status="verified", horizon=5, order=None, ee_z=1.25, task_id=0,
            hold_phases=(), segment_stop=10, grip_command=1.0, dz_command=0.0, guard_metrics=None,
-           missing_segment=False, live_gripper=None, ee_xy=(0, 0)):
+           missing_segment=False, live_gripper=None, ee_xy=(0, 0), tail_grip_command=None):
     from phase_mppi.common.contracts import CaseKey
 
     obs = observation(index, order=order, case=CaseKey(task_id, 0, 0),
@@ -36,6 +36,8 @@ def inputs(index=0, *, phase="MOVE_ABOVE", mask=(1, 1, 0, 0, 0, 0, 0),
     if segment_stop < len(actions):
         for action in actions[segment_stop:]:
             action[obs.controller.order.index("gripper")] = -grip_command
+    if tail_grip_command is not None:
+        actions[segment_stop - 1][obs.controller.order.index("gripper")] = tail_grip_command
     ref = replace(reference(status=status, controller=obs.controller, case=obs.case), actions=actions)
 
     def advance(state, memory):
@@ -276,6 +278,25 @@ def test_hold_permission_is_phase_specific_and_preserves_the_fsm_veto():
     assert action is None and report["reason"] == "phase_stalled" and not backend.batches
 
 
+@pytest.mark.parametrize("phase, grip", [("APPROACH", -1.0), ("PLACE", 1.0)])
+def test_motion_tail_keeps_its_grip_until_the_live_phase_advances(phase, grip):
+    backend = Predictor()
+    controller = MPPI(backend, MPPIConfig(samples=4, horizon=4, reference_hold_phases=(phase,)))
+    options = dict(phase=phase, mask=(1, 1, 1, 0, 0, 0, 0), hold_phases=(phase,),
+                   segment_stop=6, grip_command=grip, tail_grip_command=-grip)
+    last = inputs(5, **options)
+    assert last[1].actions[5][-1] == -grip
+    action, report = controller.act(*last)
+    assert action[-1] == grip and report["reference_padding_steps"] == 3
+    np.testing.assert_array_equal(backend.batches[-1][:, :, -1], grip)
+
+    exhausted = inputs(6, previous=last[2], **options)
+    assert exhausted[2].planning_reason == "reference_hold"
+    action, report = controller.act(*exhausted)
+    assert action[-1] == grip and report["reference_mode"] == "neutral_hold"
+    np.testing.assert_array_equal(backend.batches[-1][:, :, -1], grip)
+
+
 def test_place_tail_cannot_extend_an_open_gripper_command():
     backend = Predictor()
     mppi = MPPI(backend, MPPIConfig(reference_hold_phases=("PLACE",)))
@@ -289,15 +310,20 @@ def test_place_tail_cannot_extend_an_open_gripper_command():
 
 
 @pytest.mark.parametrize("height_ready, offset, expected_z", [
-    (False, 0.045, -0.6), (True, 0.020, -0.6), (True, 0.045, 0.0),
+    (False, 0.045, 0.0), (True, 0.020, -0.6), (True, 0.045, 0.0),
 ])
-def test_place_stops_reusing_downward_prior_only_when_ready_to_center(height_ready, offset, expected_z):
+def test_place_centers_before_sampling_descent_at_any_height(height_ready, offset, expected_z):
     backend = Predictor()
     metrics = dict(placement_height_ready=height_ready, placement_xy_error_m=offset,
                    release_xy_limit_m=0.035)
-    _, report = MPPI(backend, MPPIConfig(samples=4)).act(*inputs(
-        phase="PLACE", mask=(1, 1, 1, 0, 0, 0, 0), dz_command=-0.6, guard_metrics=metrics))
+    action, report = MPPI(backend, MPPIConfig(samples=4)).act(*inputs(
+        phase="PLACE", mask=(1, 1, 1, 0, 0, 0, 0), dz_command=-0.6, guard_metrics=metrics,
+        ee_xy=(.2 - offset, 0)))
     np.testing.assert_array_equal(backend.batches[0][0, :, 2], expected_z)
+    assert np.all(backend.batches[0][0, :, 0] > 0)
+    if expected_z == 0.0:
+        assert np.all(backend.batches[0][:, :, 2] >= 0)
+        assert action[2] >= 0
     assert bool(report.get("place_descent_prior_neutralized")) == (expected_z == 0.0)
     np.testing.assert_array_equal(backend.batches[0][:, :, 6], 1.0)
 
