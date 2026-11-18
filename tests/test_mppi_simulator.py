@@ -110,3 +110,36 @@ def test_shared_simulator_and_incomplete_restore_are_rejected(runtime, monkeypat
         backend.preflight(observation(), np.zeros((3, 7)))
     with pytest.raises(RuntimeError, match="preflight"):
         backend(observation(), np.zeros((1, 3, 7)))
+
+
+def test_parallel_batches_keep_candidate_order_and_use_the_same_snapshot(runtime, monkeypatch):
+    live, worker = runtime
+
+    class FakePool:
+        def __init__(self, max_workers, **options):
+            self.workers = [Environment() for _ in range(max_workers)]
+            self.closed = False
+
+        def map(self, function, tasks):
+            tasks = list(tasks)
+            self.sizes = [len(task[1]) for task in tasks]
+            for env, args in zip(self.workers, tasks):
+                yield simulator._predict_on_worker(env, *args)
+
+        def shutdown(self, *, cancel_futures):
+            self.closed = cancel_futures
+
+    monkeypatch.setattr(simulator, "ProcessPoolExecutor", FakePool)
+    state, prefix = observation(), np.zeros((3, 7))
+    serial = LiberoRollouts(live, worker)
+    parallel = simulator.ParallelLiberoRollouts(live, state.case, workers=2)
+    serial.preflight(state, prefix)
+    parallel.preflight(state, prefix)
+    candidates = np.broadcast_to(prefix, (5, 3, 7)).copy()
+    candidates[:, :, 0] = np.arange(5)[:, None] * .03
+    expected, actual = serial(state, candidates), parallel(state, candidates)
+    for field in ("ee_xyz", "ee_quat_xyzw", "gripper_qpos", "lengths", "failed"):
+        np.testing.assert_array_equal(getattr(actual, field), getattr(expected, field))
+    assert parallel.pool.sizes == [3, 2] and live.clock == 0
+    parallel.close()
+    assert parallel.pool.closed

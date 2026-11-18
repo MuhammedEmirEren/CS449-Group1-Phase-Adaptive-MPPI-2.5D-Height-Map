@@ -3,12 +3,16 @@
 import argparse
 import json
 import mimetypes
+import os
 import re
+import signal
 import subprocess
 import sys
+from contextlib import suppress
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Lock, Thread
 from urllib.parse import unquote, urlsplit
 from uuid import uuid4
 
@@ -16,6 +20,8 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO / "src"), str(REPO / "third_party/legacy_adapters")]
 
 from phase_mppi.common.contracts import CaseKey  # noqa: E402
+from phase_mppi.controllers.config import load_config  # noqa: E402
+from phase_mppi.controllers.simulator import MAX_CPU_WORKERS  # noqa: E402
 from phase_mppi.evaluation.inspection import METHODS, inspect_case, process_start, save_json  # noqa: E402
 from phase_mppi.evaluation.ledger import VariantManifest, load_evaluation_config  # noqa: E402
 
@@ -47,24 +53,21 @@ def catalog():
 class InspectorServer(ThreadingHTTPServer):
     def __init__(self, address, output, config_path, camera_free_worker):
         super().__init__(address, InspectorHandler)
-        from threading import Lock
-
         self.output = output
+        self.config_path = config_path.resolve() if config_path is not None else None
         self.camera_free_worker = camera_free_worker
         self.lock = Lock()
         self.active = None
         self.catalog = catalog()
-        self.profiles = {"core": ("Core", None), "recovery": (
-            "Motion recovery (experimental)", REPO / "configs/mppi/motion-recovery.json")}
-        if config_path is not None:
-            self.profiles["custom"] = (f"Configured · {config_path.name}", config_path.resolve())
-        self.default_profile = "custom" if config_path is not None else "core"
-        self.catalog.update(profiles={key: label for key, (label, _) in self.profiles.items()},
-                            default_profile=self.default_profile)
+        controller = load_config(self.config_path)
+        self.catalog["mppi_defaults"] = dict(samples=controller.samples, horizon=controller.horizon,
+                                             rollout_workers=1, max_rollout_workers=MAX_CPU_WORKERS)
         self.cases = {(c["task_id"], c["init_state_idx"], c["seed"], c["variant_id"]): c
                       for c in self.catalog["cases"]}
 
     def start_run(self, payload):
+        if "profile" in payload:
+            raise ValueError("Refresh the inspector to use its current controller settings.")
         case = CaseKey(payload["task"], payload["init"], payload["seed"], payload["variant"])
         selected = self.cases.get((case.task_id, case.init_state_idx, case.seed, case.variant_id))
         if not selected or selected["status"] != "valid":
@@ -76,13 +79,16 @@ class InspectorServer(ThreadingHTTPServer):
             raise ValueError("Enable the provisional reference explicitly for this case.")
         if selected["reference"] not in ("provisional", "verified"):
             raise ValueError("The selected case has no usable nominal reference.")
-        profile = payload.get("profile", self.default_profile)
-        if profile not in self.profiles:
-            raise ValueError("Choose one of the listed MPPI settings.")
-        config_path = self.profiles[profile][1]
         limit = payload["limit"]
         if type(limit) is not int or not 1 <= limit <= self.catalog["cap"]:
             raise ValueError(f"Step limit must be between 1 and {self.catalog['cap']}.")
+        samples, horizon = payload.get("samples"), payload.get("horizon")
+        for label, value in (("Samples (K)", samples), ("Horizon (H)", horizon)):
+            if value is not None and (type(value) is not int or value < 1):
+                raise ValueError(f"{label} must be a positive integer.")
+        rollout_workers = payload.get("rollout_workers", 1)
+        if type(rollout_workers) is not int or not 1 <= rollout_workers <= MAX_CPU_WORKERS:
+            raise ValueError(f"CPU workers must be an integer from 1 to {MAX_CPU_WORKERS}.")
         with self.lock:
             if self.active is not None and self.active[1].poll() is None:
                 raise RuntimeError("An inspection is already running on this server.")
@@ -95,16 +101,46 @@ class InspectorServer(ThreadingHTTPServer):
                        "--init", str(case.init_state_idx), "--seed", str(case.seed),
                        "--variant", case.variant_id, "--mode", mode, "--limit", str(limit),
                        "--output", str(directory), "--existing-output"]
-            if config_path:
-                command.extend(["--mppi-config", str(config_path)])
+            if self.config_path is not None:
+                command.extend(["--mppi-config", str(self.config_path)])
+            if samples is not None:
+                command.extend(["--samples", str(samples)])
+            if horizon is not None:
+                command.extend(["--horizon", str(horizon)])
+            command.extend(["--rollout-workers", str(rollout_workers)])
             if payload.get("provisional") is True:
                 command.append("--allow-provisional")
             if self.camera_free_worker:
                 command.append("--camera-free-worker")
             with (directory / "run.log").open("wb") as log:
-                process = subprocess.Popen(command, cwd=REPO, stdout=log, stderr=subprocess.STDOUT)
+                process = subprocess.Popen(command, cwd=REPO, stdout=log, stderr=subprocess.STDOUT,
+                                           start_new_session=os.name == "posix")
             self.active = run_id, process
+            Thread(target=self.finish_recording, args=(directory, process), daemon=True).start()
         return run_id
+
+    @staticmethod
+    def stop_recording(process):
+        if os.name == "posix":
+            with suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGTERM)
+        elif process.poll() is None:
+            process.terminate()
+
+    @staticmethod
+    def exit_message(code):
+        if code == -getattr(signal, "SIGKILL", 9):
+            return "The operating system killed the recording. Try fewer CPU workers or wait for other runs to finish."
+        return f"The recording process exited (code {code}). See the run log."
+
+    def finish_recording(self, directory, process):
+        code = process.wait()
+        self.stop_recording(process)
+        path = directory / "status.json"
+        data = json.loads(path.read_bytes())
+        if data["state"] in ("queued", "running", "rendering"):
+            data.update(state="error", error=self.exit_message(code))
+            save_json(path, data)
 
     def status(self, run_id):
         directory = self.output / run_id
@@ -113,8 +149,9 @@ class InspectorServer(ThreadingHTTPServer):
         active = self.active
         if data["state"] in ("queued", "running", "rendering"):
             if active and active[0] == run_id:
-                if active[1].poll() is not None:
-                    data.update(state="error", error="The recording process exited. See the run log.")
+                code = active[1].poll()
+                if code is not None:
+                    data.update(state="error", error=self.exit_message(code))
             elif data.get("process_start") and data["process_start"] != process_start(data["pid"]):
                 data.update(state="interrupted", error="The recording process has stopped.")
         return data
@@ -243,6 +280,10 @@ def main(argv=None):
     parser.add_argument("--mode", choices=METHODS, default="compare")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--mppi-config", type=Path)
+    parser.add_argument("--samples", type=int, help="MPPI candidate count for all phases")
+    parser.add_argument("--horizon", type=int, help="MPPI planning horizon for all phases")
+    parser.add_argument("--rollout-workers", type=int, choices=range(1, MAX_CPU_WORKERS + 1),
+                        default=1, help="private CPU simulators for MPPI rollouts")
     parser.add_argument("--allow-provisional", action="store_true")
     parser.add_argument("--camera-free-worker", action="store_true")
     parser.add_argument("--output", type=Path, default=REPO / "outputs/inspection")
@@ -252,6 +293,8 @@ def main(argv=None):
     if args.task is not None:
         if args.limit is not None and args.limit < 1:
             parser.error("--limit must be positive")
+        if any(value is not None and value < 1 for value in (args.samples, args.horizon)):
+            parser.error("--samples and --horizon must be positive")
         if args.existing_output:
             if not (output / "status.json").is_file():
                 parser.error("worker output must be initialized")
@@ -261,8 +304,11 @@ def main(argv=None):
         case = CaseKey(args.task, args.init, args.seed, args.variant)
         print(f"Inspection output: {output}", flush=True)
         inspect_case(case, output, mode=args.mode, allow_provisional=args.allow_provisional,
-                     limit=args.limit, config_path=args.mppi_config, camera_free_worker=args.camera_free_worker)
+                     limit=args.limit, config_path=args.mppi_config, samples=args.samples, horizon=args.horizon,
+                     rollout_workers=args.rollout_workers, camera_free_worker=args.camera_free_worker)
         return
+    if args.samples is not None or args.horizon is not None or args.rollout_workers != 1:
+        parser.error("--samples, --horizon and --rollout-workers require --task in CLI mode")
     output.mkdir(parents=True, exist_ok=True)
     with InspectorServer(("127.0.0.1", args.port), output, args.mppi_config,
                          args.camera_free_worker) as server:
@@ -272,7 +318,7 @@ def main(argv=None):
             server.serve_forever()
         except KeyboardInterrupt:
             if server.active and server.active[1].poll() is None:
-                server.active[1].terminate()
+                server.stop_recording(server.active[1])
 
 
 if __name__ == "__main__":

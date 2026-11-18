@@ -4,24 +4,38 @@ import hashlib
 from dataclasses import replace
 from time import perf_counter
 
+from phase_mppi.controllers.simulator import MAX_CPU_WORKERS
 from phase_mppi.evaluation.methods import REPO, Decision, MethodSkip, NominalReplay
 
 
 class PhaseAdaptiveMPPI(NominalReplay):
     name = "phase_adaptive_mppi"
 
-    def __init__(self, run_id, *, config_path=None, allow_provisional=False, on_plan=None):
+    def __init__(self, run_id, *, config_path=None, allow_provisional=False, on_plan=None,
+                 samples=None, horizon=None, rollout_workers=1, camera_free_worker=False):
         from phase_mppi.controllers import load_config
         from phase_mppi.phases.configuration import load_configuration
 
         super().__init__(run_id, allow_provisional=allow_provisional)
         self.config = load_config(config_path)
+        overrides = {key: value for key, value in (("samples", samples), ("horizon", horizon))
+                     if value is not None}
+        if overrides:
+            phase_overrides = {phase: {key: value for key, value in values.items() if key not in overrides}
+                               for phase, values in self.config.phase_overrides.items()}
+            self.config = replace(self.config, phase_overrides=phase_overrides, **overrides)
+        if type(rollout_workers) is not int or not 1 <= rollout_workers <= MAX_CPU_WORKERS:
+            raise ValueError(f"CPU workers must be an integer from 1 to {MAX_CPU_WORKERS}")
+        self.rollout_workers = rollout_workers
+        self.camera_free_worker = camera_free_worker
         self.phase_config = load_configuration(REPO / "configs/phases")
         self.on_plan = on_plan
-        self.worker = self.reference = self.source = None
+        self.worker = self.backend = self.reference = self.source = None
 
     def identity(self):
         return dict(name=self.name, nominal_run_id=self.run_id, backend="mujoco",
+                    rollout_workers=self.rollout_workers, camera_free_worker=self.camera_free_worker,
+                    samples=self.config.samples, horizon=self.config.horizon,
                     controller_config_sha256=self.config.sha256,
                     phase_config_sha256=self.phase_config.sha256,
                     heightmap_config_sha256=hashlib.sha256(
@@ -59,6 +73,7 @@ class PhaseAdaptiveMPPI(NominalReplay):
         import numpy as np
 
         from phase_mppi.controllers import MPPI, LiberoRollouts
+        from phase_mppi.controllers.simulator import ParallelLiberoRollouts, disable_candidate_cameras
         from phase_mppi.environment.nominal import reset_fixed
         from phase_mppi.heightmaps import task_from_sim
         from phase_mppi.phases import FSM
@@ -74,14 +89,20 @@ class PhaseAdaptiveMPPI(NominalReplay):
                                       reference_sources=(self.source,))
         self.fsm = FSM(components, self.phase_config.sha256, allow_provisional=self.allow_provisional,
                        reference_hold_phases=(p for p, steps in self.config.reference_hold_steps.items() if steps))
-        py_rng, np_rng = random.getstate(), np.random.get_state()
-        try:
-            self.worker = LiberoEnvironment(env.config).open()
-            reset_fixed(self.worker, case.init_state_idx, case.seed)
-        finally:
-            random.setstate(py_rng)
-            np.random.set_state(np_rng)
-        self.backend = LiberoRollouts(env, self.worker)
+        if self.rollout_workers > 1:
+            self.backend = ParallelLiberoRollouts(
+                env, case, self.rollout_workers, camera_free=self.camera_free_worker)
+        else:
+            py_rng, np_rng = random.getstate(), np.random.get_state()
+            try:
+                self.worker = LiberoEnvironment(env.config).open()
+                reset_fixed(self.worker, case.init_state_idx, case.seed)
+                if self.camera_free_worker:
+                    disable_candidate_cameras(self.worker)
+            finally:
+                random.setstate(py_rng)
+                np.random.set_state(np_rng)
+            self.backend = LiberoRollouts(env, self.worker)
         self.controller = MPPI(self.backend, self.config, allow_provisional=self.allow_provisional)
         self.preflight = None
         self.reference_hold_actions = {}
@@ -99,7 +120,8 @@ class PhaseAdaptiveMPPI(NominalReplay):
         timings = {"fsm": perf_counter() - tick}
         aligned = self.phase.alignment
         settings = self.config.for_phase(self.phase.phase)
-        planning = dict(backend="mujoco", samples=settings.samples, horizon=settings.horizon,
+        planning = dict(backend="mujoco", rollout_workers=self.rollout_workers,
+                        samples=settings.samples, horizon=settings.horizon,
                         usable_horizon=aligned.usable_horizon, reference_segment=aligned.segment,
                         reference_cursor=aligned.cursor, alignment_reason=aligned.reason,
                         recorded_horizon=aligned.usable_horizon, preflight=self.preflight,
@@ -147,8 +169,10 @@ class PhaseAdaptiveMPPI(NominalReplay):
         return Decision(action, report["reason"], timings, counters, phase, planning)
 
     def finish(self):
-        if self.worker is not None:
-            try:
+        try:
+            if self.worker is not None:
                 self.worker.close()
-            finally:
-                self.worker = None
+            elif self.backend is not None:
+                self.backend.close()
+        finally:
+            self.worker = self.backend = None

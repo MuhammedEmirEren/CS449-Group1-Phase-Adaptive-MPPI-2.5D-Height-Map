@@ -68,6 +68,8 @@ class Capture:
             goal_cost=report.get("cost_terms", {}).get("goal", []),
             clearance_cost=report.get("cost_terms", {}).get("clearance", []),
             effective_sample_size=report["effective_sample_size"],
+            temperature=report.get("temperature"), noise_std=report.get("noise_std"),
+            place_descent_prior_neutralized=report.get("place_descent_prior_neutralized", False),
             reference_mode=report["reference_mode"], reference_cursor=output.alignment.cursor,
             recorded_horizon=output.alignment.usable_horizon,
             target_xyz=output.target_pose.xyz if output.target_pose else None,
@@ -140,7 +142,7 @@ def _final_map(env, case, step):
 
 
 def inspect_case(case, directory, *, mode="compare", allow_provisional=False, limit=None, config_path=None,
-                 camera_free_worker=False):
+                 samples=None, horizon=None, rollout_workers=1, camera_free_worker=False):
     """Run one case. Preserve the shared runner's reset and native-success checks."""
     from phase_mppi.environment.variants import load_variant_config
     from phase_mppi.evaluation.inspection_plots import render_plots
@@ -180,9 +182,11 @@ def inspect_case(case, directory, *, mode="compare", allow_provisional=False, li
                 capture = Capture(path, "MPPI" if name == "mppi" else "Nominal VLA replay", case, progress)
                 if name == "mppi":
                     method = PhaseAdaptiveMPPI(config.nominal_run_id, config_path=config_path,
-                                               allow_provisional=allow_provisional, on_plan=capture.plan)
-                    if camera_free_worker:
-                        _disable_candidate_cameras(method)
+                                               allow_provisional=allow_provisional, on_plan=capture.plan,
+                                               samples=samples, horizon=horizon, rollout_workers=rollout_workers,
+                                               camera_free_worker=camera_free_worker)
+                    update(mppi_parameters=dict(samples=method.config.samples, horizon=method.config.horizon,
+                                                rollout_workers=rollout_workers))
                 else:
                     method = ReviewReplay(config.nominal_run_id, allow_provisional=allow_provisional)
                 try:
@@ -207,19 +211,3 @@ def inspect_case(case, directory, *, mode="compare", allow_provisional=False, li
     except Exception as error:
         update(state="error", error=f"{type(error).__name__}: {error}")
         raise
-
-
-def _disable_candidate_cameras(method):
-    """Avoid RGB rendering inside private candidate rollouts only."""
-    start = method.start
-
-    def start_without_candidate_rgb(*args):
-        start(*args)
-        wrapper = method.worker._require_single_env()
-        simulator = method.worker._get_robosuite_environment()
-        for camera in wrapper.camera_name:
-            simulator.modify_observable(camera, "enabled", False)
-            simulator.modify_observable(camera, "active", False)
-        wrapper.camera_name = []
-
-    method.start = start_without_candidate_rgb

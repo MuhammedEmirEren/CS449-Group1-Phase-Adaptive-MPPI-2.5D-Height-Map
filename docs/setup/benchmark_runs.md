@@ -76,6 +76,11 @@ it must not be counted as a model failure or fixed by weakening the tolerance.
 For one case with annotated videos, phase plots and before-and-after maps, use
 the [trajectory inspector](inspect_case.md).
 
+Add `--rollout-workers 4 --camera-free-worker` to a local benchmark command
+to evaluate MPPI candidate trajectories in parallel private CPU simulators.
+Use the same MPPI config when timing serial and parallel runs. The run identity
+records the selected worker count and candidate camera option.
+
 From the repository folder in PowerShell (or omit the `wsl … --` prefix inside
 Ubuntu):
 

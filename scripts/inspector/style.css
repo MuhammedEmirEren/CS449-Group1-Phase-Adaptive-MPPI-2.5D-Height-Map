@@ -26,6 +26,8 @@ button,a,select{cursor:pointer}
 button:disabled{cursor:wait;opacity:.55}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #006f58;outline-offset:2px}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+fieldset{margin:0;padding:10px;border:1px solid var(--line);border-radius:6px;min-width:0;display:grid;gap:10px}
+legend{padding:0 4px;font-size:.84rem;font-weight:650;color:#244238}
 form{display:grid;gap:15px}
 .instruction{min-height:2.4em;margin-top:-9px}
 .note{padding:8px 10px;background:#dfece0;border-radius:5px}

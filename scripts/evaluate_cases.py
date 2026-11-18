@@ -32,6 +32,7 @@ from phase_mppi.evaluation.methods import FreshVLA, NominalReplay  # noqa: E402
 from phase_mppi.evaluation.runner import (  # noqa: E402
     iter_evaluate, method_identities, runtime_identity,
 )
+from phase_mppi.controllers.simulator import MAX_CPU_WORKERS  # noqa: E402
 
 SOURCES = ("src/phase_mppi/evaluation/ledger.py", "src/phase_mppi/evaluation/methods.py",
            "src/phase_mppi/evaluation/runner.py", "src/phase_mppi/environment/cases.py",
@@ -59,7 +60,8 @@ def build_methods(names, config, args):
             from phase_mppi.evaluation.mppi_method import PhaseAdaptiveMPPI
 
             methods.append(PhaseAdaptiveMPPI(config.nominal_run_id, config_path=args.mppi_config,
-                allow_provisional=args.allow_provisional or config.allow_provisional_references))
+                allow_provisional=args.allow_provisional or config.allow_provisional_references,
+                rollout_workers=args.rollout_workers, camera_free_worker=args.camera_free_worker))
         else:
             raise SystemExit(f"unknown method {name!r}")
     return methods
@@ -77,6 +79,10 @@ def main(argv=None):
     parser.add_argument("--methods", nargs="+", default=["nominal_replay"],
                         choices=["nominal_replay", "fresh_vla", "phase_adaptive_mppi"])
     parser.add_argument("--mppi-config", type=Path, help="optional phase-adaptive MPPI settings")
+    parser.add_argument("--rollout-workers", type=int, choices=range(1, MAX_CPU_WORKERS + 1),
+                        default=1, help="private CPU simulators for MPPI rollouts")
+    parser.add_argument("--camera-free-worker", action="store_true",
+                        help="skip RGB rendering inside MPPI candidate simulators")
     parser.add_argument("--policy-factory",
                         help="module:function returning (policy, identity dict) for fresh_vla")
     parser.add_argument("--allow-provisional", action="store_true",

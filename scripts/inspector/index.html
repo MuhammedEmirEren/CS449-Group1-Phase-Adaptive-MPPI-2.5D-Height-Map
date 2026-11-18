@@ -37,7 +37,14 @@
             <option value="replay">Nominal VLA replay</option>
           </select>
         </label>
-        <label id="profile-label">MPPI settings<select id="profile" required></select></label>
+        <fieldset id="mppi-parameters">
+          <legend>MPPI parameters</legend>
+          <div class="split">
+            <label>Samples (K)<input id="samples" type="number" min="1" step="1" required></label>
+            <label>Horizon (H)<input id="horizon" type="number" min="1" step="1" required></label>
+          </div>
+          <label>CPU rollouts<select id="rollout-workers" required></select></label>
+        </fieldset>
         <label>Stop after step <input id="limit" type="number" min="1" required></label>
         <label id="provisional-box" class="check" hidden>
           <input id="provisional" type="checkbox"> Use provisional recording
@@ -70,6 +77,7 @@
           <div class="panel-title"><div><h2>Phase timeline</h2><p>Choose a phase to seek to it in the recording.</p></div>
             <select id="view-method" aria-label="Timeline method"></select></div>
           <div id="phase-list" class="phases"></div>
+          <div id="live-phase-detail" hidden></div>
           <div id="step-controls" hidden>
             <label for="step">Executed step <strong id="step-value"></strong></label>
             <input id="step" type="range" min="1" value="1">

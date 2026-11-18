@@ -48,8 +48,8 @@ function updateCase() {
   $("instruction").textContent = catalog.instructions[task] ?? "";
   const choice = choices.find((c) => c.variant_id === $("variant").value);
   $("provisional-box").hidden = choice?.reference !== "provisional";
-  $("profile-label").hidden = $("mode").value === "replay";
-  $("profile").disabled = $("mode").value === "replay";
+  $("mppi-parameters").hidden = !catalog.mppi_defaults || $("mode").value === "replay";
+  $("mppi-parameters").disabled = $("mppi-parameters").hidden;
   const message = [];
   if (choice?.status !== "valid") message.push(...(choice?.reasons ?? []).map(displayWords));
   if (choice?.reference === "verified") message.push("Replay-verified VLA reference.");
@@ -98,6 +98,10 @@ function resultCards() {
     if (method === "mppi" && latest.mppi_config) {
       card.append(node("p", `Settings: ${latest.mppi_config.split(/[\\/]/).at(-1)}`));
     }
+    if (method === "mppi" && latest.mppi_parameters) {
+      const {samples, horizon, rollout_workers: workers} = latest.mppi_parameters;
+      card.append(node("p", `K=${samples} · H=${horizon} · ${workers === 1 ? "Serial CPU" : `${workers} parallel CPU workers`}`));
+    }
     if (result.error) card.append(node("p", result.error, "error"));
     if (result.planning?.reference_hold_actions) {
       const phases = Object.entries(result.planning.reference_hold_actions);
@@ -140,6 +144,26 @@ function vector(values) {
   return Array.isArray(values) ? values.map((v) => Number(v).toFixed(3)).join(", ") : "—";
 }
 
+function planningRows(plan) {
+  const result = [];
+  const metrics = plan?.guard_metrics ?? {};
+  const comparison = (value, limit) => `${(100 * value).toFixed(1)} / ${(100 * limit).toFixed(1)} cm`;
+  if (plan?.phase === "MOVE_ABOVE" && Number.isFinite(metrics.move_above_xy_limit_m)) {
+    result.push(["Gripper XY error / approach limit",
+      comparison(metrics.grasp_xy_error_m, metrics.move_above_xy_limit_m)]);
+  }
+  if (plan?.phase === "PLACE" && Number.isFinite(metrics.release_xy_limit_m)) {
+    result.push(["Bowl XY error / release limit",
+      comparison(metrics.placement_xy_error_m, metrics.release_xy_limit_m)],
+      ["Placement height", metrics.placement_height_ready ? "Within release band" : "Outside release band"]);
+    if (plan.place_descent_prior_neutralized) result.push(["Descent prior", "Paused for centering"]);
+  }
+  if (plan?.temperature !== undefined && plan.temperature !== null) {
+    result.push(["Temperature", plan.temperature], ["Noise std (dx, dy, dz)", vector(plan.noise_std)]);
+  }
+  return result;
+}
+
 function selectStep(step, seek = true) {
   const timeline = timelines[selectedMethod];
   const current = timeline?.steps[step - 1];
@@ -162,6 +186,7 @@ function selectStep(step, seek = true) {
     ["Window", plan ? `${plan.recorded_horizon} recorded · ${plan.horizon} planned` : null],
     ["Candidates", plan?.valid_candidates !== null && plan?.valid_candidates !== undefined ?
       `${plan.valid_candidates} / ${plan.samples}` : null],
+    ...planningRows(plan),
   ]);
   const log = node("details");
   log.append(node("summary", "Actions, costs and phase guard measurements"));
@@ -217,6 +242,12 @@ function phasePanel() {
     return button;
   }));
   $("step-controls").hidden = !timeline?.steps.length;
+  const liveDetail = $("live-phase-detail");
+  const liveRows = timeline || selectedMethod !== latest.method || latest.state !== "running" ?
+    [] : planningRows(latest.current_plan);
+  liveDetail.replaceChildren();
+  liveDetail.hidden = !liveRows.length;
+  if (liveRows.length) rows(liveDetail, liveRows);
   if (timeline?.steps.length) {
     $("step").max = timeline.steps.length;
     selectStep(Math.min(chosenStep, timeline.steps.length), false);
@@ -347,10 +378,16 @@ async function init() {
   catalog = await request("/api/catalog");
   const tasks = [...new Set(catalog.cases.map((c) => c.task_id))].sort((a, b) => a-b);
   options($("task"), tasks.map((task) => [task, `Task ${task}`]), 7);
-  const profiles = catalog.profiles ?? {core: "Core"};
-  options($("profile"), Object.entries(profiles), catalog.default_profile ?? "core");
   $("limit").max = catalog.cap;
   $("limit").value = catalog.cap;
+  const defaults = catalog.mppi_defaults;
+  if (defaults) {
+    $("samples").value = defaults.samples;
+    $("horizon").value = defaults.horizon;
+    options($("rollout-workers"), Array.from({length: defaults.max_rollout_workers}, (_, index) =>
+      [index + 1, index === 0 ? "Serial (1 worker)" : `Parallel (${index + 1} workers)`]),
+      defaults.rollout_workers);
+  }
   for (const id of ["task", "init", "seed", "variant", "mode", "provisional"]) {
     $(id).addEventListener("change", updateCase);
   }
@@ -364,12 +401,20 @@ async function init() {
     event.preventDefault();
     $("run").disabled = true;
     try {
+      const mppi = {};
+      if (!$("mppi-parameters").disabled) {
+        for (const name of ["samples", "horizon"]) {
+          const value = Number($(name).value);
+          if (value !== defaults[name]) mppi[name] = value;
+        }
+        mppi.rollout_workers = Number($("rollout-workers").value);
+      }
       const result = await request("/api/run", {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify({task: Number($("task").value), init: Number($("init").value),
           seed: Number($("seed").value), variant: $("variant").value, mode: $("mode").value,
-          profile: $("profile").value,
-          limit: Number($("limit").value), provisional: !$("provisional-box").hidden && $("provisional").checked}),
+          limit: Number($("limit").value), provisional: !$("provisional-box").hidden && $("provisional").checked,
+          ...mppi}),
       });
       await activate(result.id);
     } catch (error) {
