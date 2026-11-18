@@ -268,9 +268,9 @@ def fake_runtime(monkeypatch):
     return state
 
 
-def trial(env, method, row=ROW, cap=320, case=CaseKey(0, 0, 0)):
+def trial(env, method, row=ROW, cap=320, case=CaseKey(0, 0, 0), **options):
     config = SimpleNamespace(episode_cap=cap, reset_match_tolerance=1e-7)
-    return runner.run_trial(env, method, case, row, config)
+    return runner.run_trial(env, method, case, row, config, **options)
 
 
 def test_trial_success_failure_and_stop(fake_runtime):
@@ -303,6 +303,78 @@ def test_non_completed_cases_never_become_failures(fake_runtime):
     assert "planner crashed" in r["error"] and r["steps"] == 2
     r = trial(FakeEnv(succeed_at=2, disagree=True), Scripted())
     assert r["status"] == "runtime_error" and "disagreement" in r["error"]
+
+
+def test_user_stop_after_planning_does_not_execute_the_pending_action(fake_runtime):
+    env, method = FakeEnv(), Scripted()
+    result = trial(env, method, should_stop=lambda: method.n == 3)
+    assert (result["status"], result["reason"], result["official_success"]) == (
+        "skipped", "stopped_by_user", None)
+    assert result["steps"] == env.t == 2
+    assert method.finished == 1
+
+
+@pytest.mark.parametrize("reason, status, gripper, success, expected", [
+    ("possession_loss_pending", "running", 1.0, False, True),
+    ("release_confirmation_pending", "running", -1.0, False, True),
+    ("grasp_evidence_unknown", "running", 0.5, False, True),
+    ("possession_lost", "running", 1.0, False, False),
+    ("held_motion_unconfirmed", "fallback_required", 1.0, False, False),
+    ("possession_unknown", "running", None, False, False),
+    ("possession_unknown", "running", 1.0, True, False),
+])
+def test_only_pending_observations_can_hold_the_current_gripper(reason, status, gripper, success, expected):
+    from phase_mppi.evaluation.mppi_method import observation_hold
+
+    controller = SimpleNamespace(order=("gripper", "dx", "dy", "dz", "drot_x", "drot_y", "drot_z"),
+                                 low=(-1,) * 7, high=(1,) * 7)
+    state = SimpleNamespace(controller=controller, official_success=success, gripper_command=gripper)
+    output = SimpleNamespace(observation=state, decision=SimpleNamespace(status=status, reason=reason))
+    action = observation_hold(output)
+    if expected:
+        np.testing.assert_array_equal(action, [gripper, 0, 0, 0, 0, 0, 0])
+    else:
+        assert action is None
+
+
+@pytest.mark.parametrize("xy, height_ready, nonpenetrating, expected", [
+    (0.02, True, True, True), (0.04, True, True, False),
+    (0.02, False, True, False), (0.02, True, False, False),
+])
+def test_exhausted_release_opens_only_with_valid_live_placement(xy, height_ready, nonpenetrating, expected):
+    from phase_mppi.evaluation.mppi_method import open_at_release_end
+
+    controller = SimpleNamespace(order=("gripper", "dx", "dy", "dz", "drot_x", "drot_y", "drot_z"),
+                                 low=(-1,) * 7, high=(1,) * 7)
+    state = SimpleNamespace(controller=controller, official_success=False)
+    metrics = dict(placement_height_ready=height_ready, placement_nonpenetrating=nonpenetrating,
+                   placement_xy_error_m=xy, release_xy_limit_m=0.025)
+    decision = SimpleNamespace(status="running", phase="RELEASE", guard_metrics=metrics)
+    output = SimpleNamespace(observation=state, decision=decision, planning_reason="reference_horizon_exhausted")
+    action = open_at_release_end(output)
+    if expected:
+        np.testing.assert_array_equal(action, [-1, 0, 0, 0, 0, 0, 0])
+    else:
+        assert action is None
+
+
+@pytest.mark.parametrize("contact, expected_dz", [(False, 0.0), (True, 0.1)])
+def test_reference_tail_grasp_only_lifts_after_bilateral_contact(contact, expected_dz):
+    from phase_mppi.evaluation.mppi_method import finish_reference_phase
+
+    controller = SimpleNamespace(order=("gripper", "dx", "dy", "dz", "drot_x", "drot_y", "drot_z"),
+                                 low=(-1,) * 7, high=(1,) * 7,
+                                 output_low=(-.05,) * 6, output_high=(.05,) * 6)
+    pose = SimpleNamespace(xyz=(0, 0, 0))
+    state = SimpleNamespace(controller=controller, official_success=False, ee_pose=pose)
+    metrics = dict(grasp_xy_error_m=.01, grasp_xy_limit_m=.025, grasp_z_error_m=.01,
+                   grasp_z_limit_m=.02, grasp_evidence=contact, verification_lift_m=.005)
+    target = SimpleNamespace(xyz=(0, 0, .035))
+    decision = SimpleNamespace(status="running", phase="GRASP", guard_metrics=metrics, target_pose=target)
+    phase = SimpleNamespace(observation=state, decision=decision, planning_reason="reference_segment_unavailable")
+    action, mode = finish_reference_phase(phase)
+    np.testing.assert_allclose(action, [1, 0, 0, expected_dz, 0, 0, 0])
+    assert mode == "grasp_close_after_reference"
 
 
 def test_reset_must_reproduce_the_manifest(fake_runtime):

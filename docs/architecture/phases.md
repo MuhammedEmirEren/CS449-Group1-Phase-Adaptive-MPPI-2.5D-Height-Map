@@ -123,17 +123,25 @@ explicitly. Reference controller order, bounds, scale and frequency must match.
 
 Running held phases require named carried geometry. Native success stops
 planning, and a complete decision requires native success. DONE/failed reports a
-terminal failure without fabricating success. Missing references,
-unsupported/fallback phases, missing segments and exhausted horizons normally disable
-planning with zero output masks and explicit reasons. The live evaluator can opt
-into `reference_hold` for an exhausted motion segment while the FSM still
-permits planning. The recorded horizon stays zero, and MPPI supplies a bounded
-neutral prior. The FSM evaluates each phase guard on live observations. The
-external driver handles any fallback.
+terminal failure without fabricating success. The live evaluator enables
+`reference_hold` for translation phases whose cached segment has ended or is absent.
+This requires a valid case reference, live phase planning permission and a
+gripper command consistent with the phase.
+The recorded horizon stays zero, and MPPI uses a neutral prior for its
+configured planning horizon. The FSM evaluates each phase guard on live
+observations and governs continuation. The external driver handles any
+fallback.
 
 A running core decision may temporarily forbid planning during possession
 uncertainty. The facade returns a zero usable horizon and mask while retaining
-the same-phase cursor/memory. Recovery, a phase change or reset clears alignment
+the same-phase cursor/memory. The evaluator can advance the observation clock
+with zero arm motion and the last gripper command during grasp, possession or
+release confirmation. The FSM owns the confirmation window and terminal decision.
+When a RELEASE segment ends with placement still valid, the evaluator can open
+the gripper with zero arm motion and check for native LIBERO success.
+GRASP can close in the grasp region and use the configured verification lift
+after fingertip contact. RETREAT can move upward while the gripper is open.
+Recovery, a phase change or reset clears alignment
 normally. The adapter serializes all core memory, including trusted held-pose
 history, so decoding cannot create a new grasp anchor.
 

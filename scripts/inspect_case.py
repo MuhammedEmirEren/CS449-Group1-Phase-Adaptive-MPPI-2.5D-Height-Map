@@ -3,12 +3,17 @@
 import argparse
 import json
 import mimetypes
+import os
 import re
+import shutil
+import signal
 import subprocess
 import sys
+from contextlib import suppress
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Lock, Thread
 from urllib.parse import unquote, urlsplit
 from uuid import uuid4
 
@@ -16,11 +21,17 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO / "src"), str(REPO / "third_party/legacy_adapters")]
 
 from phase_mppi.common.contracts import CaseKey  # noqa: E402
-from phase_mppi.evaluation.inspection import METHODS, inspect_case, process_start, save_json  # noqa: E402
+from phase_mppi.controllers.config import TUNABLE_PHASES, load_config, with_run_settings  # noqa: E402
+from phase_mppi.controllers.simulator import MAX_CPU_WORKERS  # noqa: E402
+from phase_mppi.evaluation.inspection import (  # noqa: E402
+    METHODS, STOP_REQUEST, inspect_case, process_start, save_json,
+)
 from phase_mppi.evaluation.ledger import VariantManifest, load_evaluation_config  # noqa: E402
+from phase_mppi.phases.contracts import plain  # noqa: E402
 
 WEB = Path(__file__).with_name("inspector")
 RUN_ID = re.compile(r"\d{8}-\d{6}-[a-f0-9]{8}")
+ACTIVE_STATES = {"queued", "running", "rendering", "stopping"}
 
 
 def catalog():
@@ -47,24 +58,30 @@ def catalog():
 class InspectorServer(ThreadingHTTPServer):
     def __init__(self, address, output, config_path, camera_free_worker):
         super().__init__(address, InspectorHandler)
-        from threading import Lock
-
         self.output = output
+        self.config_path = config_path.resolve() if config_path is not None else None
         self.camera_free_worker = camera_free_worker
         self.lock = Lock()
         self.active = None
         self.catalog = catalog()
-        self.profiles = {"core": ("Core", None), "recovery": (
-            "Motion recovery (experimental)", REPO / "configs/mppi/motion-recovery.json")}
-        if config_path is not None:
-            self.profiles["custom"] = (f"Configured · {config_path.name}", config_path.resolve())
-        self.default_profile = "custom" if config_path is not None else "core"
-        self.catalog.update(profiles={key: label for key, (label, _) in self.profiles.items()},
-                            default_profile=self.default_profile)
+        controller = load_config(self.config_path)
+        effective_phases = {phase: controller.for_phase(phase) for phase in TUNABLE_PHASES}
+        self.catalog["run_controls"] = True
+        self.catalog["deferred_video"] = True
+        self.catalog["mppi_defaults"] = dict(samples=controller.samples, horizon=controller.horizon,
+            rollout_workers=1, max_rollout_workers=MAX_CPU_WORKERS, tuning=dict(
+                multi_phase=True,
+                temperature=controller.temperature, noise_std=controller.noise_std,
+                seed=controller.seed, costs=plain(controller.costs), phases={
+                    phase: dict(temperature=settings.temperature, noise_std=settings.noise_std)
+                    for phase, settings in effective_phases.items()
+                }))
         self.cases = {(c["task_id"], c["init_state_idx"], c["seed"], c["variant_id"]): c
                       for c in self.catalog["cases"]}
 
     def start_run(self, payload):
+        if "profile" in payload:
+            raise ValueError("Refresh the inspector to use its current controller settings.")
         case = CaseKey(payload["task"], payload["init"], payload["seed"], payload["variant"])
         selected = self.cases.get((case.task_id, case.init_state_idx, case.seed, case.variant_id))
         if not selected or selected["status"] != "valid":
@@ -76,13 +93,22 @@ class InspectorServer(ThreadingHTTPServer):
             raise ValueError("Enable the provisional reference explicitly for this case.")
         if selected["reference"] not in ("provisional", "verified"):
             raise ValueError("The selected case has no usable nominal reference.")
-        profile = payload.get("profile", self.default_profile)
-        if profile not in self.profiles:
-            raise ValueError("Choose one of the listed MPPI settings.")
-        config_path = self.profiles[profile][1]
         limit = payload["limit"]
         if type(limit) is not int or not 1 <= limit <= self.catalog["cap"]:
             raise ValueError(f"Step limit must be between 1 and {self.catalog['cap']}.")
+        samples, horizon = payload.get("samples"), payload.get("horizon")
+        for label, value in (("Samples (K)", samples), ("Horizon (H)", horizon)):
+            if value is not None and (type(value) is not int or value < 1):
+                raise ValueError(f"{label} must be a positive integer.")
+        rollout_workers = payload.get("rollout_workers", 1)
+        if type(rollout_workers) is not int or not 1 <= rollout_workers <= MAX_CPU_WORKERS:
+            raise ValueError(f"CPU workers must be an integer from 1 to {MAX_CPU_WORKERS}.")
+        tuning = payload.get("tuning")
+        defer_video = payload.get("defer_video", False)
+        if type(defer_video) is not bool:
+            raise ValueError("Choose whether to render video after MPPI planning.")
+        if tuning is not None:
+            with_run_settings(load_config(self.config_path), samples=samples, horizon=horizon, tuning=tuning)
         with self.lock:
             if self.active is not None and self.active[1].poll() is None:
                 raise RuntimeError("An inspection is already running on this server.")
@@ -90,34 +116,99 @@ class InspectorServer(ThreadingHTTPServer):
             directory = self.output / run_id
             directory.mkdir()
             save_json(directory / "status.json", dict(state="queued", case=case.to_dict(),
-                                                       mode=mode, limit=limit))
+                                                       mode=mode, limit=limit, stop_supported=True))
             command = [sys.executable, str(Path(__file__).resolve()), "--task", str(case.task_id),
                        "--init", str(case.init_state_idx), "--seed", str(case.seed),
                        "--variant", case.variant_id, "--mode", mode, "--limit", str(limit),
                        "--output", str(directory), "--existing-output"]
-            if config_path:
-                command.extend(["--mppi-config", str(config_path)])
+            if self.config_path is not None:
+                command.extend(["--mppi-config", str(self.config_path)])
+            if samples is not None:
+                command.extend(["--samples", str(samples)])
+            if horizon is not None:
+                command.extend(["--horizon", str(horizon)])
+            if tuning:
+                command.extend(["--mppi-tuning", json.dumps(tuning, allow_nan=False)])
+            command.extend(["--rollout-workers", str(rollout_workers)])
             if payload.get("provisional") is True:
                 command.append("--allow-provisional")
             if self.camera_free_worker:
                 command.append("--camera-free-worker")
+            if defer_video:
+                command.append("--defer-video")
             with (directory / "run.log").open("wb") as log:
-                process = subprocess.Popen(command, cwd=REPO, stdout=log, stderr=subprocess.STDOUT)
+                process = subprocess.Popen(command, cwd=REPO, stdout=log, stderr=subprocess.STDOUT,
+                                           start_new_session=os.name == "posix")
             self.active = run_id, process
+            Thread(target=self.finish_recording, args=(directory, process), daemon=True).start()
         return run_id
 
+    @staticmethod
+    def stop_recording(process):
+        if os.name == "posix":
+            with suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGTERM)
+        elif process.poll() is None:
+            process.terminate()
+
+    @staticmethod
+    def exit_message(code):
+        if code == -getattr(signal, "SIGKILL", 9):
+            return "The operating system killed the recording. Try fewer CPU workers or wait for other runs to finish."
+        return f"The recording process exited (code {code}). See the run log."
+
+    def finish_recording(self, directory, process):
+        code = process.wait()
+        self.stop_recording(process)
+        path = directory / "status.json"
+        with self.lock, suppress(FileNotFoundError):
+            data = json.loads(path.read_bytes())
+            if data["state"] in ACTIVE_STATES:
+                data.update(state="error", error=self.exit_message(code))
+                save_json(path, data)
+
+    def run_directory(self, run_id):
+        if not RUN_ID.fullmatch(run_id):
+            raise FileNotFoundError("Recording not found.")
+        root = self.output.resolve()
+        directory = root / run_id
+        status = directory / "status.json"
+        if directory.resolve() != directory or status.is_symlink() or not status.is_file():
+            raise FileNotFoundError("Recording not found.")
+        return directory
+
     def status(self, run_id):
-        directory = self.output / run_id
+        directory = self.run_directory(run_id)
         data = json.loads((directory / "status.json").read_bytes())
         data["has_log"] = (directory / "run.log").is_file()
         active = self.active
-        if data["state"] in ("queued", "running", "rendering"):
+        if data["state"] in ACTIVE_STATES:
             if active and active[0] == run_id:
-                if active[1].poll() is not None:
-                    data.update(state="error", error="The recording process exited. See the run log.")
+                code = active[1].poll()
+                if code is not None:
+                    data.update(state="error", error=self.exit_message(code))
             elif data.get("process_start") and data["process_start"] != process_start(data["pid"]):
                 data.update(state="interrupted", error="The recording process has stopped.")
+        if data["state"] in ("queued", "running") and (directory / STOP_REQUEST).is_file():
+            data["state"] = "stopping"
+        data["can_stop"] = bool(data.get("stop_supported") and data["state"] in ("queued", "running"))
         return data
+
+    def request_stop(self, run_id):
+        with self.lock:
+            data = self.status(run_id)
+            if data["state"] == "stopping":
+                return
+            if not data["can_stop"]:
+                raise RuntimeError("This recording can no longer be stopped.")
+            with suppress(FileExistsError):
+                (self.run_directory(run_id) / STOP_REQUEST).touch(exist_ok=False)
+
+    def delete_recording(self, run_id):
+        with self.lock:
+            if self.status(run_id)["state"] in ACTIVE_STATES:
+                raise RuntimeError("Stop the recording and wait for it to finish saving before deleting it.")
+            shutil.rmtree(self.run_directory(run_id))
 
 
 class InspectorHandler(BaseHTTPRequestHandler):
@@ -187,7 +278,7 @@ class InspectorHandler(BaseHTTPRequestHandler):
         elif path == "/api/runs":
             runs = []
             for directory in sorted(self.server.output.iterdir(), reverse=True):
-                if RUN_ID.fullmatch(directory.name) and (directory / "status.json").is_file():
+                with suppress(FileNotFoundError):
                     item = self.server.status(directory.name)
                     runs.append(dict(id=directory.name, case=item["case"], state=item["state"]))
             self._json(runs)
@@ -200,7 +291,11 @@ class InspectorHandler(BaseHTTPRequestHandler):
             parts = path.split("/")[2:]
             if len(parts) >= 2 and RUN_ID.fullmatch(parts[0]) and all(
                     re.fullmatch(r"[a-zA-Z0-9_.-]+", part) and part not in (".", "..") for part in parts):
-                root = self.server.output / parts[0]
+                try:
+                    root = self.server.run_directory(parts[0])
+                except FileNotFoundError:
+                    self.send_error(404)
+                    return
                 artifact = root.joinpath(*parts[1:]).resolve()
                 if artifact.is_relative_to(root.resolve()) and artifact.suffix in (
                         ".json", ".mp4", ".png", ".npz", ".log"):
@@ -210,24 +305,55 @@ class InspectorHandler(BaseHTTPRequestHandler):
         else:
             self.send_error(404)
 
-    def do_POST(self):
+    def _allow_mutation(self):
         origin = self.headers.get("Origin")
         expected = f"http://{self.headers.get('Host')}"
-        if (not self._local_host() or self.path != "/api/run"
-                or self.headers.get_content_type() != "application/json"
-                or (origin is not None and origin != expected)):
-            self.send_error(403)
+        if (self._local_host() and self.headers.get_content_type() == "application/json"
+                and (origin is None or origin == expected)):
+            return True
+        self.send_error(403)
+        return False
+
+    def do_POST(self):
+        if not self._allow_mutation():
+            return
+        stop = re.fullmatch(r"/api/run/([^/]+)/stop", urlsplit(self.path).path)
+        if self.path != "/api/run" and not stop:
+            self.send_error(404)
             return
         try:
             size = int(self.headers.get("Content-Length", "0"))
             if not 0 < size <= 4096:
                 raise ValueError("Invalid request size.")
             payload = json.loads(self.rfile.read(size))
-            self._json(dict(id=self.server.start_run(payload)), 202)
+            if stop:
+                self.server.request_stop(stop[1])
+                self._json(dict(id=stop[1]), 202)
+            else:
+                self._json(dict(id=self.server.start_run(payload)), 202)
+        except FileNotFoundError as error:
+            self._json(dict(error=str(error)), 404)
         except (KeyError, TypeError, ValueError) as error:
             self._json(dict(error=str(error)), 400)
         except RuntimeError as error:
             self._json(dict(error=str(error)), 409)
+
+    def do_DELETE(self):
+        if not self._allow_mutation():
+            return
+        match = re.fullmatch(r"/api/run/([^/]+)", urlsplit(self.path).path)
+        if not match:
+            self.send_error(404)
+            return
+        try:
+            self.server.delete_recording(match[1])
+            self._json(dict(id=match[1]))
+        except FileNotFoundError as error:
+            self._json(dict(error=str(error)), 404)
+        except RuntimeError as error:
+            self._json(dict(error=str(error)), 409)
+        except OSError as error:
+            self._json(dict(error=f"Could not delete recording: {error}"), 500)
 
     def log_message(self, format, *args):
         pass
@@ -243,6 +369,12 @@ def main(argv=None):
     parser.add_argument("--mode", choices=METHODS, default="compare")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--mppi-config", type=Path)
+    parser.add_argument("--mppi-tuning", type=json.loads, help="JSON overrides for temperature, noise, seed, and costs")
+    parser.add_argument("--defer-video", action="store_true", help="render MPPI video after planning")
+    parser.add_argument("--samples", type=int, help="MPPI candidate count for all phases")
+    parser.add_argument("--horizon", type=int, help="MPPI planning horizon for all phases")
+    parser.add_argument("--rollout-workers", type=int, choices=range(1, MAX_CPU_WORKERS + 1),
+                        default=1, help="private CPU simulators for MPPI rollouts")
     parser.add_argument("--allow-provisional", action="store_true")
     parser.add_argument("--camera-free-worker", action="store_true")
     parser.add_argument("--output", type=Path, default=REPO / "outputs/inspection")
@@ -252,6 +384,13 @@ def main(argv=None):
     if args.task is not None:
         if args.limit is not None and args.limit < 1:
             parser.error("--limit must be positive")
+        if any(value is not None and value < 1 for value in (args.samples, args.horizon)):
+            parser.error("--samples and --horizon must be positive")
+        if args.mppi_tuning is not None:
+            try:
+                with_run_settings(load_config(args.mppi_config), tuning=args.mppi_tuning)
+            except ValueError as error:
+                parser.error(str(error))
         if args.existing_output:
             if not (output / "status.json").is_file():
                 parser.error("worker output must be initialized")
@@ -261,8 +400,13 @@ def main(argv=None):
         case = CaseKey(args.task, args.init, args.seed, args.variant)
         print(f"Inspection output: {output}", flush=True)
         inspect_case(case, output, mode=args.mode, allow_provisional=args.allow_provisional,
-                     limit=args.limit, config_path=args.mppi_config, camera_free_worker=args.camera_free_worker)
+                     limit=args.limit, config_path=args.mppi_config, samples=args.samples, horizon=args.horizon,
+                     rollout_workers=args.rollout_workers, camera_free_worker=args.camera_free_worker,
+                     tuning=args.mppi_tuning, defer_video=args.defer_video)
         return
+    if (args.samples is not None or args.horizon is not None or args.mppi_tuning is not None
+            or args.rollout_workers != 1 or args.defer_video):
+        parser.error("Per-run MPPI options require --task in CLI mode")
     output.mkdir(parents=True, exist_ok=True)
     with InspectorServer(("127.0.0.1", args.port), output, args.mppi_config,
                          args.camera_free_worker) as server:
@@ -272,7 +416,7 @@ def main(argv=None):
             server.serve_forever()
         except KeyboardInterrupt:
             if server.active and server.active[1].poll() is None:
-                server.active[1].terminate()
+                server.stop_recording(server.active[1])
 
 
 if __name__ == "__main__":

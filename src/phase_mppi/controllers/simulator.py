@@ -1,13 +1,19 @@
 """Native LIBERO predictions in a separate environment, gated by a runtime preflight."""
 
 import random
+from concurrent.futures import ProcessPoolExecutor
 from copy import deepcopy
+from multiprocessing import get_context
+from multiprocessing.util import Finalize
 
 import numpy as np
 
 from phase_mppi.controllers.rollouts import RolloutBatch
 from phase_mppi.phases import ControllerSpec
 from phase_mppi.phases.contracts import content_hash
+
+MAX_CPU_WORKERS = 8
+_process_worker = None
 
 
 def _capture(env):
@@ -30,23 +36,86 @@ def _fingerprint(snapshot):
     return content_hash((snapshot.mujoco_state.tolist(), snapshot_metadata(snapshot)))
 
 
-class LiberoRollouts:
-    """Reuse the reviewed full snapshot adapter; never step or restore the live env.
+def disable_candidate_cameras(env):
+    """Skip RGB rendering inside a private rollout environment."""
+    wrapper = env._require_single_env()
+    simulator = env._get_robosuite_environment()
+    for camera in wrapper.camera_name:
+        simulator.modify_observable(camera, "enabled", False)
+        simulator.modify_observable(camera, "active", False)
+    wrapper.camera_name = []
 
-    Both environments must already be opened and reset in the same pinned runtime.
-    Call preflight once per episode/reset before using this object as MPPI's backend.
-    No camera-free stepping shortcuts or exact-collision certification are inferred.
-    """
 
-    def __init__(self, live_env, worker_env, *, tolerance=1e-7):
-        if (live_env is worker_env or live_env._get_robosuite_environment().sim
-                is worker_env._get_robosuite_environment().sim):
-            raise ValueError("candidate rollouts require a separate private simulator")
-        if (live_env.config != worker_env.config or _spec(live_env) != _spec(worker_env)):
-            raise ValueError("live and private environment task/controller configurations must match")
+def _predict_on_worker(worker, live, sequences, robot, rng, tolerance, check_snapshots):
+    """Evaluate a candidate batch using a full restore before each trajectory."""
+    worker_snapshot = _capture(worker)
+    if worker_snapshot.runtime_state is None:
+        raise RuntimeError("full controller/sensor snapshots are required for rollouts")
+    previous_rng = random.getstate(), deepcopy(np.random.get_state())
+    k, h = sequences.shape[:2]
+    xyz, quat, qpos = np.empty((k, h, 3)), np.empty((k, h, 4)), np.empty((k, h, 2))
+    lengths, failed, snapshots = np.zeros(k, dtype=int), np.zeros(k, dtype=bool), []
+    try:
+        for index, sequence in enumerate(sequences):
+            restored = _restore(worker, live, tolerance)["robot_state"]
+            np.testing.assert_allclose(restored["eef"]["pos"], robot[0], atol=tolerance, rtol=0)
+            np.testing.assert_allclose(restored["eef"]["quat"], robot[1], atol=tolerance, rtol=0)
+            if robot[2] is not None:
+                np.testing.assert_allclose(restored["gripper"]["qpos"], robot[2], atol=tolerance, rtol=0)
+            random.setstate(rng[0])
+            np.random.set_state(deepcopy(rng[1]))
+            for step, action in enumerate(sequence):
+                obs, _, terminated, truncated, info = worker.step(action.copy())
+                predicted = obs["robot_state"]
+                xyz[index, step] = predicted["eef"]["pos"]
+                quat[index, step] = predicted["eef"]["quat"]
+                qpos[index, step] = predicted["gripper"]["qpos"]
+                lengths[index] += 1
+                if "is_success" not in info:
+                    raise RuntimeError("native LIBERO success is missing from rollout step")
+                if terminated or truncated or info["is_success"]:
+                    failed[index] = bool((terminated or truncated) and not info["is_success"])
+                    xyz[index, step+1:] = xyz[index, step]
+                    quat[index, step+1:] = quat[index, step]
+                    qpos[index, step+1:] = qpos[index, step]
+                    break
+            if check_snapshots:
+                snapshots.append(_fingerprint(_capture(worker)))
+    finally:
+        try:
+            _restore(worker, worker_snapshot, tolerance)
+        finally:
+            random.setstate(previous_rng[0])
+            np.random.set_state(previous_rng[1])
+    return RolloutBatch(xyz, "mujoco", quat, qpos, lengths, failed), snapshots
+
+
+def _open_process_worker(config, controller, init_state_idx, seed, camera_free):
+    from phase_mppi.environment.nominal import reset_fixed
+    from robometer_mppi.libero.environment import LiberoEnvironment
+
+    global _process_worker
+    worker = LiberoEnvironment(config).open()
+    Finalize(None, worker.close, exitpriority=10)
+    reset_fixed(worker, init_state_idx, seed)
+    if _spec(worker) != controller:
+        raise ValueError("live and private environment controller configurations must match")
+    if camera_free:
+        disable_candidate_cameras(worker)
+    _process_worker = worker
+
+
+def _predict_in_process(args):
+    return _predict_on_worker(_process_worker, *args)
+
+
+class _NativeRollouts:
+    """Common validation and live-state isolation for native prediction."""
+
+    def __init__(self, live_env, tolerance):
         if not np.isfinite(tolerance) or not 0 < tolerance <= 1e-7:
             raise ValueError("rollout isolation tolerance must be positive and at most 1e-7")
-        self.live, self.worker, self.tolerance = live_env, worker_env, tolerance
+        self.live, self.tolerance = live_env, tolerance
         self._validated_episode = None
 
     def _episode(self, state):
@@ -94,57 +163,60 @@ class LiberoRollouts:
                 or not np.all(np.isfinite(sequences))
                 or np.any(sequences < low) or np.any(sequences > high)):
             raise ValueError("simulator candidates must have shape (K,H,7) within action bounds")
-        python_rng, numpy_rng = random.getstate(), deepcopy(np.random.get_state())
-        live, worker = _capture(self.live), _capture(self.worker)
-        if live.runtime_state is None or worker.runtime_state is None:
+        rng = random.getstate(), deepcopy(np.random.get_state())
+        live = _capture(self.live)
+        if live.runtime_state is None:
             raise RuntimeError("full controller/sensor snapshots are required for rollouts")
         before = _fingerprint(live)
-        k, h = sequences.shape[:2]
-        xyz, quat, qpos = np.empty((k, h, 3)), np.empty((k, h, 4)), np.empty((k, h, 2))
-        lengths, failed, snapshots = np.zeros(k, dtype=int), np.zeros(k, dtype=bool), []
+        robot = state.ee_pose.xyz, state.ee_pose.quat_xyzw, state.gripper_qpos
         try:
-            for index, sequence in enumerate(sequences):
-                restored = _restore(self.worker, live, self.tolerance)
-                np.testing.assert_allclose(restored["robot_state"]["eef"]["pos"], state.ee_pose.xyz,
-                                           atol=self.tolerance, rtol=0)
-                np.testing.assert_allclose(restored["robot_state"]["eef"]["quat"],
-                                           state.ee_pose.quat_xyzw, atol=self.tolerance, rtol=0)
-                if state.gripper_qpos is not None:
-                    np.testing.assert_allclose(restored["robot_state"]["gripper"]["qpos"],
-                                               state.gripper_qpos, atol=self.tolerance, rtol=0)
-                random.setstate(python_rng)
-                np.random.set_state(deepcopy(numpy_rng))
-                for step, action in enumerate(sequence):
-                    obs, _, terminated, truncated, info = self.worker.step(action.copy())
-                    robot = obs["robot_state"]
-                    xyz[index, step] = robot["eef"]["pos"]
-                    quat[index, step] = robot["eef"]["quat"]
-                    qpos[index, step] = robot["gripper"]["qpos"]
-                    lengths[index] += 1
-                    if "is_success" not in info:
-                        raise RuntimeError("native LIBERO success is missing from rollout step")
-                    if terminated or truncated or info["is_success"]:
-                        failed[index] = bool((terminated or truncated) and not info["is_success"])
-                        xyz[index, step+1:] = xyz[index, step]
-                        quat[index, step+1:] = quat[index, step]
-                        qpos[index, step+1:] = qpos[index, step]
-                        break
-                if check_snapshots:
-                    snapshots.append(_fingerprint(_capture(self.worker)))
+            return self._roll_batch(live, sequences, robot, rng, check_snapshots)
         except Exception:
             self._validated_episode = None
             raise
         finally:
-            try:
-                try:
-                    _restore(self.worker, worker, self.tolerance)
-                except Exception:
-                    self._validated_episode = None
-                    raise
-            finally:
-                random.setstate(python_rng)
-                np.random.set_state(numpy_rng)
+            random.setstate(rng[0])
+            np.random.set_state(rng[1])
             if _fingerprint(_capture(self.live)) != before:
                 self._validated_episode = None
                 raise RuntimeError("candidate evaluation changed the live simulator or host RNG")
-        return RolloutBatch(xyz, "mujoco", quat, qpos, lengths, failed), snapshots
+
+
+class LiberoRollouts(_NativeRollouts):
+    """Run candidate trajectories serially in one private simulator."""
+
+    def __init__(self, live_env, worker_env, *, tolerance=1e-7):
+        if (live_env is worker_env or live_env._get_robosuite_environment().sim
+                is worker_env._get_robosuite_environment().sim):
+            raise ValueError("candidate rollouts require a separate private simulator")
+        if (live_env.config != worker_env.config or _spec(live_env) != _spec(worker_env)):
+            raise ValueError("live and private environment task/controller configurations must match")
+        super().__init__(live_env, tolerance)
+        self.worker = worker_env
+
+    def _roll_batch(self, live, sequences, robot, rng, check_snapshots):
+        return _predict_on_worker(self.worker, live, sequences, robot, rng, self.tolerance, check_snapshots)
+
+
+class ParallelLiberoRollouts(_NativeRollouts):
+    """Reuse isolated simulator processes and return their results in candidate order."""
+
+    def __init__(self, live_env, case, workers, *, camera_free=False, tolerance=1e-7):
+        if type(workers) is not int or not 2 <= workers <= MAX_CPU_WORKERS:
+            raise ValueError(f"parallel prediction needs 2 to {MAX_CPU_WORKERS} workers")
+        super().__init__(live_env, tolerance)
+        self.workers = workers
+        self.pool = ProcessPoolExecutor(
+            max_workers=workers, mp_context=get_context("spawn"), initializer=_open_process_worker,
+            initargs=(live_env.config, _spec(live_env), case.init_state_idx, case.seed, camera_free))
+
+    def _roll_batch(self, live, sequences, robot, rng, check_snapshots):
+        chunks = np.array_split(sequences, min(self.workers, len(sequences)))
+        tasks = ((live, chunk, robot, rng, self.tolerance, check_snapshots) for chunk in chunks)
+        batches, fingerprints = zip(*self.pool.map(_predict_in_process, tasks))
+        arrays = {name: np.concatenate([getattr(batch, name) for batch in batches]) for name in (
+            "ee_xyz", "ee_quat_xyzw", "gripper_qpos", "lengths", "failed", "exact_collision_checked")}
+        return RolloutBatch(backend="mujoco", **arrays), [item for group in fingerprints for item in group]
+
+    def close(self):
+        self.pool.shutdown(cancel_futures=True)

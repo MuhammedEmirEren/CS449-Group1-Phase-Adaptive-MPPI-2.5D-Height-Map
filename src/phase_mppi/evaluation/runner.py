@@ -75,7 +75,7 @@ def _add(target, values, keys, label):
 
 
 def run_trial(env, method, case, row, config, variant_config=None, video_path=None, trace_path=None,
-              *, on_frame=None):
+              *, on_frame=None, should_stop=None):
     """One method on one case; always returns a checked record, never raises for the case."""
     from phase_mppi.environment.cases import _base, reset_case, snapshot_hash
 
@@ -133,12 +133,18 @@ def run_trial(env, method, case, row, config, variant_config=None, video_path=No
         if on_frame is not None:
             on_frame(env, obs, 0, None, False)
         while record["steps"] < config.episode_cap:
+            if should_stop is not None and should_stop():
+                end = "stopped_by_user"
+                break
             decision = method.act(env, obs)
             _add(timings, decision.timings_s, TIMINGS, "timing")
             _add(counters, decision.counters, COUNTERS, "counter")
             if decision.planning is not None:
                 record["planning"] = dict(decision.planning)
             record["failure_phase"] = decision.phase
+            if should_stop is not None and should_stop():
+                end = "stopped_by_user"
+                break
             if decision.action is None:
                 end, reason = "method_stopped", decision.reason or "method_stopped"
                 break
@@ -162,10 +168,11 @@ def run_trial(env, method, case, row, config, variant_config=None, video_path=No
             if terminated or truncated:
                 end = "terminated" if terminated else "truncated"
                 break
-        record.update(end_reason=end, official_success=end == "success")
+        stopped = end == "stopped_by_user"
+        record.update(end_reason=end, official_success=None if stopped else end == "success")
         if trace is not None:
             trace.save(trace_path)
-        status = "success" if end == "success" else "failure"
+        status = "skipped" if stopped else ("success" if end == "success" else "failure")
         if status == "success":
             record["failure_phase"] = None
         reason = None if status == "success" else (reason or end)

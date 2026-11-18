@@ -1,14 +1,109 @@
 # Inspect one LIBERO case
 
-Open PowerShell in the repository and start the local inspector.
+The inspector runs cached VLA replay and phase-adaptive MPPI in a local LIBERO
+simulator. You need a project checkout and the
+[nominal dataset](../../README.md#download-the-recorded-dataset) for new runs.
+The first live run downloads LIBERO scene assets. Use the commands for your
+platform below, then open [http://127.0.0.1:8765](http://127.0.0.1:8765)
+in your browser. Keep the launch terminal open.
+
+## Windows with WSL 2
+
+Run `wsl -l -v` in PowerShell to check your Ubuntu distribution name and WSL
+version. If you need to install Ubuntu 22.04, run this in administrator
+PowerShell, then restart if prompted and complete Ubuntu's first-time setup.
+[Microsoft WSL installation guide](https://learn.microsoft.com/en-us/windows/wsl/install)
+
+```powershell
+wsl --install -d Ubuntu-22.04
+```
+
+Open Ubuntu and complete the [Ubuntu simulator setup](#ubuntu-linux-and-wsl-runtime)
+below. Then, from the project checkout in PowerShell, start the inspector.
 
 ```powershell
 wsl -d Ubuntu-22.04 -- bash scripts/run_local_libero.sh scripts/inspect_case.py --camera-free-worker
 ```
 
-Open <http://127.0.0.1:8765>. The inspector uses the [local LIBERO setup](benchmark_runs.md)
-and the nominal recordings already in the repository. It binds to the local machine.
-If WSL is already open in this checkout, use the same command starting at `bash`.
+Use your own distribution name from `wsl -l -v` if it differs. If you cloned
+into Ubuntu's home directory, run the Bash command below from that checkout.
+
+## Ubuntu Linux and WSL runtime
+
+From a terminal inside Ubuntu, install the system dependencies and follow the
+[pinned Python simulator setup](benchmark_runs.md#local-run-the-simulator-without-vla).
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git git-lfs python3-venv build-essential libegl1-mesa-dev
+```
+
+Run the following from your checkout in Ubuntu.
+
+```bash
+bash scripts/run_local_libero.sh scripts/inspect_case.py --camera-free-worker
+```
+
+## Apple Silicon macOS
+
+Use an arm64 Python 3.12. If you use Homebrew, install it with
+`brew install python@3.12 git-lfs`. Run the following from your checkout.
+LeRobot's LIBERO extra resolves the simulator automatically on Linux. On macOS,
+install the simulator dependencies explicitly and skip the Linux EGL probes.
+[LeRobot 0.6.1 dependency definitions](https://github.com/huggingface/lerobot/blob/v0.6.1/pyproject.toml#L249-L253)
+
+```bash
+python3.12 -m venv .venv-libero
+.venv-libero/bin/python -m pip install --upgrade pip
+.venv-libero/bin/python -m pip install -e ".[plots]" \
+  "lerobot[libero]==0.6.1" "numpy==2.2.6" "mujoco==3.8.1" \
+  "robosuite==1.4.0" "bddl==1.0.1" "hydra-core>=1.2,<1.4" \
+  "wandb" "easydict" "thop" "cloudpickle>=2" "future>=0.18.2" \
+  "h5py" "psutil" "tqdm" "termcolor" "tensorboard" "tensorboardX"
+.venv-libero/bin/python -m pip install --no-deps "hf-libero==0.1.4" "robomimic==0.2.0"
+
+unset PYOPENGL_PLATFORM
+export MUJOCO_GL=cgl
+.venv-libero/bin/python scripts/inspect_case.py --camera-free-worker
+```
+
+The [evaluator validation record](../reports/evaluation/acceptance.md) covers
+live LIBERO replay on Apple Silicon. Start with a short nominal run to check
+your local renderer and asset download.
+
+### Intel Macs
+
+The pinned LeRobot version requires PyTorch 2.7 or newer, whose official
+macOS wheels target Apple Silicon. For live inspection on an Intel Mac, use
+the Ubuntu steps in an x86-64 Linux VM with offscreen OpenGL support, or run on
+a Linux machine and bring back the recorded output. To browse those recordings
+on macOS, install the [portable Python environment](../../README.md#local-core-environment)
+and launch with `.venv/bin/python scripts/inspect_case.py`.
+[PyTorch platform support](https://github.com/pytorch/pytorch/blob/main/RELEASE.md#operating-systems)
+
+## Native Windows review saved recordings
+
+Native PowerShell can serve the UI and play completed recordings. New simulations
+use the [WSL 2 setup](#windows-with-wsl-2) because the pinned LIBERO and
+robosuite releases have native Windows install and rendering blockers.
+[Upstream Windows issue](https://github.com/huggingface/lerobot/issues/4857)
+
+With Python 3.10 or newer, set up the portable environment and launch the
+viewer from the repository root in PowerShell.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -e .
+.venv\Scripts\python scripts/inspect_case.py
+```
+
+Copy each completed, timestamped run folder from a teammate's
+`outputs/inspection/` into your own `outputs/inspection/`, keeping its
+`status.json`, subdirectories and media. Open the browser and choose the
+recording under **Recent runs**. Use this path for viewing recordings and
+run new cases through WSL.
+
+## Run and review a case
 
 1. Choose a task, initial state, seed, and variant. A variant is one frozen scene change.
    **Goal only · X +5 cm** moves the goal plate along world X. **Coordinated layout**
@@ -21,16 +116,47 @@ If WSL is already open in this checkout, use the same command starting at `bash`
    checking the first few actions or verifying that video and plots open.
 4. Click **Run selected case**. The current phase and step count update during the run.
    MPPI runs many simulator predictions per action, so a single step may take a while.
+   **Stop run** waits for the current planning step, then saves the partial recording.
+   Stopping during the VLA replay in a comparison ends the comparison at that point.
 5. After a method finishes, use **Phase timeline** to jump to its recorded video.
    The step slider shows the mask, chosen action, reference action, MPPI correction,
    and measured phase guards. The two camera views share the same step index.
 
 Try **Task 7**, **initial state 0**, **seed 0**, **Goal only · X +5 cm** for a case
 that has reached LIBERO success with the default MPPI settings.
-For a recovery example, use **Task 3**, **initial state 0**, **seed 0**,
-**Coordinated layout · Y −5 cm**, and **Motion recovery (experimental)**.
-In a paired local check, its VLA replay ended at step 83 without success and
-its MPPI run reached LIBERO success at step 89.
+
+## Set the MPPI workload
+
+**Samples (K)** is the number of candidate action sequences per decision.
+**Horizon (H)** is how many control steps each sequence can predict.
+The inspector starts at K=64 and H=12. K=32 and H=8 is useful for a quick
+check and can change the controller's success rate.
+Editing either value applies it across phases. Leaving it at its default uses
+the loaded configuration, including any phase-specific settings.
+
+**CPU rollouts** offers one serial worker or two to eight parallel workers.
+Each worker restores the same live snapshot and simulates its share of the
+candidates. MPPI collects predictions in candidate order and scores them
+together. Parallel workers each use memory for their own LIBERO simulator.
+The recording saves the chosen K, H and worker count.
+
+Enable **Render MPPI video after planning** to turn off RGB during MPPI and
+render the two-camera video by replaying its executed actions afterward. The
+inspector checks the replay against the saved robot and object poses before
+publishing the video. The timing card reports video rendering separately.
+
+Open **Advanced tuning** to set temperature, translation noise, the MPPI sampling
+seed, cost weights and cost scales. Select each motion phase you want to tune.
+The inspector keeps its values when you switch phases. **Save tuning** remembers
+them in this browser. Edits under **All phases** apply unless a phase has its own
+value. The seed and costs apply to the whole run, and the run record saves the
+effective configuration.
+
+The live phase panel shows the measured XY error against the current handoff
+limit and the temperature and noise in use. MOVE_ABOVE hands off at 4.5 cm
+so APPROACH can finish the fine alignment. PLACE uses 2.5 cm for release,
+or 2.8 cm when the bowl touches the plate. Both release paths require the bowl
+to be within the placement height band.
 
 ## Read the output
 
@@ -56,28 +182,27 @@ means the planner could not accept any sampled trajectory. The diagnostics show
 how many needed a separate exact collision check. An unsupported task can still
 be examined with replay when it has a usable recording.
 
-## Run a single case from PowerShell
+## Run a single case from a terminal
 
 ```powershell
 wsl -d Ubuntu-22.04 -- bash scripts/run_local_libero.sh scripts/inspect_case.py --task 7 --init 0 --seed 0 --variant 'goal_only/x+0.05' --mode compare --camera-free-worker
 ```
 
-Use `--mode mppi` or `--mode replay` to run just one method. Use `--limit 3`
-for a short smoke test. The command prints the output folder. The UI can reopen
-these recordings under **Recent runs**.
+From Ubuntu, start the same command at `bash`. On Apple Silicon, use
+`.venv-libero/bin/python scripts/inspect_case.py` followed by the same arguments,
+with `MUJOCO_GL=cgl` set as above.
 
-Select **Motion recovery (experimental)** in the inspector to try the motion
-continuation settings. For CLI runs, add
-`--mppi-config configs/mppi/motion-recovery.json`. That file allows additional
-movement in `APPROACH`, `LIFT`, and `TRANSPORT` and strengthens the preference
-for lower-cost approach trajectories. It also lets MPPI attempt a short upward
-verification move at the end of `GRASP` if live contact evidence is already
-present. The FSM confirms the bowl moved with the gripper before advancing to
-`LIFT`. If the release reference ends near the goal plate, the profile can
-make a small downward correction while holding the bowl. Opening requires
-actual plate contact. Use these settings for selected troubleshooting cases.
+Use `--mode mppi` or `--mode replay` to run just one method. Use `--limit 3`
+for a short smoke test. On a fresh install, run this in the terminal first so
+you can respond if LIBERO asks where to put its assets. The command prints the
+output folder. The UI can reopen these recordings under **Recent runs**.
+Add `--samples 32 --horizon 8 --rollout-workers 8` for a short parallel
+inspection with eight CPU workers.
 
 The detailed recordings live under `outputs/inspection/` and can be large.
+Select a run under **Recent runs** and use **Delete recording** once it has
+finished saving. Confirm to permanently remove that run's videos, plots, traces
+and log.
 The [batch evaluator](benchmark_runs.md) uses its existing lean output path.
-On this machine `--camera-free-worker` disables RGB only in the private candidate
+The `--camera-free-worker` flag disables RGB only in the private candidate
 simulator. The two live cameras still record the executed trajectory.

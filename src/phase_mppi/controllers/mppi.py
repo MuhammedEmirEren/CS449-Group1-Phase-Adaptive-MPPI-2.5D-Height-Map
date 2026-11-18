@@ -9,7 +9,7 @@ from phase_mppi.controllers.config import MPPIConfig
 from phase_mppi.controllers.costs import trajectory_costs
 from phase_mppi.controllers.rollouts import RolloutBatch
 from phase_mppi.heightmaps import HeightMap
-from phase_mppi.phases import NominalReference, Phase, PhaseObservation, PhaseOutput, PhaseStatus
+from phase_mppi.phases import NominalReference, PhaseObservation, PhaseOutput, PhaseStatus
 from phase_mppi.phases.contracts import content_hash, nominal_case
 
 TRANSLATIONS = ("dx", "dy", "dz")
@@ -57,7 +57,6 @@ class MPPI:
         self.rng = np.random.default_rng(self.config.seed)
         self._identity = self._cache = self._fingerprint = self._previous_action = None
         self._last_index = -1
-        self._hold_start = None
         self._clear_warm_start()
 
     def _clear_warm_start(self):
@@ -140,48 +139,37 @@ class MPPI:
                 or height_map.source["case"] not in (None, state.case.to_dict())):
             raise ValueError("height map belongs to a different case or target object")
         aligned = phase_output.alignment
-        if (aligned.segment is None or aligned.cursor is None
-                or aligned.segment[1] > len(nominal_ref.actions)):
+        if ((aligned.segment is None and phase_output.planning_reason != "reference_hold")
+                or (aligned.segment is not None and
+                    (aligned.cursor is None or aligned.segment[1] > len(nominal_ref.actions)))):
             raise ValueError("planning requires an available, bounded reference horizon")
         config = self.config.for_phase(phase_output.phase)
-        _, stop = aligned.segment
         exhausted = not aligned.usable_horizon
-        grasp_verification = phase_output.phase == Phase.GRASP
-        release_phase = phase_output.phase == Phase.RELEASE
-        guards = phase_output.decision.guard_metrics
-        seating = exhausted and release_phase and guards.get("release_seat_target_z_m") is not None
-        pad_budget = (config.reference_hold_steps.get(phase_output.phase.value, 0)
-                      if exhausted or not (grasp_verification or release_phase) else 0)
-        hold_gripper = (nominal_ref.hold_gripper_command(phase_output.phase, aligned.segment)
-                        if pad_budget and aligned.cursor + aligned.usable_horizon == stop else None)
-        if hold_gripper is None:
-            pad_budget = 0
-        elif seating:
-            hold_gripper = 1.0
+        motion_gripper = None
+        if phase_output.phase.value in config.reference_hold_phases:
+            motion_gripper = nominal_ref.hold_gripper_command(phase_output.phase, aligned.segment,
+                                                             live_command=state.gripper_command)
+        at_tail = aligned.segment is None or aligned.cursor + aligned.usable_horizon == aligned.segment[1]
+        hold_gripper = motion_gripper if at_tail else None
         if exhausted:
-            if not pad_budget or phase_output.planning_reason != "reference_hold":
+            if hold_gripper is None or phase_output.planning_reason != "reference_hold":
                 raise ValueError("zero recorded horizon requires explicit reference hold permission")
-            hold_key = (phase_output.phase, aligned.segment)
-            if self._hold_start is None or self._hold_start[0] != hold_key:
-                self._hold_start = (hold_key, state.state_index)
-            pad_budget = max(0, pad_budget - (state.state_index - self._hold_start[1]))
             diagnostics["reference_mode"] = "neutral_hold"
-            if not pad_budget:
-                self._clear_warm_start()
-                diagnostics["reason"] = "reference_hold_limit"
-                return self._finish(state, fingerprint, None, diagnostics, started)
-        else:
-            self._hold_start = None
-        h = min(config.horizon, aligned.usable_horizon + pad_budget)
+        h = config.horizon if hold_gripper is not None else min(config.horizon, aligned.usable_horizon)
         n_recorded = min(h, aligned.usable_horizon)
         low, high = np.asarray(state.controller.low), np.asarray(state.controller.high)
         nominal = np.zeros((h, 7), dtype=float)
+        grip = state.controller.order.index("gripper")
         if n_recorded:
             nominal[:n_recorded] = nominal_ref.actions[aligned.cursor:aligned.cursor+n_recorded]
+            if motion_gripper is not None:
+                # An offline segment can include the first close or open action.
+                # Keep the gripper in the live motion phase until the FSM advances.
+                commands = nominal[:n_recorded, grip]
+                commands[commands * motion_gripper < 0] = motion_gripper
         if n_recorded < h:
             # The prior halts relative translation and rotation. Carry the last same-phase
             # gripper command rather than borrowing a close/open from the next phase.
-            grip = state.controller.order.index("gripper")
             nominal[n_recorded:, grip] = hold_gripper
             if np.any(nominal[n_recorded:] < low) or np.any(nominal[n_recorded:] > high):
                 raise ValueError("controller bounds do not admit a neutral arm action")
@@ -189,38 +177,48 @@ class MPPI:
             if not exhausted:
                 diagnostics["reference_mode"] = "recorded_with_hold_padding"
         mask = np.array(phase_output.action_mask, dtype=bool)
-        proposal_low, proposal_high = low, high
-        if exhausted and release_phase:
-            dz = state.controller.order.index("dz")
-            if phase_output.decision.held_object is None:
-                raise ValueError("release continuation requires the held bowl geometry")
-            if seating:
-                if tuple(np.flatnonzero(mask)) != (dz,) or guards.get("possession_evidence") is not True:
-                    raise ValueError("seating requires possession evidence and a Z-only mask")
-                proposal_low, proposal_high = low.copy(), high.copy()
-                proposal_low[dz] = max(low[dz], -.15)
-                proposal_high[dz] = min(high[dz], 0)
-            elif mask.any() or guards.get("release_supported") is not True:
-                raise ValueError("opening requires live plate support and a zero mask")
-        if exhausted and grasp_verification:
-            dz = state.controller.order.index("dz")
-            if tuple(np.flatnonzero(mask)) != (dz,) or guards.get("grasp_evidence") is not True:
-                raise ValueError("grasp verification requires live contact and a Z-only mask")
-            proposal_low = low.copy()
-            proposal_low[dz] = max(0, proposal_low[dz])
+        search_low = low.copy()
+        aligning = False
+        phase = phase_output.phase.value
+        if phase in ("APPROACH", "PLACE"):
+            metrics = phase_output.decision.guard_metrics
+            xy_error_key, xy_limit_key = (("grasp_xy_error_m", "grasp_xy_limit_m") if phase == "APPROACH"
+                                          else ("placement_xy_error_m", "release_xy_limit_m"))
+            xy_limit = metrics.get(xy_limit_key)
+            if xy_limit is not None:
+                aligning = metrics[xy_error_key] > xy_limit
+                controller = state.controller
+                arm_order = tuple(name for name in controller.order if name != "gripper")
+                offset = np.asarray(phase_output.target_pose.xyz) - state.ee_pose.xyz
+                for axis, error in zip(TRANSLATIONS, offset):
+                    i = controller.order.index(axis)
+                    if not mask[i]:
+                        continue
+                    j = arm_order.index(axis)
+                    output = (controller.output_low[j], controller.output_high[j])
+                    if axis != "dz":
+                        correction = error / h if aligning or phase == "PLACE" else 0.0
+                        nominal[:, i] = np.interp(correction, output, (low[i], high[i]))
+                    elif aligning:
+                        # Keep the search horizontal or upward until the live target is aligned.
+                        search_low[i] = np.interp(0.0, output, (low[i], high[i]))
+                        if phase == "PLACE":
+                            diagnostics["place_descent_prior_neutralized"] = bool(
+                                np.any(nominal[:, i] < search_low[i]))
+                        np.maximum(nominal[:, i], search_low[i], out=nominal[:, i])
         sigma = np.array([config.noise_std[TRANSLATIONS.index(name)] if name in TRANSLATIONS
                           else 0.0 for name in state.controller.order])
         if any(mask[i] for i, name in enumerate(state.controller.order) if name not in TRANSLATIONS):
             raise ValueError("phase-adaptive MPPI preserves nominal rotation and gripper")
         active = np.flatnonzero(mask & (sigma > 0))
-        warm_key = (phase_output.phase, aligned.segment, tuple(mask))
+        warm_key = (phase_output.phase, aligned.segment, tuple(mask), aligning)
         reuse = (self._warm_key == warm_key and self._next_cursor == aligned.cursor
                  and state.state_index == self._last_index + 1)
         residual = np.zeros_like(nominal)
         if reuse:
             length = min(h, len(self._residual))
             residual[:length] = self._residual[:length]
-        center = np.clip(nominal + residual * mask, proposal_low, proposal_high)
+        center = np.clip(nominal + residual * mask, search_low, high)
         center[:, ~mask] = nominal[:, ~mask]
         previous = previous_action
         if previous is None:
@@ -232,7 +230,7 @@ class MPPI:
             raise ValueError("previous_action must be an executable seven-coordinate action")
         diagnostics.update(horizon=h, reference_cursor=aligned.cursor,
             reference_sha256=nominal_ref.trajectory_sha256, nominal_action=nominal[0].tolist(),
-            temperature=config.temperature, warm_start_used=bool(reuse),
+            temperature=config.temperature, noise_std=list(config.noise_std), warm_start_used=bool(reuse),
             active_coordinates=[state.controller.order[i] for i in active],
             noise_variances=(sigma[active]**2).tolist())
         if not len(active):
@@ -240,11 +238,11 @@ class MPPI:
             diagnostics.update(status="nominal", reason="no_active_perturbations", delta_action=[0.0]*7)
             return self._finish(state, fingerprint, nominal[0].copy(), diagnostics, started)
 
-        # Preserve candidate 0 = unmodified VLA and candidate 1 = warm proposal.
+        # Candidate 0 uses the phase prior and candidate 1 uses the warm proposal.
         candidates = np.broadcast_to(nominal, (config.samples, h, 7)).copy()
         noise = self.rng.normal(size=(config.samples, h, len(active))) * sigma[active]
         proposed = center[:, active] + noise
-        bounded = np.clip(proposed, proposal_low[active], proposal_high[active])
+        bounded = np.clip(proposed, search_low[active], high[active])
         candidates[:, :, active] = bounded
         candidates[0] = nominal
         if config.samples > 1:
@@ -285,13 +283,14 @@ class MPPI:
             diagnostics.update(status="fallback", reason="all_candidates_invalid", delta_action=[0.0]*7)
             return self._finish(state, fingerprint, nominal[0].copy(), diagnostics, started)
         updated = center + np.einsum("k,khd->hd", weights, candidates - center)
-        updated = np.clip(updated, proposal_low, proposal_high)
+        updated = np.clip(updated, search_low, high)
         updated[:, ~mask] = nominal[:, ~mask]
         correction = updated - nominal
         # Execute-prefix length is one. A changed phase/segment/cursor discards this
         # warm start on the next call; never repeat a final nonzero action as padding.
         self._residual = np.vstack((correction[1:], np.zeros((1, 7))))
-        self._warm_key, self._next_cursor = warm_key, aligned.cursor + (not exhausted)
+        self._warm_key = warm_key
+        self._next_cursor = aligned.cursor if exhausted else aligned.cursor + 1
         diagnostics.update(status="optimized", reason="ready",
             delta_action=correction[0].tolist(), best_cost=float(costs[np.isfinite(costs)].min()))
         return self._finish(state, fingerprint, updated[0].copy(), diagnostics, started)

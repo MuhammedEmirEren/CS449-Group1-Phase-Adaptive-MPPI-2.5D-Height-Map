@@ -710,6 +710,59 @@ def test_placement_handoff_uses_plate_height_after_source_clearance(plate_gap_m)
         assert decision.phase != "PLACE"
 
 
+def test_move_above_handoff_leaves_fine_alignment_to_approach():
+    task_profile = profile()
+    obs = replace(observation(), ee=Pose((0.141, 0.0, 0.94), (0, 0, 0, 1)))
+    decision = advance(obs, task_profile=task_profile)
+    assert decision.phase == "MOVE_ABOVE"
+    decision = advance(next_frame(obs), decision.next_memory, task_profile)
+    assert decision.phase == "APPROACH"
+    obs = next_frame(next_frame(obs), ee=Pose((0.141, 0.0, 0.87), (0, 0, 0, 1)))
+    decision = advance(obs, decision.next_memory, task_profile)
+    assert decision.phase == "APPROACH"
+    assert decision.guard_metrics["grasp_xy_error_m"] > task_profile.value("xy_enter_m")
+
+
+@pytest.mark.parametrize("offset, contact, phase", [
+    (0.027, False, "PLACE"), (0.027, True, "RELEASE"), (0.032, True, "PLACE"),
+])
+def test_place_widens_the_release_gate_only_with_plate_contact(offset, contact, phase):
+    obs, decision, task_profile = at_transport()
+    delta = np.asarray((*obs.plate.xyz[:2], obs.plate_height_m + 0.07)) - obs.bowl.xyz
+    obs = next_frame(obs, ee=shift(obs.ee, delta), bowl=shift(obs.bowl, delta))
+    decision = advance(obs, decision.next_memory, task_profile)
+    assert decision.phase == "PLACE"
+    gap = task_profile.value("placement_gap_m")
+    delta = [offset, 0, obs.plate_height_m + 0.02 + gap - obs.bowl.xyz[2]]
+    obs = next_frame(obs, ee=shift(obs.ee, delta), bowl=shift(obs.bowl, delta), plate_contact=contact)
+    decision = advance(obs, decision.next_memory, task_profile)
+    assert decision.phase == phase
+
+
+def test_place_counts_lateral_progress_at_plate_height():
+    obs, decision, task_profile = at_transport()
+    destination = (*obs.plate.xyz[:2], obs.plate_height_m + 0.07)
+    delta = np.asarray(destination) - obs.bowl.xyz
+    obs = next_frame(obs, ee=shift(obs.ee, delta), bowl=shift(obs.bowl, delta))
+    decision = advance(obs, decision.next_memory, task_profile)
+    assert decision.phase == "PLACE"
+
+    gap = task_profile.value("placement_gap_m")
+    delta = [0.06, 0, obs.plate_height_m + 0.02 + gap - obs.bowl.xyz[2]]
+    obs = next_frame(obs, ee=shift(obs.ee, delta), bowl=shift(obs.bowl, delta))
+    decision = advance(obs, decision.next_memory, task_profile)
+    for _ in range(int(task_profile.value("stall_timeout_s") / obs.dt) + 2):
+        delta = [-0.0005, 0, 0]
+        obs = next_frame(obs, ee=shift(obs.ee, delta), bowl=shift(obs.bowl, delta))
+        decision = advance(obs, decision.next_memory, task_profile)
+        assert decision.phase == "PLACE" and decision.planning_allowed
+
+    delta = [obs.plate.xyz[0] - obs.bowl.xyz[0], 0, 0]
+    obs = next_frame(obs, ee=shift(obs.ee, delta), bowl=shift(obs.bowl, delta))
+    decision = advance(obs, decision.next_memory, task_profile)
+    assert decision.phase == "RELEASE"
+
+
 @pytest.mark.parametrize("possession", ["missing", "lost", "unknown"])
 def test_diagonal_placement_handoff_requires_current_possession(possession):
     obs, decision, task_profile = descent_case("TRANSPORT")
