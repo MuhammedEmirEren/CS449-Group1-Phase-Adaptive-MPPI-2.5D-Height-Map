@@ -6,6 +6,14 @@ below. Distinguish a method hypothesis, implemented code and measured evidence.
 For a step-by-step explanation of the implemented contracts, context, reference
 policy, masks and audit statuses, read [understanding phase integration](phase_integration.md).
 
+## Demonstration video
+
+The 2:55 cut shows scene shifts, phase-adaptive MPPI, and matched comparisons
+against nominal replay and fresh OpenVLA. Both examples use initial state 0 and
+seed 0. Task 3 shifts the bowl +5 cm in X. Task 9 shifts the plate −10 cm in X.
+The cut ends before the aggregate benchmark results.
+[Video](media/cs449-demo-task3-task9.mp4) · [English captions](media/cs449-demo-task3-task9.vtt)
+
 ## Explain the project in a minute
 
 A frozen VLA provides a successful nominal manipulation trajectory. When object

@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:01.000 --> 00:00:08.104
+A robot picks up a bowl and places it on a plate. OpenVLA succeeds, and we save the actions it used.
+
+00:00:09.800 --> 00:00:18.290
+Now move the plate ten centimeters along the table. The instruction stays the same, but the recorded actions still take the bowl to the old location.
+
+00:00:20.300 --> 00:00:27.104
+Shifting the bowl changes the problem earlier. The gripper has to line up with the new pickup position before it closes.
+
+00:00:29.000 --> 00:00:33.530
+Can we reuse the demonstration and correct the part of the motion that needs to change?
+
+00:00:36.000 --> 00:00:44.174
+Our controller starts with the recorded actions. A state machine uses live geometry and gripper measurements to decide which phase the robot is in.
+
+00:00:45.400 --> 00:00:56.124
+Each phase has an action mask. Transport samples horizontal corrections. Lift samples vertical corrections. The mask excludes rotation and gripper commands.
+
+00:00:57.000 --> 00:01:07.190
+We build this two point five D map using simulator geometry. Each cell records the occupied top height. It lets us score the clearance of the gripper and the bowl it carries.
+
+00:01:09.300 --> 00:01:21.370
+MPPI samples action sequences and predicts their motion in MuJoCo. Lower cost rollouts get more weight. We apply the first action from the updated plan, then replan from the new state.
+
+00:01:26.000 --> 00:01:34.624
+In task three, the bowl moves five centimeters. The plate stays in place. All three methods start from the same shifted scene.
+
+00:01:35.000 --> 00:01:43.474
+Nominal replay runs out of recorded actions. Fresh OpenVLA sees the shifted scene, but this run reaches the step limit without success.
+
+00:01:45.000 --> 00:01:53.850
+Phase adaptive MPPI lines up over the shifted bowl, descends, and closes its gripper. Watch the phase strip track the recorded actions.
+
+00:01:55.500 --> 00:02:04.084
+The robot lifts the bowl, carries it to the plate, then lowers and releases it. LIBERO reports success after a hundred and twenty nine steps.
+
+00:02:11.000 --> 00:02:19.120
+In task nine, we shift only the plate, by ten centimeters in the negative X direction. The bowl starts in its original position.
+
+00:02:20.600 --> 00:02:28.784
+Nominal replay runs out of actions. Fresh OpenVLA reaches the episode cap. Both start from the same shifted scene.
+
+00:02:30.400 --> 00:02:38.140
+This time, watch the transport and placement phases. The height map traces the actual path of the bowl toward the shifted plate.
+
+00:02:41.000 --> 00:02:49.534
+The robot centers the bowl over the plate, lowers it, and opens the gripper. LIBERO reports success after a hundred and twenty five steps.
+
+00:02:50.300 --> 00:02:53.074
+How often did this work across the benchmark?
