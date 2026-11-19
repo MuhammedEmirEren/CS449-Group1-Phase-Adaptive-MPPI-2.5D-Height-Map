@@ -9,7 +9,8 @@ let evaluationSelection;
 let evaluationDetailsKey;
 let evaluationActive = false;
 let evaluationClip;
-const expandedEvaluationTasks = new Set(["task5/5", "init0/9"]);
+const task7RerunGroup = "task7-rerun-k32-h5";
+const expandedEvaluationTasks = new Set(["task5/5", "init0/9", `${task7RerunGroup}/7`]);
 const evaluationMethods = [
   ["fresh_vla", "Fresh OpenVLA-OFT"],
   ["nominal_replay", "Nominal replay"],
@@ -46,6 +47,17 @@ function showWorkspace() {
   if (selected === "evaluation") refreshEvaluation();
 }
 
+function withDeferredCases(group, deferred) {
+  if (!deferred?.length || !group.tasks) return group;
+  const ids = new Set(deferred);
+  const tasks = group.tasks.map(task => {
+    const cases = task.cases.map(entry => ({...entry, deferred: !entry.saved && ids.has(entry.id)}));
+    return {...task, cases, total: cases.filter(entry => !entry.deferred).length};
+  });
+  const total = tasks.reduce((sum, task) => sum + task.total, 0);
+  return {...group, tasks, total, planned: group.total};
+}
+
 function evaluationGroup(group) {
   const section = node("section", undefined, "panel evaluation-group");
   const heading = node("div", undefined, "panel-title");
@@ -66,6 +78,10 @@ function evaluationGroup(group) {
     results.append(item);
   }
   section.append(results);
+  if (group.planned > group.total) {
+    section.append(node("p", `${group.planned - group.total} cases deferred from local runs. ` +
+      `Fresh OFT counts cover all ${group.planned} original cases.`));
+  }
   for (const task of group.tasks) {
     const key = `${group.id}/${task.id}`;
     const details = node("details", undefined, "evaluation-task");
@@ -75,7 +91,8 @@ function evaluationGroup(group) {
       else expandedEvaluationTasks.delete(key);
     });
     const summary = node("summary");
-    summary.append(node("strong", `Task ${task.id}`),
+    const original = group.includes_task7_rerun && task.id === 7 ? " (original)" : "";
+    summary.append(node("strong", `Task ${task.id}${original}`),
                    node("span", `${task.local}/${task.total} saved`));
     const cases = node("div", undefined, "evaluation-cases");
     for (const entry of task.cases) {
@@ -84,7 +101,8 @@ function evaluationGroup(group) {
       button.dataset.evaluationCase = caseUrl(group.id, entry.id);
       button.append(node("span", entry.variant),
                     node("span", `OFT ${entry.fresh}`, `evaluation-outcome ${entry.fresh}`),
-                    node("span", entry.saved ? "Local saved" : "Local pending"));
+                    entry.mppi ? node("span", `MPPI ${entry.mppi}`, `evaluation-outcome ${entry.mppi}`)
+                      : node("span", entry.saved ? "Local saved" : entry.deferred ? "Local deferred" : "Local pending"));
       button.addEventListener("click", () => selectEvaluationCase(group.id, entry));
       cases.append(button);
     }
@@ -92,6 +110,9 @@ function evaluationGroup(group) {
     section.append(details);
   }
   if (group.comparison) {
+    if (group.includes_task7_rerun) {
+      section.append(node("p", "Final matched comparison includes the Task 7 rerun at K=32, H=5."));
+    }
     const scores = node("ul", undefined, "evaluation-tasks");
     for (const [method, label] of evaluationMethods) {
       const pooled = group.comparison.methods[method]?.pooled;
@@ -102,11 +123,19 @@ function evaluationGroup(group) {
     }
     section.append(scores);
     const links = node("div", undefined, "links");
+    const reportPath = `/api/evaluation/${group.id}${group.includes_task7_rerun ? "/final" : ""}`;
     for (const [name, label] of [["comparison.json", "Comparison report"],
                                  ["ledger.csv", "Combined ledger"],
                                  ["examples.json", "Matched examples"]]) {
       const link = node("a", label);
-      link.href = `/api/evaluation/${group.id}/${name}`;
+      link.href = `${reportPath}/${name}`;
+      link.target = "_blank";
+      link.rel = "noopener";
+      links.append(link);
+    }
+    if (group.includes_task7_rerun) {
+      const link = node("a", "Original comparison");
+      link.href = `/api/evaluation/${group.id}/comparison.json`;
       link.target = "_blank";
       link.rel = "noopener";
       links.append(link);
@@ -240,8 +269,9 @@ async function refreshCaseDetails() {
     if (key === evaluationDetailsKey) return;
     evaluationDetailsKey = key;
     const {task_id, init_state_idx, seed, variant_id} = detail.case;
+    const task = `Task ${task_id}${selection.group === task7RerunGroup ? " rerun" : ""}`;
     panel.replaceChildren(node("h2", variant_id),
-                          node("p", `Task ${task_id} · Init ${init_state_idx} · Seed ${seed}`),
+                          node("p", `${task} · Init ${init_state_idx} · Seed ${seed}`),
                           ...evaluationMethods.map(([method, label]) => caseMethod(
                             label, detail.methods[method], `${url}/${method}`,
                             clip?.method === method ? clip : undefined)));
@@ -257,7 +287,7 @@ async function refreshEvaluation() {
   clearTimeout(evaluationTimer);
   try {
     const state = await request("/api/evaluation");
-    const groups = state.groups;
+    const groups = state.groups.map(group => withDeferredCases(group, state.deferred_cases?.[group.id]));
     const completed = groups.reduce((sum, group) => sum + group.local, 0);
     const total = groups.reduce((sum, group) => sum + group.total, 0);
     const active = ["running", "pausing"].includes(state.state);
@@ -269,8 +299,11 @@ async function refreshEvaluation() {
       complete: "Complete",
     })[state.state] ?? state.state;
     const group = groups.find(item => item.id === state.group);
+    const groupLabel = group?.label ?? (state.group === task7RerunGroup ? "Task 7 rerun" : "");
+    const budget = state.mppi_budget;
+    const settings = budget && group?.id !== task7RerunGroup ? ` · K=${budget.samples}, H=${budget.horizon}` : "";
     $("evaluation-current").textContent = active && state.current
-      ? `${group?.label ?? ""} · Case ${state.index}/${state.total} · ${state.current} · ${state.rollout_workers} rollout workers`
+      ? `${groupLabel} · Case ${state.index}/${state.total} · ${state.current}${settings} · ${state.rollout_workers} rollout workers`
       : `${completed}/${total} local cases saved`;
     $("evaluation-progress").max = total;
     $("evaluation-progress").value = completed;
@@ -287,7 +320,7 @@ async function refreshEvaluation() {
       $("evaluation-groups").replaceChildren(...groups.map(evaluationGroup));
       updateEvaluationSelection();
     }
-    if (!evaluationSelection && active && state.current) {
+    if (!evaluationSelection && active && group && state.current) {
       selectEvaluationCase(state.group, {id: state.current});
     } else if (evaluationSelection) {
       await refreshCaseDetails();

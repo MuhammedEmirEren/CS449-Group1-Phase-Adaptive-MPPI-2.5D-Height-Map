@@ -19,6 +19,7 @@ else:
 
 from compare_benchmark_runs import combine, video_examples
 from phase_mppi.common.contracts import CaseKey
+from phase_mppi.controllers.config import load_config
 from phase_mppi.evaluation.inspection import save_json
 from phase_mppi.evaluation.ledger import (
     COMPLETED, VariantManifest, case_key, evaluation_cases, load_evaluation_config,
@@ -32,6 +33,8 @@ ROLLOUT_WORKERS = 8
 RUN_NAME = f"task5-rim-grasp-k{EVALUATION_SAMPLES}"
 GROUPS = {"task5": ("Task 5 · Init 2", 10), "init0": ("Init 0 benchmark", 111)}
 METHODS = ("nominal_replay", "phase_adaptive_mppi")
+RERUN_GROUP = "task7-rerun-k32-h5"
+FINAL_COMPARISON = "comparison-with-task7-rerun"
 
 
 def read_json(path):
@@ -75,12 +78,14 @@ class EvaluationCampaign:
         self.control = self.run_root / ".evaluation"
         self.state_path = self.control / "state.json"
         self.pause_path = self.control / "pause"
+        self.deferred_path = self.control / "deferred-cases.json"
+        self.budget_plan_path = self.control / "budget-plan.json"
         self.log_path = self.control / "latest.log"
         self.protocol = load_evaluation_config()
         self.manifest = VariantManifest(self.protocol.variant_manifest)
 
     def folder(self, group):
-        if group == "init0":
+        if group in ("init0", RERUN_GROUP):
             return self.root
         if group == "task5":
             return self.root / "task05_init002_provisional_10"
@@ -143,6 +148,44 @@ class EvaluationCampaign:
                      for case in cases if case_key(case) in failures)
         return cases, source, failures, videos
 
+    def deferred_cases(self, group, cases, failures):
+        if not self.deferred_path.is_file():
+            return []
+        requested = read_json(self.deferred_path).get(group, [])
+        successful = {stem(case): case for case in cases if case_key(case) not in failures}
+        if len(requested) != len(set(requested)) or set(requested) - successful.keys():
+            raise ValueError(f"{group}: defer only known cases where fresh OpenVLA succeeded.")
+        local = self.results_folder(group) / "local"
+        attempts = self.control / "attempts" / group
+        return [successful[name] for name in requested if not (local / name).exists()
+                and not any((attempts / name).glob("*/run/ledger.jsonl"))]
+
+    def budget_selection(self, scheduled, entry, name):
+        by_name = {stem(case): case for case in scheduled}
+        cases = entry["cases"]
+        filename = entry["config"]
+        if set(cases) - by_name.keys() or len(cases) != len(set(cases)):
+            raise ValueError(f"{name}: invalid cases in the MPPI budget plan")
+        if not filename or Path(filename).name != filename:
+            raise ValueError(f"{name}: expected a config file in the campaign folder")
+        config = self.run_root / filename
+        if hashlib.sha256(config.read_bytes()).hexdigest() != entry["config_sha256"]:
+            raise ValueError(f"{name}: MPPI budget config changed after scheduling")
+        return [by_name[case] for case in cases], config
+
+    def budget_plan(self, scheduled):
+        if not self.budget_plan_path.is_file():
+            return {}, [], None
+        plan = read_json(self.budget_plan_path)
+        remaining, fast_config = self.budget_selection(scheduled, plan["remaining"], "remaining")
+        budgets = dict.fromkeys(map(stem, remaining), fast_config)
+        load_config(fast_config)
+        if not plan["rerun"].get("enabled", True):
+            return budgets, [], None
+        rerun, rerun_config = self.budget_selection(scheduled, plan["rerun"], "rerun")
+        load_config(rerun_config)
+        return budgets, rerun, rerun_config
+
     @staticmethod
     def has_video(path):
         return path.is_file() and path.stat().st_size > 0
@@ -177,6 +220,46 @@ class EvaluationCampaign:
         with self.lock() as available:
             return not available
 
+    def group_progress(self, group, label, cases, failures, videos):
+        info = dict(id=group, label=label, total=len(cases), local=0, fresh_videos=videos,
+                    fresh_success=len(cases) - len(failures), fresh_failure=len(failures), tasks=[])
+        local = self.results_folder(group) / "local"
+        for task in sorted({case["task_id"] for case in cases}, reverse=True):
+            entries = []
+            for case in (case for case in cases if case["task_id"] == task):
+                name = stem(case)
+                summary = local / name / "summary.json"
+                entry = dict(id=name, variant=case["variant_id"],
+                             fresh="failure" if case_key(case) in failures else "success",
+                             saved=summary.is_file())
+                if group == RERUN_GROUP and entry["saved"]:
+                    outcome = read_json(summary)["methods"]["phase_adaptive_mppi"]["pooled"]
+                    entry["mppi"] = "success" if outcome["successes"] else "failure"
+                entries.append(entry)
+            done = sum(entry["saved"] for entry in entries)
+            info["local"] += done
+            info["tasks"].append(dict(id=task, total=len(entries), local=done, cases=entries))
+        final_path = self.results_folder(group) / FINAL_COMPARISON / "comparison.json"
+        report_path = self.results_folder(group) / "comparison" / "comparison.json"
+        if group == "init0" and final_path.is_file():
+            info["includes_task7_rerun"] = True
+            report_path = final_path
+        if report_path.is_file():
+            report = read_json(report_path)
+            info["comparison"] = {key: report[key] for key in ("methods", "paired")}
+        return info
+
+    def rerun_progress(self, cases, failures, plan):
+        cases, path = self.budget_selection(cases, plan, "rerun")
+        config = load_config(path)
+        failures = failures.intersection(map(case_key, cases))
+        fresh = self.folder(RERUN_GROUP) / "fresh_vla"
+        videos = sum(self.has_video(fresh / f"task{case['task_id']:02d}" / "videos" /
+                                    "fresh_vla" / f"{stem(case)}.mp4")
+                     for case in cases if case_key(case) in failures)
+        label = f"Task 7 rerun · K={config.samples}, H={config.horizon}"
+        return self.group_progress(RERUN_GROUP, label, cases, failures, videos)
+
     def status(self):
         active = self.running()
         state = read_json(self.state_path) if self.state_path.is_file() else {"state": "ready"}
@@ -185,39 +268,37 @@ class EvaluationCampaign:
         elif state["state"] == "running":
             state["state"] = "interrupted"
         groups = []
+        rerun = read_json(self.budget_plan_path)["rerun"] if self.budget_plan_path.is_file() else {}
         for group, (label, total) in GROUPS.items():
-            info = dict(id=group, label=label, total=total, local=0)
             try:
                 cases, _, failures, videos = self.inputs(group)
-                info.update(fresh_success=total - len(failures), fresh_failure=len(failures),
-                            fresh_videos=videos, tasks=[])
-                local = self.results_folder(group) / "local"
-                for task in sorted({case["task_id"] for case in cases}, reverse=True):
-                    task_cases = [case for case in cases if case["task_id"] == task]
-                    entries = [dict(id=stem(case), variant=case["variant_id"],
-                                    fresh="failure" if case_key(case) in failures else "success",
-                                    saved=(local / stem(case) / "summary.json").is_file())
-                               for case in task_cases]
-                    done = sum(entry["saved"] for entry in entries)
-                    info["local"] += done
-                    info["tasks"].append(dict(id=task, total=len(task_cases), local=done, cases=entries))
-                report_path = self.results_folder(group) / "comparison" / "comparison.json"
-                if report_path.is_file():
-                    report = read_json(report_path)
-                    info["comparison"] = {key: report[key] for key in ("methods", "paired")}
+                info = self.group_progress(group, label, cases, failures, videos)
             except (OSError, ValueError, KeyError, TypeError) as error:
-                info["input_error"] = str(error)
+                info = dict(id=group, label=label, total=total, local=0, input_error=str(error))
             groups.append(info)
+            if group == "init0" and "input_error" not in info and rerun.get("cases") and (
+                    rerun.get("enabled", True) or (self.results_folder(RERUN_GROUP) / "local").is_dir()):
+                try:
+                    groups.insert(0, self.rerun_progress(cases, failures, rerun))
+                except (OSError, ValueError, KeyError, TypeError) as error:
+                    groups.insert(0, dict(id=RERUN_GROUP, label="Task 7 rerun", total=len(rerun["cases"]),
+                                          local=0, input_error=str(error)))
         state["groups"] = groups
         state["campaign"] = RUN_NAME
         state["rollout_workers"] = ROLLOUT_WORKERS
         state["has_log"] = self.log_path.is_file()
+        standard_groups = (group for group in groups if group["id"] in GROUPS)
+        rerun_pending = (rerun.get("enabled", True) and rerun.get("cases")
+                         and not (self.results_folder(RERUN_GROUP) / "comparison/comparison.json").is_file())
         state["can_run"] = (not active and not any(group.get("input_error") for group in groups)
-                            and not all(group.get("comparison") for group in groups))
+                            and (rerun_pending or not all(group.get("comparison") for group in standard_groups)))
         return state
 
     def _case_paths(self, group, name):
         source = self.folder(group)
+        if group == RERUN_GROUP and (not self.budget_plan_path.is_file()
+                                      or name not in read_json(self.budget_plan_path)["rerun"]["cases"]):
+            raise FileNotFoundError(name)
         case = next((case for case in read_json(source / "cases.json")["cases"]
                      if stem(case) == name), None)
         if case is None:
@@ -280,17 +361,25 @@ class EvaluationCampaign:
             raise FileNotFoundError("This case has no saved trace.")
         return folder
 
-    def local_case(self, group, case):
+    def local_case(self, group, case, config):
         folder = self.results_folder(group)
         name = stem(case)
         destination = folder / "local" / name
+        config_id = load_config(config).sha256
+
+        def read_result(path):
+            rows = self.read_shard(path, [case], METHODS)
+            if read_json(path / "run.json")["methods"]["phase_adaptive_mppi"]["controller_config_sha256"] != config_id:
+                raise ValueError(f"{path.name}: saved MPPI settings differ from the case plan")
+            return rows
+
         if destination.exists():
-            return self.read_shard(destination, [case], METHODS)
+            return read_result(destination)
         attempts = self.control / "attempts" / group / name
         attempts.mkdir(parents=True, exist_ok=True)
         for previous in sorted(attempts.glob("*/run"), reverse=True):
             try:
-                rows = self.read_shard(previous, [case], METHODS)
+                rows = read_result(previous)
             except (OSError, ValueError, KeyError, TypeError):
                 continue
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -299,9 +388,6 @@ class EvaluationCampaign:
         attempt = attempts / uuid4().hex
         attempt.mkdir()
         run = attempt / "run"
-        config = self.config_path
-        if not config.is_file():
-            raise FileNotFoundError(f"Frozen MPPI settings are missing at {config}.")
         command = [
             sys.executable, "-u", str(REPO / "scripts" / "evaluate_cases.py"),
             "--tasks", str(case["task_id"]), "--inits", str(case["init_state_idx"]),
@@ -317,22 +403,48 @@ class EvaluationCampaign:
         (attempt / "evaluation.log").write_bytes(self.log_path.read_bytes())
         if result.returncode:
             raise RuntimeError(f"{name}: evaluator exited with code {result.returncode}. See the evaluation log.")
-        rows = self.read_shard(run, [case], METHODS)
+        rows = read_result(run)
         destination.parent.mkdir(parents=True, exist_ok=True)
         run.replace(destination)
         return rows
 
-    def compare(self, group, cases, source):
+    def compare(self, group, cases, source, deferred, config_by_name=None, *, rerun=(), rerun_config=None):
         folder = self.results_folder(group)
-        destination = folder / "comparison"
+        destination = folder / (FINAL_COMPARISON if rerun else "comparison")
         if destination.exists():
             read_json(destination / "comparison.json")
             return
         local = [folder / "local" / stem(case) for case in cases]
+        case_settings = None
+        if config_by_name or rerun:
+            config_by_name = config_by_name or {}
+            config_ids = {path: load_config(path).sha256 for path in {*config_by_name.values(), self.config_path}}
+            case_settings = {case_key(case): config_ids[config_by_name.get(stem(case), self.config_path)]
+                             for case in cases}
+        rerun_sources = None
+        if rerun:
+            if group != "init0" or not {case_key(case) for case in rerun} <= {case_key(case) for case in cases}:
+                raise ValueError("The Task 7 rerun must match cases in the Init 0 comparison")
+            config = load_config(rerun_config)
+            rerun_sources = {self.results_folder(RERUN_GROUP) / "local" / stem(case): config.sha256
+                             for case in rerun}
         rows, report = combine([*source, *local], self.protocol, self.manifest,
-                               allow_provisional=group == "task5", allow_parallel_worker_changes=True)
+                               allow_provisional=group == "task5", allow_parallel_worker_changes=True,
+                               matched_cases=cases if deferred else None, mppi_config_by_case=case_settings,
+                               mppi_reruns=rerun_sources)
         report["campaign"] = group
         report["provisional"] = group == "task5"
+        if rerun:
+            report["rerun_replacement"] = dict(task_id=7, cases=rerun, method="phase_adaptive_mppi",
+                samples=config.samples, horizon=config.horizon,
+                controller_config_sha256=config.sha256,
+                selection_note="Task 7 was tuned and rerun after inspecting its original results. "
+                               "The original comparison and both baseline outcomes are preserved.")
+        if deferred:
+            report["coverage"] = dict(
+                planned_cases=len(cases) + len(deferred), matched_cases=len(cases), deferred_cases=deferred,
+                selection_reason="Deferred pending cases with fresh OpenVLA success to reduce local runtime.",
+            )
         staging = self.control / f"comparison-{group}-{uuid4().hex}"
         staging.mkdir()
         write_jsonl(staging / "ledger.jsonl", rows)
@@ -340,6 +452,20 @@ class EvaluationCampaign:
         save_json(staging / "comparison.json", report)
         save_json(staging / "examples.json", video_examples(rows))
         staging.replace(destination)
+
+    def run_cases(self, group, cases, config_by_name, default_config, state_fields):
+        for index, case in enumerate(cases, 1):
+            if self.pause_path.is_file():
+                save_json(self.state_path, dict(state="paused", **state_fields))
+                return False
+            name = stem(case)
+            config = config_by_name.get(name, default_config)
+            settings = load_config(config)
+            save_json(self.state_path, dict(state="running", group=group, current=name, index=index,
+                      total=len(cases), mppi_budget=dict(samples=settings.samples, horizon=settings.horizon),
+                      **state_fields))
+            self.local_case(group, case, config)
+        return True
 
     def run(self):
         with self.lock() as available:
@@ -367,16 +493,28 @@ class EvaluationCampaign:
                 if identity.is_file() and identity.read_text().strip() != config_hash:
                     raise ValueError("Evaluation code or MPPI settings changed after this campaign started.")
                 identity.write_text(config_hash + "\n", encoding="utf-8")
-                for group, (cases, source, _, _) in groups.items():
-                    for index, case in enumerate(ordered_cases(cases), 1):
-                        if self.pause_path.is_file():
-                            save_json(self.state_path, {"state": "paused"})
+                deferred_by_group = {group: self.deferred_cases(group, cases, failures)
+                                     for group, (cases, _, failures, _) in groups.items()}
+                state_fields = dict(deferred_cases={group: [stem(case) for case in cases]
+                                                    for group, cases in deferred_by_group.items() if cases})
+                queues = {group: ordered_cases([case for case in cases if case not in deferred_by_group[group]])
+                          for group, (cases, _, _, _) in groups.items()}
+                budgets, rerun, rerun_config = self.budget_plan(queues["init0"])
+                for group, scheduled in queues.items():
+                    config_by_name = budgets if group == "init0" else {}
+                    if not self.run_cases(group, scheduled, config_by_name, self.config_path, state_fields):
+                        return
+                    if group == "init0" and rerun:
+                        if not self.run_cases(RERUN_GROUP, rerun, {}, rerun_config, state_fields):
                             return
-                        save_json(self.state_path, dict(state="running", group=group,
-                                  current=stem(case), index=index, total=len(cases)))
-                        self.local_case(group, case)
-                    self.compare(group, cases, source)
-                save_json(self.state_path, {"state": "complete"})
+                        task_sources = [self.folder(group) / "fresh_vla" / f"task{task:02d}"
+                                        for task in sorted({case["task_id"] for case in rerun})]
+                        self.compare(RERUN_GROUP, rerun, task_sources, [])
+                    self.compare(group, scheduled, groups[group][1], deferred_by_group[group], config_by_name)
+                    if group == "init0" and rerun:
+                        self.compare(group, scheduled, groups[group][1], deferred_by_group[group], config_by_name,
+                                     rerun=rerun, rerun_config=rerun_config)
+                save_json(self.state_path, dict(state="complete", **state_fields))
             except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
                 save_json(self.state_path, dict(state="error", error=str(error)))
                 raise

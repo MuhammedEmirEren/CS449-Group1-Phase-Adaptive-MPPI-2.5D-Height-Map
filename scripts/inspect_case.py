@@ -20,7 +20,7 @@ from uuid import uuid4
 REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO / "src"), str(REPO / "third_party/legacy_adapters")]
 
-from evaluation_campaign import EvaluationCampaign  # noqa: E402
+from evaluation_campaign import FINAL_COMPARISON, GROUPS, RERUN_GROUP, EvaluationCampaign  # noqa: E402
 from phase_mppi.common.contracts import CaseKey  # noqa: E402
 from phase_mppi.controllers.config import TUNABLE_PHASES, load_config, with_run_settings  # noqa: E402
 from phase_mppi.controllers.simulator import MAX_CPU_WORKERS  # noqa: E402
@@ -33,6 +33,7 @@ from phase_mppi.phases.contracts import plain  # noqa: E402
 WEB = Path(__file__).with_name("inspector")
 RUN_ID = re.compile(r"\d{8}-\d{6}-[a-f0-9]{8}")
 ACTIVE_STATES = {"queued", "running", "rendering", "stopping"}
+EVALUATION_GROUP = "|".join(map(re.escape, (*GROUPS, RERUN_GROUP)))
 
 
 def catalog():
@@ -360,7 +361,7 @@ class InspectorHandler(BaseHTTPRequestHandler):
         elif path == "/api/evaluation/log":
             self._file(self.server.evaluation.log_path)
         elif case := re.fullmatch(
-                r"/api/evaluation/case/(init0|task5)/([a-zA-Z0-9_+.-]+)"
+                rf"/api/evaluation/case/({EVALUATION_GROUP})/([a-zA-Z0-9_+.-]+)"
                 r"(?:/(fresh_vla|nominal_replay|phase_adaptive_mppi)/(trace|video))?", path):
             campaign = self.server.evaluation
             group, name, method, kind = case.groups()
@@ -373,8 +374,11 @@ class InspectorHandler(BaseHTTPRequestHandler):
                 self.send_error(404)
             except (OSError, ValueError, KeyError) as error:
                 self._json({"error": str(error)}, 500)
-        elif artifact := re.fullmatch(r"/api/evaluation/(init0|task5)/(comparison\.json|ledger\.csv|examples\.json)", path):
+        elif artifact := re.fullmatch(
+                rf"/api/evaluation/({EVALUATION_GROUP})/(comparison\.json|ledger\.csv|examples\.json)", path):
             self._file(self.server.evaluation.results_folder(artifact[1]) / "comparison" / artifact[2])
+        elif artifact := re.fullmatch(r"/api/evaluation/init0/final/(comparison\.json|ledger\.csv|examples\.json)", path):
+            self._file(self.server.evaluation.results_folder("init0") / FINAL_COMPARISON / artifact[1])
         elif path == "/api/catalog":
             self._json(self.server.catalog)
         elif path == "/api/runs":
