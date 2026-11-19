@@ -15,7 +15,10 @@ def make_policy():
 
     root = Path(__file__).resolve().parents[3]
     model = json.loads((root / "configs/vla/model.json").read_text(encoding="utf-8"))
-    child = Path(os.environ["CS449_OFT_PYTHON"]).resolve(strict=True)
+    # Launch the venv entry point. Resolving its symlink can discard the venv's packages.
+    child = Path(os.environ["CS449_OFT_PYTHON"]).absolute()
+    if not child.is_file():
+        raise FileNotFoundError(f"OpenVLA Python was not found: {child}")
     checkout = Path(os.environ["CS449_OFT_CHECKOUT"]).resolve(strict=True)
     oftrev = subprocess.check_output(["git", "-C", str(checkout), "rev-parse", "HEAD"], text=True).strip()
     dirty = subprocess.check_output(["git", "-C", str(checkout), "status", "--porcelain",
