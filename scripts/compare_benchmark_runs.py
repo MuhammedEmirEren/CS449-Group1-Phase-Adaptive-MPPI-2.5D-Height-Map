@@ -34,11 +34,18 @@ def video_examples(records, limit=2):
             for _, _, methods in sorted(matches)[:limit]]
 
 
-def combine(run_dirs, config, manifest, *, allow_provisional=False, allow_parallel_worker_changes=False):
+def combine(run_dirs, config, manifest, *, allow_provisional=False, allow_parallel_worker_changes=False,
+            matched_cases=None, mppi_config_by_case=None, mppi_reruns=None):
     """Keep all outcomes; refuse duplicates, partial shards, and incompatible runs."""
     merged, methods, inputs = {}, {}, []
+    mppi_settings = {}
+    replaced = set()
     protocol = ("nominal_run_id", "episode_cap", "reset_match_tolerance")
-    for directory in map(Path, run_dirs):
+    if mppi_reruns and mppi_config_by_case is None:
+        raise ValueError("Replacing MPPI results requires the original configuration plan")
+    sources = [(Path(directory), None) for directory in run_dirs]
+    sources.extend((Path(directory), digest) for directory, digest in (mppi_reruns or {}).items())
+    for directory, rerun_digest in sources:
         run = json.loads((directory / "run.json").read_text(encoding="utf-8"))
         summary = json.loads((directory / "summary.json").read_text(encoding="utf-8"))
         ledger_path = directory / "ledger.jsonl"
@@ -51,11 +58,13 @@ def combine(run_dirs, config, manifest, *, allow_provisional=False, allow_parall
         selection = run["selection"]
         cases = evaluation_cases(manifest, config, selection)
         expected = {(name, case_key(case)) for name in run["methods"] for case in cases}
+        if rerun_digest is not None and "phase_adaptive_mppi" not in run["methods"]:
+            raise ValueError(f"{directory}: rerun must contain MPPI results")
         if (not expected or len(cases) != selection["cases"]
                 or selection.get("case_keys", [case.to_dict() for case in cases]) !=
                 [case.to_dict() for case in cases]):
             raise ValueError(f"{directory}: invalid or empty run selection")
-        workers = None
+        workers = settings = None
         for name, identity in run["methods"].items():
             if (allow_parallel_worker_changes and name == "phase_adaptive_mppi"
                     and identity.get("backend") == "mujoco" and identity.get("camera_free_worker") is True
@@ -64,6 +73,16 @@ def combine(run_dirs, config, manifest, *, allow_provisional=False, allow_parall
                 # The execution setting remains part of the shard's timing provenance.
                 workers = identity["rollout_workers"]
                 identity = {key: value for key, value in identity.items() if key != "rollout_workers"}
+            if mppi_config_by_case is not None and name == "phase_adaptive_mppi":
+                settings = {key: identity[key] for key in ("samples", "horizon", "controller_config_sha256")}
+                digest = settings["controller_config_sha256"]
+                for case in cases:
+                    key = case_key(case)
+                    expected_digest = rerun_digest if rerun_digest is not None else mppi_config_by_case.get(key)
+                    if expected_digest != digest:
+                        raise ValueError(f"{directory}: MPPI settings differ from the case plan")
+                    mppi_settings[key] = settings
+                identity = {key: value for key, value in identity.items() if key not in settings}
             if name in methods and methods[name] != identity:
                 raise ValueError(f"{directory}: method {name} changed between shards")
             methods[name] = identity
@@ -73,7 +92,7 @@ def combine(run_dirs, config, manifest, *, allow_provisional=False, allow_parall
             case = row["case"]
             if allow_provisional and (case["task_id"], case["init_state_idx"], case["seed"]) != (5, 2, 0):
                 raise ValueError(f"{directory}: provisional comparison is reserved for Task 5 init 2 seed 0")
-            if key in merged or key in accepted:
+            if key in accepted or (rerun_digest is None and key in merged):
                 raise ValueError(f"{directory}: duplicate method/case {key}")
             if key not in expected:
                 raise ValueError(f"{directory}: unexpected method/case {key}")
@@ -89,7 +108,15 @@ def combine(run_dirs, config, manifest, *, allow_provisional=False, allow_parall
                 if ((row["method_case"] or {}).get("validation_status") == "provisional"
                         and not allow_provisional):
                     raise ValueError(f"{directory}: provisional trial belongs in a separate development run")
-            merged[key] = row
+            if rerun_digest is None:
+                merged[key] = row
+            elif key not in merged:
+                raise ValueError(f"{directory}: rerun lacks an original result for {key}")
+            elif row["method"] == "phase_adaptive_mppi":
+                if key in replaced or row["status"] not in COMPLETED:
+                    raise ValueError(f"{directory}: duplicate or incomplete MPPI rerun for {key}")
+                merged[key] = row
+                replaced.add(key)
             accepted.add(key)
         if accepted != expected:
             raise ValueError(f"{directory}: missing {len(expected - accepted)} trial rows; use complete shards")
@@ -98,8 +125,17 @@ def combine(run_dirs, config, manifest, *, allow_provisional=False, allow_parall
                            selection=selection))
         if workers is not None:
             inputs[-1]["rollout_workers"] = workers
+        if settings is not None:
+            inputs[-1]["mppi_settings"] = settings
+        if rerun_digest is not None:
+            inputs[-1]["replaces"] = "phase_adaptive_mppi"
     if len(methods) < 2:
         raise ValueError("a comparison needs at least two different methods")
+    if matched_cases is not None:
+        expected = {(method, case_key(case)) for method in methods for case in matched_cases}
+        if not expected or expected - merged.keys():
+            raise ValueError("Each method must cover the selected matched cases.")
+        merged = {key: merged[key] for key in expected}
     rows = [merged[key] for key in sorted(merged)]
     method_pairs = list(itertools.combinations(sorted(methods), 2))
 
@@ -120,6 +156,17 @@ def combine(run_dirs, config, manifest, *, allow_provisional=False, allow_parall
                   timing_note="Wall times are machine-specific; do not treat Colab versus local as a speed comparison.")
     if len({item["rollout_workers"] for item in inputs if "rollout_workers" in item}) > 1:
         report["timing_note"] += " Local shard timings also depend on the recorded rollout worker count."
+    if mppi_settings:
+        cohorts = {}
+        for row in rows:
+            key = case_key(row["case"])
+            settings = mppi_settings[key]
+            group = cohorts.setdefault(settings["controller_config_sha256"], (settings, []))
+            group[1].append(row)
+        report["mppi_configurations"] = [dict(settings=settings, methods=summarize(subset), paired=pairs_for(subset))
+                                         for settings, subset in cohorts.values()]
+        if len(cohorts) > 1:
+            report["configuration_note"] = "Pooled counts describe a mixed-budget run. Use the configuration cohorts for settings-specific comparisons."
     return rows, report
 
 
