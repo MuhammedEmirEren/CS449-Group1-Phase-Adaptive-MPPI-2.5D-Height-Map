@@ -34,7 +34,7 @@ def video_examples(records, limit=2):
             for _, _, methods in sorted(matches)[:limit]]
 
 
-def combine(run_dirs, config, manifest, *, allow_provisional=False):
+def combine(run_dirs, config, manifest, *, allow_provisional=False, allow_parallel_worker_changes=False):
     """Keep all outcomes; refuse duplicates, partial shards, and incompatible runs."""
     merged, methods, inputs = {}, {}, []
     protocol = ("nominal_run_id", "episode_cap", "reset_match_tolerance")
@@ -55,7 +55,15 @@ def combine(run_dirs, config, manifest, *, allow_provisional=False):
                 or selection.get("case_keys", [case.to_dict() for case in cases]) !=
                 [case.to_dict() for case in cases]):
             raise ValueError(f"{directory}: invalid or empty run selection")
+        workers = None
         for name, identity in run["methods"].items():
+            if (allow_parallel_worker_changes and name == "phase_adaptive_mppi"
+                    and identity.get("backend") == "mujoco" and identity.get("camera_free_worker") is True
+                    and identity.get("rollout_workers") in (4, 8)):
+                # Candidate chunks use the same snapshots, RNG, and output order.
+                # The execution setting remains part of the shard's timing provenance.
+                workers = identity["rollout_workers"]
+                identity = {key: value for key, value in identity.items() if key != "rollout_workers"}
             if name in methods and methods[name] != identity:
                 raise ValueError(f"{directory}: method {name} changed between shards")
             methods[name] = identity
@@ -88,6 +96,8 @@ def combine(run_dirs, config, manifest, *, allow_provisional=False):
         inputs.append(dict(directory=str(directory), ledger_sha256=digest,
                            checksum_recorded="ledger_sha256" in summary, runtime=run["runtime"],
                            selection=selection))
+        if workers is not None:
+            inputs[-1]["rollout_workers"] = workers
     if len(methods) < 2:
         raise ValueError("a comparison needs at least two different methods")
     rows = [merged[key] for key in sorted(merged)]
@@ -108,6 +118,8 @@ def combine(run_dirs, config, manifest, *, allow_provisional=False):
                   paired_by_shift=grouped(lambda r: "nominal" if r["variant_id"] == "nominal"
                                           else f"{abs(r['shift_m']):.2f}"),
                   timing_note="Wall times are machine-specific; do not treat Colab versus local as a speed comparison.")
+    if len({item["rollout_workers"] for item in inputs if "rollout_workers" in item}) > 1:
+        report["timing_note"] += " Local shard timings also depend on the recorded rollout worker count."
     return rows, report
 
 

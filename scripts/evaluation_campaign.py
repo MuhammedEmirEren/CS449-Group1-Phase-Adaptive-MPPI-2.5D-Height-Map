@@ -28,6 +28,7 @@ from phase_mppi.evaluation.ledger import (
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "outputs" / "benchmarks" / "init0"
 EVALUATION_SAMPLES = 48
+ROLLOUT_WORKERS = 8
 RUN_NAME = f"task5-rim-grasp-k{EVALUATION_SAMPLES}"
 GROUPS = {"task5": ("Task 5 · Init 2", 10), "init0": ("Init 0 benchmark", 111)}
 METHODS = ("nominal_replay", "phase_adaptive_mppi")
@@ -209,6 +210,7 @@ class EvaluationCampaign:
             groups.append(info)
         state["groups"] = groups
         state["campaign"] = RUN_NAME
+        state["rollout_workers"] = ROLLOUT_WORKERS
         state["has_log"] = self.log_path.is_file()
         state["can_run"] = (not active and not any(group.get("input_error") for group in groups)
                             and not all(group.get("comparison") for group in groups))
@@ -266,7 +268,19 @@ class EvaluationCampaign:
         subdir, suffix = ("traces", "npz") if kind == "trace" else ("videos", "mp4")
         return folder / subdir / method / f"{name}.{suffix}"
 
-    def local_case(self, group, case, needs_video):
+    def video_source(self, group, name, method):
+        if method not in METHODS:
+            raise ValueError("Choose a saved local method.")
+        case, _, _ = self._case_paths(group, name)
+        folder = self.results_folder(group) / "local" / name
+        if not (folder / "summary.json").is_file():
+            raise ValueError("Wait for this case to finish saving.")
+        self.read_shard(folder, [case], METHODS)
+        if not (folder / "traces" / method / f"{name}.npz").is_file():
+            raise FileNotFoundError("This case has no saved trace.")
+        return folder
+
+    def local_case(self, group, case):
         folder = self.results_folder(group)
         name = stem(case)
         destination = folder / "local" / name
@@ -293,12 +307,11 @@ class EvaluationCampaign:
             "--tasks", str(case["task_id"]), "--inits", str(case["init_state_idx"]),
             "--seed", str(case["seed"]), "--variants", case["variant_id"],
             "--methods", *METHODS, "--mppi-config", str(config), "--traces",
-            "--rollout-workers", "4", "--camera-free-worker", "--output", str(run),
+            "--rollout-workers", str(ROLLOUT_WORKERS), "--camera-free-worker", "--no-rgb",
+            "--output", str(run),
         ]
         if group == "task5":
             command.append("--allow-provisional")
-        if needs_video:
-            command.append("--videos")
         with self.log_path.open("wb") as log:
             result = subprocess.run(command, cwd=REPO, stdout=log, stderr=subprocess.STDOUT)
         (attempt / "evaluation.log").write_bytes(self.log_path.read_bytes())
@@ -317,7 +330,7 @@ class EvaluationCampaign:
             return
         local = [folder / "local" / stem(case) for case in cases]
         rows, report = combine([*source, *local], self.protocol, self.manifest,
-                               allow_provisional=group == "task5")
+                               allow_provisional=group == "task5", allow_parallel_worker_changes=True)
         report["campaign"] = group
         report["provisional"] = group == "task5"
         staging = self.control / f"comparison-{group}-{uuid4().hex}"
@@ -354,14 +367,14 @@ class EvaluationCampaign:
                 if identity.is_file() and identity.read_text().strip() != config_hash:
                     raise ValueError("Evaluation code or MPPI settings changed after this campaign started.")
                 identity.write_text(config_hash + "\n", encoding="utf-8")
-                for group, (cases, source, failures, _) in groups.items():
+                for group, (cases, source, _, _) in groups.items():
                     for index, case in enumerate(ordered_cases(cases), 1):
                         if self.pause_path.is_file():
                             save_json(self.state_path, {"state": "paused"})
                             return
                         save_json(self.state_path, dict(state="running", group=group,
                                   current=stem(case), index=index, total=len(cases)))
-                        self.local_case(group, case, case_key(case) in failures)
+                        self.local_case(group, case)
                     self.compare(group, cases, source)
                 save_json(self.state_path, {"state": "complete"})
             except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:

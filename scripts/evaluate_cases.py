@@ -30,9 +30,9 @@ from phase_mppi.evaluation.ledger import (  # noqa: E402
 )
 from phase_mppi.evaluation.methods import FreshVLA, NominalReplay  # noqa: E402
 from phase_mppi.evaluation.runner import (  # noqa: E402
-    iter_evaluate, method_identities, runtime_identity,
+    iter_evaluate, method_identities, open_task_env, runtime_identity,
 )
-from phase_mppi.controllers.simulator import MAX_CPU_WORKERS  # noqa: E402
+from phase_mppi.controllers.simulator import MAX_CPU_WORKERS, disable_candidate_cameras  # noqa: E402
 
 SOURCES = ("src/phase_mppi/evaluation/ledger.py", "src/phase_mppi/evaluation/methods.py",
            "src/phase_mppi/evaluation/runner.py", "src/phase_mppi/environment/cases.py",
@@ -89,6 +89,8 @@ def main(argv=None):
     parser.add_argument("--allow-provisional", action="store_true",
                         help="let nominal replay use provisional (development-only) references")
     parser.add_argument("--videos", action="store_true", help="save agent-camera videos")
+    parser.add_argument("--no-rgb", action="store_true",
+                        help="disable live camera observations for state-only benchmark methods")
     parser.add_argument("--traces", action="store_true", help="save compact state/action NPZ traces")
     parser.add_argument("--compare", type=Path, help="earlier ledger.jsonl this run must reproduce")
     parser.add_argument("--output", type=Path, default=REPO / "outputs/evaluation" /
@@ -108,6 +110,20 @@ def main(argv=None):
         raise SystemExit("no manifest case matches the selection")
     if len(set(args.methods)) != len(args.methods):
         parser.error("each method may be selected only once")
+    if args.no_rgb and (args.videos or "fresh_vla" in args.methods):
+        parser.error("--no-rgb requires state-only methods and no live videos")
+
+    def open_state_only(task):
+        env = open_task_env(task, config.nominal_run_id)
+        try:
+            # LeRobot creates the backend lazily. Initialize it before the scored reset.
+            env._require_single_env()._ensure_env()
+            disable_candidate_cameras(env)
+        except Exception:
+            env.close()
+            raise
+        return env
+
     methods = build_methods(args.methods, config, args)
     args.output.mkdir(parents=True)
     sources = SOURCES + (MPPI_SOURCES if "phase_adaptive_mppi" in args.methods else ())
@@ -118,11 +134,12 @@ def main(argv=None):
     identity = dict(config=config.to_dict(), manifest=manifest.identity(),
                     methods=method_identities(methods), runtime=runtime_identity(sources),
                     selection=dict(selection, cases=len(cases), case_keys=case_keys),
-                    artifacts=dict(traces=bool(args.traces), videos=bool(args.videos)),
+                    artifacts=dict(traces=bool(args.traces), videos=bool(args.videos), live_rgb=not args.no_rgb),
                     started_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"))
     (args.output / "run.json").write_text(json.dumps(identity, indent=2) + "\n", encoding="utf-8")
     with (args.output / "ledger.jsonl").open("w", encoding="utf-8", newline="\n") as stream:
         for record in iter_evaluate(methods, cases, manifest, config=config,
+                                    open_env=open_state_only if args.no_rgb else None,
                                     video_dir=args.output / "videos" if args.videos else None,
                                     trace_dir=args.output / "traces" if args.traces else None):
             stream.write(json.dumps(finite(check_record(record)), sort_keys=True) + "\n")
