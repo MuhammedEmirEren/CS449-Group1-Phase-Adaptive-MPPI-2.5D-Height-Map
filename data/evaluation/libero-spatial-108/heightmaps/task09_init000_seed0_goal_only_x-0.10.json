@@ -1,0 +1,194 @@
+{
+  "frame": "world",
+  "origin_xy": [
+    -0.5,
+    -0.6
+  ],
+  "resolution_m": 0.005,
+  "shape": [
+    200,
+    240
+  ],
+  "table_z": 0.9,
+  "layers": [
+    "table",
+    "akita_black_bowl_1",
+    "akita_black_bowl_2",
+    "cookies_1",
+    "flat_stove_1",
+    "glazed_rim_porcelain_ramekin_1",
+    "plate_1",
+    "wooden_cabinet_1"
+  ],
+  "roles": {
+    "bowl": "akita_black_bowl_1",
+    "plate": "plate_1",
+    "support": "wooden_cabinet_1"
+  },
+  "task_id": 9,
+  "fidelity": "tabletop",
+  "source": {
+    "scene_identity": "dcf9384117f63b408fe79ee11757611cc8127d2fcc9500c3e304e6f96668f3e0",
+    "scene_source": "live simulator",
+    "case": {
+      "task_id": 9,
+      "init_state_idx": 0,
+      "seed": 0,
+      "variant_id": "goal_only/x-0.10",
+      "suite": "libero_spatial"
+    },
+    "state_index": 0,
+    "time_s": 1.0000000000000007
+  },
+  "provenance": {
+    "geometry": {
+      "exact box": 174
+    },
+    "subsample_fallback": [],
+    "outside_grid": [],
+    "excluded_geoms": {
+      "robot": 15,
+      "plane": 1
+    },
+    "unassigned_layers": [],
+    "rasterization_error_bound_m": 0.0008333333333333334,
+    "limitations": [
+      "single top height per cell: undercuts, drawer interiors and overhangs read as solid",
+      "robot links and self-collision are not represented",
+      "privileged simulator geometry, not perception"
+    ]
+  },
+  "valid_cells": 48000,
+  "overhang_cells": {
+    "akita_black_bowl_1": 92,
+    "akita_black_bowl_2": 82,
+    "glazed_rim_porcelain_ramekin_1": 29,
+    "wooden_cabinet_1": 1575
+  },
+  "max_height_above_table_m": 0.2785295887652469,
+  "config_sha256": "50f9c1b58ecd9a0ed77ccecd12ee24187047f096bcf0a8cb72af7e3f9b4710eb",
+  "config": {
+    "task_id": 9,
+    "resolution_m": 0.005,
+    "bounds": "table",
+    "supersample": 3,
+    "max_object_height_m": 0.6,
+    "overhang_min_gap_m": 0.02,
+    "query_mode": "cell",
+    "xy_inflation_m": 0.0,
+    "out_of_bounds_policy": "penalty",
+    "out_of_bounds_violation_m": 0.05,
+    "gripper_finger_x": [
+      -0.0105,
+      0.0105
+    ],
+    "gripper_finger_thickness_y": 0.0265,
+    "gripper_finger_bottom_z": 0.0093,
+    "gripper_open_qpos": 0.0389,
+    "gripper_hand_box": [
+      [
+        -0.0316,
+        0.0316
+      ],
+      [
+        -0.104,
+        0.1004
+      ],
+      -0.031
+    ],
+    "gripper_disk_radius_m": 0.066,
+    "gripper_lowest_below_ee_m": 0.0093,
+    "footprint_spacing_m": 0.005,
+    "carried_base_band_m": 0.01,
+    "fidelity": "tabletop",
+    "config_sha256": "50f9c1b58ecd9a0ed77ccecd12ee24187047f096bcf0a8cb72af7e3f9b4710eb",
+    "phase_profiles": {
+      "START": {
+        "margin_m": 0.02,
+        "weight": 1.0,
+        "gripper_contacts": {},
+        "carried_contacts": {}
+      },
+      "MOVE_ABOVE": {
+        "margin_m": 0.03,
+        "weight": 1.0,
+        "gripper_contacts": {},
+        "carried_contacts": {}
+      },
+      "APPROACH": {
+        "margin_m": 0.01,
+        "weight": 1.0,
+        "gripper_contacts": {
+          "bowl": 0.05
+        },
+        "carried_contacts": {}
+      },
+      "GRASP": {
+        "margin_m": 0.005,
+        "weight": 1.0,
+        "gripper_contacts": {
+          "bowl": 0.05
+        },
+        "carried_contacts": {}
+      },
+      "LIFT": {
+        "margin_m": 0.01,
+        "weight": 1.0,
+        "gripper_contacts": {},
+        "carried_contacts": {
+          "support": 0.005
+        }
+      },
+      "TRANSPORT": {
+        "margin_m": 0.03,
+        "weight": 1.0,
+        "gripper_contacts": {},
+        "carried_contacts": {}
+      },
+      "PLACE": {
+        "margin_m": 0.01,
+        "weight": 1.0,
+        "gripper_contacts": {},
+        "carried_contacts": {
+          "plate": 0.005
+        }
+      },
+      "RELEASE": {
+        "margin_m": 0.005,
+        "weight": 1.0,
+        "gripper_contacts": {
+          "bowl": 0.05
+        },
+        "carried_contacts": {
+          "plate": 0.005
+        }
+      },
+      "RETREAT": {
+        "margin_m": 0.02,
+        "weight": 1.0,
+        "gripper_contacts": {
+          "bowl": 0.05
+        },
+        "carried_contacts": {}
+      },
+      "PRE_EXTRACT": {
+        "margin_m": 0.02,
+        "weight": 1.0,
+        "gripper_contacts": {},
+        "carried_contacts": {}
+      },
+      "RECOVER": {
+        "margin_m": 0.02,
+        "weight": 1.0,
+        "gripper_contacts": {},
+        "carried_contacts": {}
+      },
+      "DONE": {
+        "margin_m": 0.02,
+        "weight": 1.0,
+        "gripper_contacts": {},
+        "carried_contacts": {}
+      }
+    }
+  }
+}

@@ -9,6 +9,10 @@
 # The frozen variant manifest checksum is over the exact LF-encoded bytes.
 data/manifests/variants/**/manifest.jsonl text eol=lf
 
+# Evaluation exports include checksums of the exact encoded bytes.
+data/evaluation/**/*.jsonl text eol=lf
+data/evaluation/**/*.csv text eol=lf
+
 # Preserve every imported byte; large recordings are stored in Git LFS.
 data/nominal/20261019T210917210892Z/** -text
 data/nominal/20261019T210917210892Z/**/*.npz filter=lfs diff=lfs merge=lfs -text

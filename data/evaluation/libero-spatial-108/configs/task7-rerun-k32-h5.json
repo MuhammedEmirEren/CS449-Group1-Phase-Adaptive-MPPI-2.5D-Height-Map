@@ -1,0 +1,79 @@
+{
+  "samples": 32,
+  "horizon": 5,
+  "temperature": 1.0,
+  "noise_std": [
+    0.25,
+    0.25,
+    0.25
+  ],
+  "goal_axes": [
+    "x",
+    "y",
+    "z"
+  ],
+  "seed": 0,
+  "reference_hold_phases": [
+    "APPROACH",
+    "LIFT",
+    "MOVE_ABOVE",
+    "PLACE",
+    "TRANSPORT"
+  ],
+  "costs": {
+    "goal": 5.0,
+    "clearance": 1.0,
+    "smoothness": 0.01,
+    "nominal": 0.01,
+    "goal_scale_m": 0.05,
+    "clearance_scale_m": 0.01
+  },
+  "phase_overrides": {
+    "MOVE_ABOVE": {
+      "goal_axes": [
+        "x",
+        "y"
+      ],
+      "temperature": 0.5,
+      "noise_std": [
+        0.4,
+        0.4,
+        0.25
+      ]
+    },
+    "TRANSPORT": {
+      "goal_axes": [
+        "x",
+        "y"
+      ]
+    },
+    "LIFT": {
+      "goal_axes": [
+        "z"
+      ],
+      "temperature": 0.5,
+      "noise_std": [
+        0.25,
+        0.25,
+        0.4
+      ]
+    },
+    "PLACE": {
+      "temperature": 0.6,
+      "noise_std": [
+        0.35,
+        0.35,
+        0.2
+      ]
+    },
+    "APPROACH": {
+      "noise_std": [
+        0.1,
+        0.1,
+        0.25
+      ]
+    }
+  },
+  "transport_live_xy_prior": false,
+  "schema_version": 1
+}

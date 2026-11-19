@@ -1,0 +1,1570 @@
+{
+  "schema_version": 1,
+  "scope": {
+    "matched_cases": 108,
+    "init0_matched_cases": 98,
+    "task5_init2_provisional_cases": 10,
+    "original_init0_cases": 111,
+    "task7_rerun": {
+      "task_id": 7,
+      "cases": [
+        {
+          "task_id": 7,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "goal_only/x+0.05",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 7,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "goal_only/x-0.05",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 7,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "goal_only/x+0.10",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 7,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "goal_only/x-0.10",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 7,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "goal_only/y+0.05",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 7,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "goal_only/y-0.05",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 7,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "goal_only/y+0.10",
+          "suite": "libero_spatial"
+        }
+      ],
+      "method": "phase_adaptive_mppi",
+      "samples": 32,
+      "horizon": 5,
+      "controller_config_sha256": "b41042e8c9cc82f0251bb6d843b844f9375eb664a79dac03b38241f9dbcb8d0d",
+      "selection_note": "Task 7 was tuned and rerun after inspecting its original results. The original comparison and both baseline outcomes are preserved."
+    },
+    "init0_selection": {
+      "planned_cases": 111,
+      "matched_cases": 98,
+      "deferred_cases": [
+        {
+          "task_id": 0,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "goal_only/x+0.05",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 0,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "goal_only/y+0.05",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 0,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "coordinated_layout/x+0.05",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 0,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "coordinated_layout/x-0.05",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 0,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "coordinated_layout/y-0.05",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 1,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "object_only/x+0.05",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 1,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "object_only/x-0.05",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 1,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "goal_only/x+0.05",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 1,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "goal_only/x-0.05",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 1,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "goal_only/y+0.05",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 1,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "goal_only/y-0.05",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 1,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "coordinated_layout/x+0.05",
+          "suite": "libero_spatial"
+        },
+        {
+          "task_id": 1,
+          "init_state_idx": 0,
+          "seed": 0,
+          "variant_id": "coordinated_layout/y+0.05",
+          "suite": "libero_spatial"
+        }
+      ],
+      "selection_reason": "Deferred pending cases with fresh OpenVLA success to reduce local runtime."
+    }
+  },
+  "manifest": {
+    "name": "20261116T224228Z",
+    "manifest_sha256": "12b576604a27a7c3a25255ebb543e49860ee361cb5866a8c4444c8f254dfd500",
+    "variant_config_sha256": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5"
+  },
+  "methods": {
+    "fresh_vla": {
+      "pooled": {
+        "cases": 108,
+        "status_counts": {
+          "success": 78,
+          "failure": 30
+        },
+        "valid_completed": 108,
+        "successes": 78,
+        "success_rate": 0.7222222222222222,
+        "mean_steps": 165.75925925925927,
+        "task_weighted_success_rate": 0.6978741665016175,
+        "tasks_with_completed_cases": 9
+      },
+      "by_task": {
+        "task00": {
+          "cases": 9,
+          "status_counts": {
+            "success": 8,
+            "failure": 1
+          },
+          "valid_completed": 9,
+          "successes": 8,
+          "success_rate": 0.8888888888888888,
+          "mean_steps": 122.0
+        },
+        "task01": {
+          "cases": 11,
+          "status_counts": {
+            "success": 6,
+            "failure": 5
+          },
+          "valid_completed": 11,
+          "successes": 6,
+          "success_rate": 0.5454545454545454,
+          "mean_steps": 204.8181818181818
+        },
+        "task02": {
+          "cases": 11,
+          "status_counts": {
+            "success": 10,
+            "failure": 1
+          },
+          "valid_completed": 11,
+          "successes": 10,
+          "success_rate": 0.9090909090909091,
+          "mean_steps": 113.27272727272727
+        },
+        "task03": {
+          "cases": 22,
+          "status_counts": {
+            "success": 17,
+            "failure": 5
+          },
+          "valid_completed": 22,
+          "successes": 17,
+          "success_rate": 0.7727272727272727,
+          "mean_steps": 136.22727272727272
+        },
+        "task05": {
+          "cases": 10,
+          "status_counts": {
+            "success": 4,
+            "failure": 6
+          },
+          "valid_completed": 10,
+          "successes": 4,
+          "success_rate": 0.4,
+          "mean_steps": 242.8
+        },
+        "task06": {
+          "cases": 17,
+          "status_counts": {
+            "success": 13,
+            "failure": 4
+          },
+          "valid_completed": 17,
+          "successes": 13,
+          "success_rate": 0.7647058823529411,
+          "mean_steps": 153.88235294117646
+        },
+        "task07": {
+          "cases": 7,
+          "status_counts": {
+            "success": 5,
+            "failure": 2
+          },
+          "valid_completed": 7,
+          "successes": 5,
+          "success_rate": 0.7142857142857143,
+          "mean_steps": 224.85714285714286
+        },
+        "task08": {
+          "cases": 14,
+          "status_counts": {
+            "success": 12,
+            "failure": 2
+          },
+          "valid_completed": 14,
+          "successes": 12,
+          "success_rate": 0.8571428571428571,
+          "mean_steps": 147.57142857142858
+        },
+        "task09": {
+          "cases": 7,
+          "status_counts": {
+            "success": 3,
+            "failure": 4
+          },
+          "valid_completed": 7,
+          "successes": 3,
+          "success_rate": 0.42857142857142855,
+          "mean_steps": 232.0
+        }
+      },
+      "by_family": {
+        "coordinated_layout": {
+          "cases": 39,
+          "status_counts": {
+            "success": 27,
+            "failure": 12
+          },
+          "valid_completed": 39,
+          "successes": 27,
+          "success_rate": 0.6923076923076923,
+          "mean_steps": 166.07692307692307
+        },
+        "goal_only": {
+          "cases": 44,
+          "status_counts": {
+            "success": 29,
+            "failure": 15
+          },
+          "valid_completed": 44,
+          "successes": 29,
+          "success_rate": 0.6590909090909091,
+          "mean_steps": 189.5
+        },
+        "object_only": {
+          "cases": 25,
+          "status_counts": {
+            "success": 22,
+            "failure": 3
+          },
+          "valid_completed": 25,
+          "successes": 22,
+          "success_rate": 0.88,
+          "mean_steps": 123.48
+        }
+      },
+      "by_shift": {
+        "0.05": {
+          "cases": 59,
+          "status_counts": {
+            "success": 54,
+            "failure": 5
+          },
+          "valid_completed": 59,
+          "successes": 54,
+          "success_rate": 0.9152542372881356,
+          "mean_steps": 123.0677966101695
+        },
+        "0.10": {
+          "cases": 49,
+          "status_counts": {
+            "success": 24,
+            "failure": 25
+          },
+          "valid_completed": 49,
+          "successes": 24,
+          "success_rate": 0.4897959183673469,
+          "mean_steps": 217.16326530612244
+        }
+      },
+      "reasons": {},
+      "timings_s": {
+        "reset": 291.3135639790007,
+        "inference": 174.05260652598736,
+        "fsm": 0.0,
+        "map": 0.0,
+        "planning": 0.0,
+        "simulation": 1947.8347099759899,
+        "total": 2418.526433664001
+      },
+      "counters": {
+        "candidates": 0,
+        "simulated_steps": 0,
+        "fallbacks": 0,
+        "violations": 0
+      },
+      "weighting": {
+        "success_rate": "every valid completed case equally",
+        "task_weighted_success_rate": "every task with a completed case equally"
+      }
+    },
+    "nominal_replay": {
+      "pooled": {
+        "cases": 108,
+        "status_counts": {
+          "success": 9,
+          "failure": 99
+        },
+        "valid_completed": 108,
+        "successes": 9,
+        "success_rate": 0.08333333333333333,
+        "mean_steps": 95.98148148148148,
+        "task_weighted_success_rate": 0.06365711267672053,
+        "tasks_with_completed_cases": 9
+      },
+      "by_task": {
+        "task00": {
+          "cases": 9,
+          "status_counts": {
+            "success": 1,
+            "failure": 8
+          },
+          "valid_completed": 9,
+          "successes": 1,
+          "success_rate": 0.1111111111111111,
+          "mean_steps": 77.77777777777777
+        },
+        "task01": {
+          "cases": 11,
+          "status_counts": {
+            "failure": 11
+          },
+          "valid_completed": 11,
+          "successes": 0,
+          "success_rate": 0.0,
+          "mean_steps": 104.0
+        },
+        "task02": {
+          "cases": 11,
+          "status_counts": {
+            "success": 1,
+            "failure": 10
+          },
+          "valid_completed": 11,
+          "successes": 1,
+          "success_rate": 0.09090909090909091,
+          "mean_steps": 92.81818181818181
+        },
+        "task03": {
+          "cases": 22,
+          "status_counts": {
+            "success": 4,
+            "failure": 18
+          },
+          "valid_completed": 22,
+          "successes": 4,
+          "success_rate": 0.18181818181818182,
+          "mean_steps": 82.9090909090909
+        },
+        "task05": {
+          "cases": 10,
+          "status_counts": {
+            "failure": 10
+          },
+          "valid_completed": 10,
+          "successes": 0,
+          "success_rate": 0.0,
+          "mean_steps": 97.0
+        },
+        "task06": {
+          "cases": 17,
+          "status_counts": {
+            "success": 2,
+            "failure": 15
+          },
+          "valid_completed": 17,
+          "successes": 2,
+          "success_rate": 0.11764705882352941,
+          "mean_steps": 103.94117647058823
+        },
+        "task07": {
+          "cases": 7,
+          "status_counts": {
+            "failure": 7
+          },
+          "valid_completed": 7,
+          "successes": 0,
+          "success_rate": 0.0,
+          "mean_steps": 113.0
+        },
+        "task08": {
+          "cases": 14,
+          "status_counts": {
+            "success": 1,
+            "failure": 13
+          },
+          "valid_completed": 14,
+          "successes": 1,
+          "success_rate": 0.07142857142857142,
+          "mean_steps": 98.0
+        },
+        "task09": {
+          "cases": 7,
+          "status_counts": {
+            "failure": 7
+          },
+          "valid_completed": 7,
+          "successes": 0,
+          "success_rate": 0.0,
+          "mean_steps": 111.0
+        }
+      },
+      "by_family": {
+        "coordinated_layout": {
+          "cases": 39,
+          "status_counts": {
+            "success": 7,
+            "failure": 32
+          },
+          "valid_completed": 39,
+          "successes": 7,
+          "success_rate": 0.1794871794871795,
+          "mean_steps": 93.3076923076923
+        },
+        "goal_only": {
+          "cases": 44,
+          "status_counts": {
+            "failure": 44
+          },
+          "valid_completed": 44,
+          "successes": 0,
+          "success_rate": 0.0,
+          "mean_steps": 99.63636363636364
+        },
+        "object_only": {
+          "cases": 25,
+          "status_counts": {
+            "success": 2,
+            "failure": 23
+          },
+          "valid_completed": 25,
+          "successes": 2,
+          "success_rate": 0.08,
+          "mean_steps": 93.72
+        }
+      },
+      "by_shift": {
+        "0.05": {
+          "cases": 59,
+          "status_counts": {
+            "success": 6,
+            "failure": 53
+          },
+          "valid_completed": 59,
+          "successes": 6,
+          "success_rate": 0.1016949152542373,
+          "mean_steps": 96.2542372881356
+        },
+        "0.10": {
+          "cases": 49,
+          "status_counts": {
+            "success": 3,
+            "failure": 46
+          },
+          "valid_completed": 49,
+          "successes": 3,
+          "success_rate": 0.061224489795918366,
+          "mean_steps": 95.65306122448979
+        }
+      },
+      "reasons": {},
+      "timings_s": {
+        "reset": 67.99850076101947,
+        "inference": 0.0,
+        "fsm": 0.0,
+        "map": 0.0,
+        "planning": 0.0,
+        "simulation": 172.7822304877771,
+        "total": 256.70256500900024
+      },
+      "counters": {
+        "candidates": 0,
+        "simulated_steps": 0,
+        "fallbacks": 0,
+        "violations": 0
+      },
+      "weighting": {
+        "success_rate": "every valid completed case equally",
+        "task_weighted_success_rate": "every task with a completed case equally"
+      }
+    },
+    "phase_adaptive_mppi": {
+      "pooled": {
+        "cases": 108,
+        "status_counts": {
+          "success": 106,
+          "failure": 2
+        },
+        "valid_completed": 108,
+        "successes": 106,
+        "success_rate": 0.9814814814814815,
+        "mean_steps": 141.57407407407408,
+        "task_weighted_success_rate": 0.9777777777777779,
+        "tasks_with_completed_cases": 9
+      },
+      "by_task": {
+        "task00": {
+          "cases": 9,
+          "status_counts": {
+            "success": 9
+          },
+          "valid_completed": 9,
+          "successes": 9,
+          "success_rate": 1.0,
+          "mean_steps": 114.88888888888889
+        },
+        "task01": {
+          "cases": 11,
+          "status_counts": {
+            "success": 11
+          },
+          "valid_completed": 11,
+          "successes": 11,
+          "success_rate": 1.0,
+          "mean_steps": 133.9090909090909
+        },
+        "task02": {
+          "cases": 11,
+          "status_counts": {
+            "success": 11
+          },
+          "valid_completed": 11,
+          "successes": 11,
+          "success_rate": 1.0,
+          "mean_steps": 142.63636363636363
+        },
+        "task03": {
+          "cases": 22,
+          "status_counts": {
+            "success": 22
+          },
+          "valid_completed": 22,
+          "successes": 22,
+          "success_rate": 1.0,
+          "mean_steps": 140.5
+        },
+        "task05": {
+          "cases": 10,
+          "status_counts": {
+            "success": 8,
+            "failure": 2
+          },
+          "valid_completed": 10,
+          "successes": 8,
+          "success_rate": 0.8,
+          "mean_steps": 111.3
+        },
+        "task06": {
+          "cases": 17,
+          "status_counts": {
+            "success": 17
+          },
+          "valid_completed": 17,
+          "successes": 17,
+          "success_rate": 1.0,
+          "mean_steps": 159.76470588235293
+        },
+        "task07": {
+          "cases": 7,
+          "status_counts": {
+            "success": 7
+          },
+          "valid_completed": 7,
+          "successes": 7,
+          "success_rate": 1.0,
+          "mean_steps": 141.42857142857142
+        },
+        "task08": {
+          "cases": 14,
+          "status_counts": {
+            "success": 14
+          },
+          "valid_completed": 14,
+          "successes": 14,
+          "success_rate": 1.0,
+          "mean_steps": 168.64285714285714
+        },
+        "task09": {
+          "cases": 7,
+          "status_counts": {
+            "success": 7
+          },
+          "valid_completed": 7,
+          "successes": 7,
+          "success_rate": 1.0,
+          "mean_steps": 134.71428571428572
+        }
+      },
+      "by_family": {
+        "coordinated_layout": {
+          "cases": 39,
+          "status_counts": {
+            "success": 38,
+            "failure": 1
+          },
+          "valid_completed": 39,
+          "successes": 38,
+          "success_rate": 0.9743589743589743,
+          "mean_steps": 139.87179487179486
+        },
+        "goal_only": {
+          "cases": 44,
+          "status_counts": {
+            "success": 44
+          },
+          "valid_completed": 44,
+          "successes": 44,
+          "success_rate": 1.0,
+          "mean_steps": 143.3181818181818
+        },
+        "object_only": {
+          "cases": 25,
+          "status_counts": {
+            "success": 24,
+            "failure": 1
+          },
+          "valid_completed": 25,
+          "successes": 24,
+          "success_rate": 0.96,
+          "mean_steps": 141.16
+        }
+      },
+      "by_shift": {
+        "0.05": {
+          "cases": 59,
+          "status_counts": {
+            "success": 59
+          },
+          "valid_completed": 59,
+          "successes": 59,
+          "success_rate": 1.0,
+          "mean_steps": 142.89830508474577
+        },
+        "0.10": {
+          "cases": 49,
+          "status_counts": {
+            "success": 47,
+            "failure": 2
+          },
+          "valid_completed": 49,
+          "successes": 47,
+          "success_rate": 0.9591836734693877,
+          "mean_steps": 139.9795918367347
+        }
+      },
+      "reasons": {},
+      "timings_s": {
+        "reset": 41.557080674972184,
+        "inference": 0.0,
+        "fsm": 242.72053486515085,
+        "map": 1503.303672731204,
+        "planning": 29525.831949435913,
+        "simulation": 376.9153483412317,
+        "total": 31967.170112400996
+      },
+      "counters": {
+        "candidates": 582368,
+        "simulated_steps": 4385679,
+        "fallbacks": 0,
+        "violations": 0
+      },
+      "weighting": {
+        "success_rate": "every valid completed case equally",
+        "task_weighted_success_rate": "every task with a completed case equally"
+      }
+    }
+  },
+  "paired": [
+    {
+      "methods": [
+        "fresh_vla",
+        "nominal_replay"
+      ],
+      "paired_cases": 108,
+      "outcomes": {
+        "both": 8,
+        "only_fresh_vla": 70,
+        "only_nominal_replay": 1,
+        "neither": 29
+      },
+      "success_rate": {
+        "fresh_vla": 0.7222222222222222,
+        "nominal_replay": 0.08333333333333333
+      },
+      "excluded": {}
+    },
+    {
+      "methods": [
+        "fresh_vla",
+        "phase_adaptive_mppi"
+      ],
+      "paired_cases": 108,
+      "outcomes": {
+        "both": 77,
+        "only_fresh_vla": 1,
+        "only_phase_adaptive_mppi": 29,
+        "neither": 1
+      },
+      "success_rate": {
+        "fresh_vla": 0.7222222222222222,
+        "phase_adaptive_mppi": 0.9814814814814815
+      },
+      "excluded": {}
+    },
+    {
+      "methods": [
+        "nominal_replay",
+        "phase_adaptive_mppi"
+      ],
+      "paired_cases": 108,
+      "outcomes": {
+        "both": 9,
+        "only_nominal_replay": 0,
+        "only_phase_adaptive_mppi": 97,
+        "neither": 2
+      },
+      "success_rate": {
+        "nominal_replay": 0.08333333333333333,
+        "phase_adaptive_mppi": 0.9814814814814815
+      },
+      "excluded": {}
+    }
+  ],
+  "mppi_config_counts": {
+    "configs/remaining-k32-h5.json": 18,
+    "configs/standard-k48-h8.json": 83,
+    "configs/task7-rerun-k32-h5.json": 7
+  },
+  "mppi_by_case": {
+    "task00_init000_seed0_coordinated_layout_x+0.10": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task00_init000_seed0_coordinated_layout_x-0.10": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task00_init000_seed0_coordinated_layout_y+0.05": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task00_init000_seed0_coordinated_layout_y+0.10": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task00_init000_seed0_coordinated_layout_y-0.10": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task00_init000_seed0_goal_only_x+0.10": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task00_init000_seed0_goal_only_y+0.10": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task00_init000_seed0_goal_only_y-0.05": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task00_init000_seed0_object_only_y-0.05": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task01_init000_seed0_coordinated_layout_x+0.10": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task01_init000_seed0_coordinated_layout_x-0.05": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task01_init000_seed0_coordinated_layout_x-0.10": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task01_init000_seed0_coordinated_layout_y+0.10": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task01_init000_seed0_coordinated_layout_y-0.05": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task01_init000_seed0_goal_only_x+0.10": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task01_init000_seed0_goal_only_x-0.10": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task01_init000_seed0_goal_only_y+0.10": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task01_init000_seed0_object_only_x+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task01_init000_seed0_object_only_x-0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task01_init000_seed0_object_only_y+0.05": {
+      "config": "configs/remaining-k32-h5.json",
+      "controller_config_sha256": "863dfeb444463684e4cb286c973a1d702d958ef41b68b5f08bb28261e6b69738",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task02_init000_seed0_coordinated_layout_x+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task02_init000_seed0_coordinated_layout_x-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task02_init000_seed0_coordinated_layout_y+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task02_init000_seed0_coordinated_layout_y-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task02_init000_seed0_goal_only_x+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task02_init000_seed0_goal_only_x+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task02_init000_seed0_goal_only_y-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task02_init000_seed0_object_only_x+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task02_init000_seed0_object_only_x-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task02_init000_seed0_object_only_y+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task02_init000_seed0_object_only_y-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_coordinated_layout_x+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_coordinated_layout_x+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_coordinated_layout_x-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_coordinated_layout_x-0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_coordinated_layout_y+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_coordinated_layout_y+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_coordinated_layout_y-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_coordinated_layout_y-0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_goal_only_x+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_goal_only_x+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_goal_only_x-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_goal_only_x-0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_goal_only_y+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_goal_only_y+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_goal_only_y-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_object_only_x+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_object_only_x+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_object_only_x-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_object_only_x-0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_object_only_y+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_object_only_y-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task03_init000_seed0_object_only_y-0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_coordinated_layout_x+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_coordinated_layout_x-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_coordinated_layout_x-0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_coordinated_layout_y+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_coordinated_layout_y+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_coordinated_layout_y-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_goal_only_x+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_goal_only_x+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_goal_only_x-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_goal_only_x-0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_goal_only_y+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_goal_only_y+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_goal_only_y-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_object_only_x+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_object_only_x-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_object_only_x-0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task06_init000_seed0_object_only_y-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task07_init000_seed0_goal_only_x+0.05": {
+      "config": "configs/task7-rerun-k32-h5.json",
+      "controller_config_sha256": "b41042e8c9cc82f0251bb6d843b844f9375eb664a79dac03b38241f9dbcb8d0d",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task07_init000_seed0_goal_only_x+0.10": {
+      "config": "configs/task7-rerun-k32-h5.json",
+      "controller_config_sha256": "b41042e8c9cc82f0251bb6d843b844f9375eb664a79dac03b38241f9dbcb8d0d",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task07_init000_seed0_goal_only_x-0.05": {
+      "config": "configs/task7-rerun-k32-h5.json",
+      "controller_config_sha256": "b41042e8c9cc82f0251bb6d843b844f9375eb664a79dac03b38241f9dbcb8d0d",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task07_init000_seed0_goal_only_x-0.10": {
+      "config": "configs/task7-rerun-k32-h5.json",
+      "controller_config_sha256": "b41042e8c9cc82f0251bb6d843b844f9375eb664a79dac03b38241f9dbcb8d0d",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task07_init000_seed0_goal_only_y+0.05": {
+      "config": "configs/task7-rerun-k32-h5.json",
+      "controller_config_sha256": "b41042e8c9cc82f0251bb6d843b844f9375eb664a79dac03b38241f9dbcb8d0d",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task07_init000_seed0_goal_only_y+0.10": {
+      "config": "configs/task7-rerun-k32-h5.json",
+      "controller_config_sha256": "b41042e8c9cc82f0251bb6d843b844f9375eb664a79dac03b38241f9dbcb8d0d",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task07_init000_seed0_goal_only_y-0.05": {
+      "config": "configs/task7-rerun-k32-h5.json",
+      "controller_config_sha256": "b41042e8c9cc82f0251bb6d843b844f9375eb664a79dac03b38241f9dbcb8d0d",
+      "samples": 32,
+      "horizon": 5,
+      "workers": 8
+    },
+    "task08_init000_seed0_coordinated_layout_x+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task08_init000_seed0_coordinated_layout_x+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task08_init000_seed0_coordinated_layout_x-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task08_init000_seed0_coordinated_layout_x-0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task08_init000_seed0_coordinated_layout_y+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task08_init000_seed0_coordinated_layout_y+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task08_init000_seed0_coordinated_layout_y-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task08_init000_seed0_coordinated_layout_y-0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task08_init000_seed0_goal_only_x+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task08_init000_seed0_goal_only_x+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task08_init000_seed0_goal_only_x-0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task08_init000_seed0_object_only_x+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task08_init000_seed0_object_only_x-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task08_init000_seed0_object_only_y+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task09_init000_seed0_goal_only_x+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task09_init000_seed0_goal_only_x+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task09_init000_seed0_goal_only_x-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task09_init000_seed0_goal_only_x-0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task09_init000_seed0_goal_only_y+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task09_init000_seed0_goal_only_y+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task09_init000_seed0_goal_only_y-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task05_init002_seed0_coordinated_layout_x-0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task05_init002_seed0_coordinated_layout_y+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task05_init002_seed0_coordinated_layout_y-0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task05_init002_seed0_goal_only_x+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task05_init002_seed0_goal_only_x-0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task05_init002_seed0_goal_only_y+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task05_init002_seed0_goal_only_y-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 8
+    },
+    "task05_init002_seed0_object_only_x+0.10": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 4
+    },
+    "task05_init002_seed0_object_only_x-0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 4
+    },
+    "task05_init002_seed0_object_only_y+0.05": {
+      "config": "configs/standard-k48-h8.json",
+      "controller_config_sha256": "3553c163c75b02dc94f9cb3edc515e1594eecd5b515ad8e2a28333bed9b2c64e",
+      "samples": 48,
+      "horizon": 8,
+      "workers": 4
+    }
+  },
+  "original_comparisons": {
+    "init0_with_task7_rerun": {
+      "sha256": "7554a7551de4f002f83ec8c337030dfc7f13dbe2a7fcefbc202db08c6373a82b"
+    },
+    "task5": {
+      "sha256": "f2a7097f1fee06d6d337027d0b0ef7a7f07bc574de0ba2358b3238b47150585c"
+    }
+  }
+}

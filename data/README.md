@@ -1,5 +1,9 @@
 # Data
 
+The [shifted-scene evaluation dataset](evaluation/libero-spatial-108/README.md)
+contains the final 108-case comparison, compact traces, configurations, and
+height maps used in the project video. These files download with `git pull`.
+
 Small reproducibility manifests live under `manifests/`. The complete first
 collection is versioned under `nominal/20261019T210917210892Z/`: NPZ arrays,
 compressed runtime snapshots and videos use Git LFS; small metadata files use
