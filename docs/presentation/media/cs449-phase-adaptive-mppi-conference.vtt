@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:06.554
+The plate moved ten centimeters. Both VLA baselines start from the same shifted scene.
+
+00:00:06.700 --> 00:00:12.580
+Nominal replay misses the plate. Fresh OpenVLA reaches the step limit without success.
+
+00:00:13.500 --> 00:00:20.824
+The task stays the same. Only the plate moves. The arrow shows the shift along the simulator's X axis.
+
+00:00:23.200 --> 00:00:30.184
+We start from a successful OpenVLA demonstration in the original scene and reuse its actions as a reference for online control.
+
+00:00:36.000 --> 00:00:44.174
+Our controller starts with the recorded actions. A state machine uses live geometry and gripper measurements to decide which phase the robot is in.
+
+00:00:45.400 --> 00:00:56.124
+Each phase has an action mask. Transport samples horizontal corrections. Lift samples vertical corrections. The mask excludes rotation and gripper commands.
+
+00:00:57.000 --> 00:01:07.190
+We build this two point five D map using simulator geometry. Each cell records the occupied top height. It lets us score the clearance of the gripper and the bowl it carries.
+
+00:01:09.300 --> 00:01:21.370
+MPPI samples action sequences and predicts their motion in MuJoCo. Lower cost rollouts get more weight. We apply the first action from the updated plan, then replan from the new state.
+
+00:01:26.000 --> 00:01:34.624
+In task three, the bowl moves five centimeters. The plate stays in place. All three methods start from the same shifted scene.
+
+00:01:35.000 --> 00:01:43.474
+Nominal replay runs out of recorded actions. Fresh OpenVLA sees the shifted scene, but this run reaches the step limit without success.
+
+00:01:45.000 --> 00:01:53.850
+Phase-adaptive MPPI lines up over the shifted bowl, descends, and closes its gripper. Watch the phase strip track the recorded actions.
+
+00:01:55.500 --> 00:02:04.084
+The robot lifts the bowl, carries it to the plate, then lowers and releases it. LIBERO reports success after a hundred and twenty nine steps.
+
+00:02:11.000 --> 00:02:19.120
+In task nine, we shift only the plate, by ten centimeters in the negative X direction. The bowl starts in its original position.
+
+00:02:20.600 --> 00:02:28.784
+Nominal replay runs out of actions. Fresh OpenVLA reaches the episode cap. Both start from the same shifted scene.
+
+00:02:30.400 --> 00:02:38.140
+This time, watch the transport and placement phases. The height map traces the actual path of the bowl toward the shifted plate.
+
+00:02:41.000 --> 00:02:49.534
+The robot centers the bowl over the plate, lowers it, and opens the gripper. LIBERO reports success after a hundred and twenty five steps.
+
+00:02:50.300 --> 00:02:53.324
+We compared all three methods on the same cases.
+
+00:02:55.800 --> 00:03:05.480
+Across a hundred and eight matched cases, our method succeeds on a hundred and six. Fresh OpenVLA succeeds on seventy eight, and nominal replay on nine.
+
+00:03:07.300 --> 00:03:14.735
+These totals include the task five cases and the tuned task seven rerun. The two remaining failures occurred on task five.
+
+00:03:18.200 --> 00:03:25.990
+The median local MPPI episode took five and a half minutes. Planning accounted for ninety two percent of the total measured time.
+
+00:03:28.300 --> 00:03:31.314
+These times reflect our local rollout settings.
+
+00:03:34.000 --> 00:03:39.420
+Task four is unsupported. A top height map misses the free space inside the drawer.
+
+00:03:41.000 --> 00:03:44.454
+The controller also relies on simulator observations.
+
+00:03:45.300 --> 00:03:51.430
+The colors show MPPI's recorded phases. The fresh OpenVLA gripper path is gray.
+
+00:03:53.100 --> 00:03:58.520
+The dashed line follows the bowl. The MPPI runs end with the bowl on the plate.

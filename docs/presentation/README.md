@@ -8,11 +8,14 @@ policy, masks and audit statuses, read [understanding phase integration](phase_i
 
 ## Demonstration video
 
-The 2:55 cut shows scene shifts, phase-adaptive MPPI, and matched comparisons
-against nominal replay and fresh OpenVLA. Both examples use initial state 0 and
-seed 0. Task 3 shifts the bowl +5 cm in X. Task 9 shifts the plate −10 cm in X.
-The cut ends before the aggregate benchmark results.
-[Video](media/cs449-demo-task3-task9.mp4) · [English captions](media/cs449-demo-task3-task9.vtt)
+The four-minute presentation opens with both VLA baselines on a shifted scene.
+It explains phase-adaptive MPPI, shows the Task 3 and Task 9 demonstrations,
+and reports the benchmark, runtime, and drawer limitation. It closes with
+side-by-side gripper and bowl trajectories on the measured height maps.
+[Video](media/cs449-phase-adaptive-mppi-conference.mp4) · [English captions](media/cs449-phase-adaptive-mppi-conference.vtt)
+
+The [evaluation section](evaluation_results.md) records the final combined
+108-case results, runtime, and limitations for the report and presentation.
 
 ## Explain the project in a minute
 
