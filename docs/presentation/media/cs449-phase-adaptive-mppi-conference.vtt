@@ -51,26 +51,35 @@ The robot centers the bowl over the plate, lowers it, and opens the gripper. LIB
 00:02:50.300 --> 00:02:53.324
 We compared all three methods on the same cases.
 
-00:02:55.800 --> 00:03:05.480
+00:02:56.000 --> 00:03:04.484
+Here is one matched example for each of the nine tasks. In each pair, fresh OpenVLA and our controller start from the same shifted scene.
+
+00:03:11.000 --> 00:03:19.745
+The middle group includes a shifted pickup, a shifted destination, and a bowl that starts on a ramekin. Task five uses the provisional reference.
+
+00:03:26.000 --> 00:03:34.860
+The last group includes the tuned task seven rerun, with thirty two samples and horizon five. The benchmark counts follow these selected examples.
+
+00:03:40.800 --> 00:03:50.480
 Across a hundred and eight matched cases, our method succeeds on a hundred and six. Fresh OpenVLA succeeds on seventy eight, and nominal replay on nine.
 
-00:03:07.300 --> 00:03:14.735
+00:03:52.300 --> 00:03:59.735
 These totals include the task five cases and the tuned task seven rerun. The two remaining failures occurred on task five.
 
-00:03:18.200 --> 00:03:25.990
+00:04:03.200 --> 00:04:10.990
 The median local MPPI episode took five and a half minutes. Planning accounted for ninety two percent of the total measured time.
 
-00:03:28.300 --> 00:03:31.314
+00:04:13.300 --> 00:04:16.314
 These times reflect our local rollout settings.
 
-00:03:34.000 --> 00:03:39.420
+00:04:19.000 --> 00:04:24.420
 Task four is unsupported. A top height map misses the free space inside the drawer.
 
-00:03:41.000 --> 00:03:44.454
+00:04:26.000 --> 00:04:29.454
 The controller also relies on simulator observations.
 
-00:03:45.300 --> 00:03:51.430
+00:04:30.300 --> 00:04:36.430
 The colors show MPPI's recorded phases. The fresh OpenVLA gripper path is gray.
 
-00:03:53.100 --> 00:03:58.520
+00:04:38.100 --> 00:04:43.520
 The dashed line follows the bowl. The MPPI runs end with the bowl on the plate.

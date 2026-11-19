@@ -8,10 +8,11 @@ policy, masks and audit statuses, read [understanding phase integration](phase_i
 
 ## Demonstration video
 
-The four-minute presentation opens with both VLA baselines on a shifted scene.
-It explains phase-adaptive MPPI, shows the Task 3 and Task 9 demonstrations,
-and reports the benchmark, runtime, and drawer limitation. It closes with
-side-by-side gripper and bowl trajectories on the measured height maps.
+The 4:45 presentation opens with both VLA baselines on a shifted scene. It
+explains phase-adaptive MPPI, shows the Task 3 and Task 9 demonstrations, and
+compares one matched failure-to-success example from each of the nine covered
+tasks in three groups. It closes with the benchmark, runtime, drawer limitation,
+and side-by-side gripper and bowl trajectories on measured height maps.
 [Video](media/cs449-phase-adaptive-mppi-conference.mp4) · [English captions](media/cs449-phase-adaptive-mppi-conference.vtt)
 
 The [evaluation section](evaluation_results.md) records the final combined
