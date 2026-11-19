@@ -66,6 +66,7 @@ class InspectorServer(ThreadingHTTPServer):
         self.active = None
         self.evaluation = EvaluationCampaign()
         self.evaluation_worker = None
+        self.evaluation_clip = None
         self.catalog = catalog()
         controller = load_config(self.config_path)
         effective_phases = {phase: controller.for_phase(phase) for phase in TUNABLE_PHASES}
@@ -115,6 +116,8 @@ class InspectorServer(ThreadingHTTPServer):
         with self.lock:
             if self.evaluation_active():
                 raise RuntimeError("Pause the evaluation and wait for the current case to finish.")
+            if self.evaluation_clip_active():
+                raise RuntimeError("Wait for the requested evaluation clip to finish.")
             if self.active is not None and self.active[1].poll() is None:
                 raise RuntimeError("An inspection is already running on this server.")
             run_id = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid4().hex[:8]
@@ -157,7 +160,42 @@ class InspectorServer(ThreadingHTTPServer):
         if self.evaluation_worker is not None and self.evaluation_worker.poll() is None:
             if snapshot["can_run"]:
                 snapshot.update(state="running", can_run=False)
+        clip = self.evaluation_clip
+        if clip is not None:
+            group, name, method, directory, process = clip
+            code = process.poll()
+            job = dict(group=group, name=name, method=method,
+                       state="rendering" if code is None else "complete" if code == 0 else "error")
+            if code is None:
+                snapshot["can_run"] = False
+            elif code:
+                job["error"] = self.exit_message(code)
+                with suppress(OSError, ValueError, KeyError):
+                    errors = json.loads((directory / "video_errors.json").read_bytes())
+                    if errors:
+                        job["error"] = errors[-1]["error"]
+            snapshot["video_job"] = job
         return snapshot
+
+    def evaluation_clip_active(self):
+        return self.evaluation_clip is not None and self.evaluation_clip[-1].poll() is None
+
+    def start_evaluation_clip(self, payload):
+        group, name, method = payload["group"], payload["case"], payload["method"]
+        with self.lock:
+            if self.evaluation_active():
+                raise RuntimeError("Pause the evaluation and wait for the current case to finish.")
+            if self.evaluation_clip_active() or (self.active and self.active[1].poll() is None):
+                raise RuntimeError("Wait for the current recording to finish.")
+            directory = self.evaluation.video_source(group, name, method)
+            if self.evaluation.case_artifact(group, name, method, "video").is_file():
+                return
+            command = [sys.executable, "-u", str(Path(__file__).with_name("render_benchmark_videos.py")),
+                       str(directory), "--method", method]
+            with (directory / "video-render.log").open("wb") as log:
+                process = subprocess.Popen(command, cwd=REPO, stdout=log, stderr=subprocess.STDOUT,
+                                           start_new_session=os.name == "posix")
+            self.evaluation_clip = group, name, method, directory, process
 
     def start_evaluation(self):
         with self.lock:
@@ -165,6 +203,8 @@ class InspectorServer(ThreadingHTTPServer):
                 raise RuntimeError("Wait for the current trajectory recording to finish.")
             if self.evaluation_active():
                 raise RuntimeError("An evaluation is already running.")
+            if self.evaluation_clip_active():
+                raise RuntimeError("Wait for the requested evaluation clip to finish.")
             snapshot = self.evaluation.status()
             if not snapshot["can_run"]:
                 error = next((group["input_error"] for group in snapshot["groups"]
@@ -380,7 +420,8 @@ class InspectorHandler(BaseHTTPRequestHandler):
         if not self._allow_mutation():
             return
         stop = re.fullmatch(r"/api/run/([^/]+)/stop", urlsplit(self.path).path)
-        if self.path not in ("/api/run", "/api/evaluation/start", "/api/evaluation/pause") and not stop:
+        if self.path not in ("/api/run", "/api/evaluation/start", "/api/evaluation/pause",
+                             "/api/evaluation/video") and not stop:
             self.send_error(404)
             return
         try:
@@ -394,6 +435,9 @@ class InspectorHandler(BaseHTTPRequestHandler):
             elif self.path == "/api/evaluation/pause":
                 self.server.pause_evaluation()
                 self._json(dict(state="pausing"), 202)
+            elif self.path == "/api/evaluation/video":
+                self.server.start_evaluation_clip(payload)
+                self._json(dict(state="rendering"), 202)
             elif stop:
                 self.server.request_stop(stop[1])
                 self._json(dict(id=stop[1]), 202)

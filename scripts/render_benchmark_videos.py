@@ -1,4 +1,4 @@
-"""Render saved benchmark traces for cases where fresh VLA failed."""
+"""Render and verify videos from completed benchmark traces."""
 
 import argparse
 import hashlib
@@ -52,8 +52,10 @@ def render(env, case, trace_path, destination, record, tolerance):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path, help="completed per-task run directory with traces")
-    parser.add_argument("--vla-failures", type=Path,
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--vla-failures", type=Path,
                         help="failure case list from Colab, for rendering a local MPPI/replay run")
+    selection.add_argument("--method", help="render a saved method for this run")
     args = parser.parse_args(argv)
     run = json.loads((args.run / "run.json").read_text(encoding="utf-8"))
     summary = json.loads((args.run / "summary.json").read_text(encoding="utf-8"))
@@ -61,14 +63,19 @@ def main(argv=None):
     if summary["ledger_sha256"] != hashlib.sha256(ledger.read_bytes()).hexdigest():
         parser.error("ledger checksum differs")
     rows = read_jsonl(ledger)
-    if args.vla_failures:
+    if args.method:
+        if args.method not in run["methods"]:
+            parser.error("method was not recorded in this run")
+        selected = [row for row in rows if row["status"] in COMPLETED and row["method"] == args.method]
+    elif args.vla_failures:
         cases = json.loads(args.vla_failures.read_text(encoding="utf-8"))
         failures = {case_key(case) for case in cases}
     else:
         failures = {case_key(row["case"]) for row in rows
                     if row["method"] == "fresh_vla" and row["status"] == "failure"}
 
-    selected = [row for row in rows if row["status"] in COMPLETED and case_key(row["case"]) in failures]
+    if not args.method:
+        selected = [row for row in rows if row["status"] in COMPLETED and case_key(row["case"]) in failures]
     config = run["config"]
     errors = []
     for task in sorted({row["case"]["task_id"] for row in selected}):

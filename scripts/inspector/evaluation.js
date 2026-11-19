@@ -7,6 +7,8 @@ let evaluationAction = false;
 let evaluationGroupsKey;
 let evaluationSelection;
 let evaluationDetailsKey;
+let evaluationActive = false;
+let evaluationClip;
 const expandedEvaluationTasks = new Set(["task5/5", "init0/9"]);
 const evaluationMethods = [
   ["fresh_vla", "Fresh OpenVLA-OFT"],
@@ -157,7 +159,7 @@ function traceChart(points) {
   return figure;
 }
 
-function caseMethod(label, row, url) {
+function caseMethod(label, row, url, clip) {
   const card = node("article", undefined, "evaluation-method");
   const title = node("div", undefined, "evaluation-method-title");
   title.append(node("h3", label));
@@ -167,6 +169,7 @@ function caseMethod(label, row, url) {
   if (!row) return card;
 
   const summary = [`${row.steps} steps`];
+  if (row.planning?.rollout_workers) summary.push(`${row.planning.rollout_workers} rollout workers`);
   if (row.reason) summary.push(row.reason.replaceAll("_", " "));
   if (row.failure_phase) summary.push(row.failure_phase.replaceAll("_", " "));
   card.append(node("p", summary.join(" · ")));
@@ -195,6 +198,30 @@ function caseMethod(label, row, url) {
     link.href = `${url}/trace`;
     link.download = `${row.method}.npz`;
     card.append(link);
+    if (!row.has_video && row.method !== "fresh_vla" && ["success", "failure"].includes(row.status)) {
+      const rendering = clip?.state === "rendering";
+      const blocked = evaluationActive || evaluationClip?.state === "rendering";
+      const text = rendering ? "Rendering clip…" : evaluationActive ? "Pause evaluation to render" : "Render clip";
+      const button = node("button", text, "save-tuning");
+      button.type = "button";
+      button.disabled = blocked;
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        const {group, id} = evaluationSelection;
+        try {
+          await request("/api/evaluation/video", {
+            method: "POST", headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({group, case: id, method: row.method}),
+          });
+          await refreshEvaluation();
+        } catch (error) {
+          button.disabled = false;
+          card.append(node("p", error.message, "error"));
+        }
+      });
+      card.append(button);
+      if (clip?.state === "error") card.append(node("p", clip.error, "error"));
+    }
   }
   return card;
 }
@@ -207,14 +234,17 @@ async function refreshCaseDetails() {
   try {
     const detail = await request(url);
     if (selection !== evaluationSelection) return;
-    const key = JSON.stringify(detail);
+    const clip = evaluationClip?.group === selection.group && evaluationClip.name === selection.id
+      ? evaluationClip : undefined;
+    const key = JSON.stringify([detail, evaluationActive, evaluationClip?.state, clip]);
     if (key === evaluationDetailsKey) return;
     evaluationDetailsKey = key;
     const {task_id, init_state_idx, seed, variant_id} = detail.case;
     panel.replaceChildren(node("h2", variant_id),
                           node("p", `Task ${task_id} · Init ${init_state_idx} · Seed ${seed}`),
                           ...evaluationMethods.map(([method, label]) => caseMethod(
-                            label, detail.methods[method], `${url}/${method}`)));
+                            label, detail.methods[method], `${url}/${method}`,
+                            clip?.method === method ? clip : undefined)));
   } catch (error) {
     if (selection === evaluationSelection) {
       evaluationDetailsKey = undefined;
@@ -231,6 +261,8 @@ async function refreshEvaluation() {
     const completed = groups.reduce((sum, group) => sum + group.local, 0);
     const total = groups.reduce((sum, group) => sum + group.total, 0);
     const active = ["running", "pausing"].includes(state.state);
+    evaluationActive = active;
+    evaluationClip = state.video_job;
     $("evaluation-state").textContent = ({
       ready: "Ready", running: "Running", pausing: "Finishing current case",
       paused: "Paused", interrupted: "Interrupted", error: "Needs attention",
@@ -238,7 +270,7 @@ async function refreshEvaluation() {
     })[state.state] ?? state.state;
     const group = groups.find(item => item.id === state.group);
     $("evaluation-current").textContent = active && state.current
-      ? `${group?.label ?? ""} · Case ${state.index}/${state.total} · ${state.current}`
+      ? `${group?.label ?? ""} · Case ${state.index}/${state.total} · ${state.current} · ${state.rollout_workers} rollout workers`
       : `${completed}/${total} local cases saved`;
     $("evaluation-progress").max = total;
     $("evaluation-progress").value = completed;
