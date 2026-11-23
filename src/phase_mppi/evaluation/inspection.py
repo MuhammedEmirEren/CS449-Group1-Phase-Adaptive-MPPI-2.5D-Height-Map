@@ -205,7 +205,7 @@ def render_replay(env, capture, variant_config, tolerance):
 
 def inspect_case(case, directory, *, mode="compare", allow_provisional=False, limit=None, config_path=None,
                  samples=None, horizon=None, rollout_workers=1, camera_free_worker=False, tuning=None,
-                 defer_video=False):
+                 defer_video=False, reuse_snapshot_decoding=False, cache_table_layer=False):
     """Run one case. Preserve the shared runner's reset and native-success checks."""
     from phase_mppi.environment.variants import load_variant_config
     from phase_mppi.evaluation.inspection_plots import render_plots
@@ -256,9 +256,13 @@ def inspect_case(case, directory, *, mode="compare", allow_provisional=False, li
                     method = PhaseAdaptiveMPPI(config.nominal_run_id, config_path=config_path,
                                                allow_provisional=allow_provisional, on_plan=capture.plan,
                                                samples=samples, horizon=horizon, rollout_workers=rollout_workers,
-                                               camera_free_worker=camera_free_worker or defer, tuning=tuning)
+                                               camera_free_worker=camera_free_worker or defer, tuning=tuning,
+                                               reuse_snapshot_decoding=reuse_snapshot_decoding,
+                                               cache_table_layer=cache_table_layer)
                     update(mppi_parameters=dict(samples=method.config.samples, horizon=method.config.horizon,
                                                 rollout_workers=rollout_workers, tuning=tuning or {},
+                                                reuse_snapshot_decoding=reuse_snapshot_decoding,
+                                                cache_table_layer=cache_table_layer,
                                                 configuration=plain(method.config)))
                 else:
                     method = ReviewReplay(config.nominal_run_id, allow_provisional=allow_provisional)

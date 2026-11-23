@@ -137,6 +137,37 @@ def test_candidate_rollouts_leave_the_live_episode_unchanged(env):
         worker.close()
 
 
+def test_snapshot_decoding_matches_camera_free_stock_rollouts():
+    from phase_mppi.controllers.simulator import LiberoRollouts, disable_candidate_cameras
+
+    case = CaseKey(0, 0, 0, "coordinated_layout/x+0.10")
+    live = open_task_env(0, CONFIG.nominal_run_id)
+    worker = open_task_env(0, CONFIG.nominal_run_id)
+    try:
+        for environment in (live, worker):
+            environment._require_single_env()._ensure_env()
+            disable_candidate_cameras(environment)
+        reset_case(worker, CaseKey(0, 1, 0))
+        _, world, _ = reset_case(live, case)
+        with np.load(TRAJECTORY, allow_pickle=False) as data:
+            prefix = data["actions"][:6]
+        sequences = np.stack((prefix, prefix.copy(), prefix.copy()))
+        sequences[1:, :, 0] += np.array([.02, -.03])[:, None]
+        sequences = np.clip(sequences, world.controller.low, world.controller.high)
+        stock = LiberoRollouts(live, worker)
+        cached = LiberoRollouts(live, worker, reuse_snapshot_decoding=True)
+        assert stock.preflight(world, prefix) == cached.preflight(world, prefix)
+        expected, before = stock._predict(world, sequences, check_snapshots=True)
+        actual, after = cached._predict(world, sequences[::-1], check_snapshots=True)
+        assert before == after[::-1]
+        for field in ("ee_xyz", "ee_quat_xyzw", "gripper_qpos", "lengths", "failed",
+                      "exact_collision_checked"):
+            assert getattr(expected, field).tobytes() == getattr(actual, field)[::-1].tobytes()
+    finally:
+        worker.close()
+        live.close()
+
+
 @pytest.mark.parametrize("task_id,variant,camera_free", [
     (0, "coordinated_layout/x+0.10", False),
     (7, "goal_only/x+0.05", True),

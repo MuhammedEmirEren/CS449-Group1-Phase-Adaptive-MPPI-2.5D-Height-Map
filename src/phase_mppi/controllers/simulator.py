@@ -3,6 +3,7 @@
 import random
 from concurrent.futures import ProcessPoolExecutor
 from copy import deepcopy
+from functools import partial
 from multiprocessing import get_context
 from multiprocessing.util import Finalize
 
@@ -48,7 +49,7 @@ def disable_candidate_cameras(env):
 
 
 def _predict_on_worker(worker, live, sequences, robot, rng, tolerance, check_snapshots,
-                       reuse_forward=True):
+                       reuse_forward=True, reuse_snapshot_decoding=False):
     """Evaluate a candidate batch using a full restore before each trajectory."""
     worker_snapshot = _capture(worker)
     if worker_snapshot.runtime_state is None:
@@ -59,8 +60,13 @@ def _predict_on_worker(worker, live, sequences, robot, rng, tolerance, check_sna
     lengths, failed, snapshots = np.zeros(k, dtype=int), np.zeros(k, dtype=bool), []
     try:
         step_candidate = candidate_step(worker) if reuse_forward else worker.step
+        if reuse_snapshot_decoding and not worker._require_single_env().camera_name:
+            from phase_mppi.controllers.snapshot_decoding import prepare_restore
+            restore_candidate = prepare_restore(live, absolute_tolerance=tolerance)
+        else:
+            restore_candidate = partial(_restore, snapshot=live, tolerance=tolerance)
         for index, sequence in enumerate(sequences):
-            restored = _restore(worker, live, tolerance)["robot_state"]
+            restored = restore_candidate(worker)["robot_state"]
             np.testing.assert_allclose(restored["eef"]["pos"], robot[0], atol=tolerance, rtol=0)
             np.testing.assert_allclose(restored["eef"]["quat"], robot[1], atol=tolerance, rtol=0)
             if robot[2] is not None:
@@ -188,7 +194,8 @@ class _NativeRollouts:
 class LiberoRollouts(_NativeRollouts):
     """Run candidate trajectories serially in one private simulator."""
 
-    def __init__(self, live_env, worker_env, *, tolerance=1e-7, reuse_forward=True):
+    def __init__(self, live_env, worker_env, *, tolerance=1e-7, reuse_forward=True,
+                 reuse_snapshot_decoding=False):
         if (live_env is worker_env or live_env._get_robosuite_environment().sim
                 is worker_env._get_robosuite_environment().sim):
             raise ValueError("candidate rollouts require a separate private simulator")
@@ -197,30 +204,32 @@ class LiberoRollouts(_NativeRollouts):
         super().__init__(live_env, tolerance)
         self.worker = worker_env
         self.reuse_forward = reuse_forward
+        self.reuse_snapshot_decoding = reuse_snapshot_decoding
 
     def _roll_batch(self, live, sequences, robot, rng, check_snapshots):
         return _predict_on_worker(self.worker, live, sequences, robot, rng, self.tolerance,
-                                  check_snapshots, self.reuse_forward)
+                                  check_snapshots, self.reuse_forward, self.reuse_snapshot_decoding)
 
 
 class ParallelLiberoRollouts(_NativeRollouts):
     """Reuse isolated simulator processes and return their results in candidate order."""
 
     def __init__(self, live_env, case, workers, *, camera_free=False, tolerance=1e-7,
-                 reuse_forward=True):
+                 reuse_forward=True, reuse_snapshot_decoding=False):
         if type(workers) is not int or not 2 <= workers <= MAX_CPU_WORKERS:
             raise ValueError(f"parallel prediction needs 2 to {MAX_CPU_WORKERS} workers")
         super().__init__(live_env, tolerance)
         self.workers = workers
         self.reuse_forward = reuse_forward
+        self.reuse_snapshot_decoding = reuse_snapshot_decoding
         self.pool = ProcessPoolExecutor(
             max_workers=workers, mp_context=get_context("spawn"), initializer=_open_process_worker,
             initargs=(live_env.config, _spec(live_env), case.init_state_idx, case.seed, camera_free))
 
     def _roll_batch(self, live, sequences, robot, rng, check_snapshots):
         chunks = np.array_split(sequences, min(self.workers, len(sequences)))
-        tasks = ((live, chunk, robot, rng, self.tolerance, check_snapshots, self.reuse_forward)
-                 for chunk in chunks)
+        tasks = ((live, chunk, robot, rng, self.tolerance, check_snapshots, self.reuse_forward,
+                  self.reuse_snapshot_decoding) for chunk in chunks)
         batches, fingerprints = zip(*self.pool.map(_predict_in_process, tasks))
         arrays = {name: np.concatenate([getattr(batch, name) for batch in batches]) for name in (
             "ee_xyz", "ee_quat_xyzw", "gripper_qpos", "lengths", "failed", "exact_collision_checked")}

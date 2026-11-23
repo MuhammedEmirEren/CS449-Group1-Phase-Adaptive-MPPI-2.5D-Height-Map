@@ -1,11 +1,14 @@
 import json
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
 from heightmap_fixtures import DOWN, TABLE_Z, TASK, Decision, Held, config, rot_x, rot_z, scene
-from phase_mppi.heightmaps import TaskSpec, build_map, clearance_features, load_config, refresh_map
+from phase_mppi.heightmaps import (
+    TableLayerCache, TaskSpec, build_map, clearance_features, load_config, refresh_map,
+)
 from phase_mppi.heightmaps.clearance import gripper_points_ee, quat_xyzw_to_matrix
 from phase_mppi.heightmaps.heightmap import box_column
 from phase_mppi.heightmaps.diagnostics import shift_check
@@ -29,6 +32,32 @@ def test_grid_metadata_and_empty_table(height_map):
     assert at(height_map, 0.4, -0.4) == pytest.approx(TABLE_Z)
     assert height_map.layer_names[0] == "table"
     assert dict(height_map.roles) == {"bowl": "bowl", "plate": "plate", "support": "table"}
+
+
+def test_table_cache_matches_full_builds_and_invalidates_on_table_or_grid_change():
+    cache = TableLayerCache()
+    original = build_map(scene(), TASK, table_cache=cache)
+    entry = cache._entry
+    moved_bowl = scene().translate_object("bowl", (.1, .02, 0))
+    refreshed, report = refresh_map(original, moved_bowl, TASK, table_cache=cache)
+    assert report["rebuilt"] and cache._entry is entry
+
+    moved_table = moved_bowl.translate_object("table", (.01, 0, 0))
+    rotated_table = scene(table_collision={"rot": rot_z(.03), "size": (.52, .6, .025)})
+    for current, settings, cached in (
+        (moved_bowl, original.config, refreshed),
+        (moved_table, original.config, None),
+        (rotated_table, original.config, None),
+        (rotated_table, replace(original.config, resolution_m=.01), None),
+    ):
+        if cached is None:
+            previous = cache._entry
+            cached = build_map(current, TASK, settings, table_cache=cache)
+            assert cache._entry is not previous
+        fresh = build_map(current, TASK, settings)
+        assert fresh.summary() == cached.summary()
+        for name in ("layers", "valid", "overhang", "height", "label"):
+            assert getattr(fresh, name).tobytes() == getattr(cached, name).tobytes()
 
 
 def test_box_tops_and_labels(height_map):

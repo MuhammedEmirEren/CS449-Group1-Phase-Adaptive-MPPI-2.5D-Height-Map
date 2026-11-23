@@ -112,7 +112,7 @@ class PhaseAdaptiveMPPI(NominalReplay):
 
     def __init__(self, run_id, *, config_path=None, allow_provisional=False, on_plan=None,
                  samples=None, horizon=None, rollout_workers=1, camera_free_worker=False, tuning=None,
-                 reuse_forward=True):
+                 reuse_forward=True, reuse_snapshot_decoding=False, cache_table_layer=False):
         from phase_mppi.phases.configuration import load_configuration
 
         super().__init__(run_id, allow_provisional=allow_provisional)
@@ -122,6 +122,8 @@ class PhaseAdaptiveMPPI(NominalReplay):
         self.rollout_workers = rollout_workers
         self.camera_free_worker = camera_free_worker
         self.reuse_forward = reuse_forward
+        self.reuse_snapshot_decoding = reuse_snapshot_decoding
+        self.cache_table_layer = cache_table_layer
         self.phase_config = load_configuration(REPO / "configs/phases")
         self.on_plan = on_plan
         self.worker = self.backend = self.reference = self.source = None
@@ -130,6 +132,8 @@ class PhaseAdaptiveMPPI(NominalReplay):
         return dict(name=self.name, nominal_run_id=self.run_id, backend="mujoco",
                     rollout_workers=self.rollout_workers, camera_free_worker=self.camera_free_worker,
                     reuse_forward=self.reuse_forward,
+                    reuse_snapshot_decoding=self.reuse_snapshot_decoding,
+                    cache_table_layer=self.cache_table_layer,
                     samples=self.config.samples, horizon=self.config.horizon,
                     controller_config_sha256=self.config.sha256,
                     phase_config_sha256=self.phase_config.sha256,
@@ -168,13 +172,14 @@ class PhaseAdaptiveMPPI(NominalReplay):
         from phase_mppi.controllers import MPPI, LiberoRollouts
         from phase_mppi.controllers.simulator import ParallelLiberoRollouts, disable_candidate_cameras
         from phase_mppi.environment.nominal import reset_fixed
-        from phase_mppi.heightmaps import task_from_sim
+        from phase_mppi.heightmaps import TableLayerCache, task_from_sim
         from phase_mppi.phases import FSM
         from phase_mppi.phases.live import LivePhaseObservations
         from phase_mppi.phases.providers import build_components
         from robometer_mppi.libero.environment import LiberoEnvironment
 
         self.world, self.index, self.phase, self.height_map = world, 0, None, None
+        self._table_cache = TableLayerCache() if self.cache_table_layer else None
         self.last_action = self.last_time = None
         self.task = task_from_sim(env, case.task_id)
         self.observer = LivePhaseObservations(env, world, self.source)
@@ -185,7 +190,7 @@ class PhaseAdaptiveMPPI(NominalReplay):
         if self.rollout_workers > 1:
             self.backend = ParallelLiberoRollouts(
                 env, case, self.rollout_workers, camera_free=self.camera_free_worker,
-                reuse_forward=self.reuse_forward)
+                reuse_forward=self.reuse_forward, reuse_snapshot_decoding=self.reuse_snapshot_decoding)
         else:
             py_rng, np_rng = random.getstate(), np.random.get_state()
             try:
@@ -196,7 +201,9 @@ class PhaseAdaptiveMPPI(NominalReplay):
             finally:
                 random.setstate(py_rng)
                 np.random.set_state(np_rng)
-            self.backend = LiberoRollouts(env, self.worker, reuse_forward=self.reuse_forward)
+            self.backend = LiberoRollouts(
+                env, self.worker, reuse_forward=self.reuse_forward,
+                reuse_snapshot_decoding=self.reuse_snapshot_decoding)
         self.controller = MPPI(self.backend, self.config, allow_provisional=self.allow_provisional)
         self.preflight = None
         self.reference_hold_actions = {}
@@ -246,8 +253,10 @@ class PhaseAdaptiveMPPI(NominalReplay):
                     reference_mode=mode if action is not None else "recorded"))
             return Decision(action, reason, timings_s=timings, phase=phase, planning=planning)
         tick = perf_counter()
-        self.height_map = (build_map(self.world.scene, self.task) if self.height_map is None else
-                           refresh_map(self.height_map, self.world.scene, self.task)[0])
+        self.height_map = (build_map(self.world.scene, self.task, table_cache=self._table_cache)
+                           if self.height_map is None else refresh_map(
+                               self.height_map, self.world.scene, self.task,
+                               table_cache=self._table_cache)[0])
         timings["map"] = perf_counter() - tick
         counters = {}
         tick = perf_counter()
@@ -299,3 +308,4 @@ class PhaseAdaptiveMPPI(NominalReplay):
                 self.backend.close()
         finally:
             self.worker = self.backend = None
+            self._table_cache = None

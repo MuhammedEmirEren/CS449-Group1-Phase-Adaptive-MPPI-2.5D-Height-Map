@@ -41,7 +41,8 @@ SOURCES = ("src/phase_mppi/evaluation/ledger.py", "src/phase_mppi/evaluation/met
            "src/phase_mppi/evaluation/traces.py")
 MPPI_SOURCES = tuple(str(p.relative_to(REPO).as_posix()) for pattern in (
     "src/phase_mppi/controllers/*.py", "src/phase_mppi/phases/*.py", "src/phase_mppi/heightmaps/*.py",
-) for p in sorted(REPO.glob(pattern))) + ("src/phase_mppi/evaluation/mppi_method.py",)
+) for p in sorted(REPO.glob(pattern))) + ("src/phase_mppi/evaluation/mppi_method.py",
+                                        "third_party/legacy_adapters/task0_trial/state.py")
 
 
 def build_methods(names, config, args):
@@ -62,7 +63,8 @@ def build_methods(names, config, args):
             methods.append(PhaseAdaptiveMPPI(config.nominal_run_id, config_path=args.mppi_config,
                 allow_provisional=args.allow_provisional or config.allow_provisional_references,
                 rollout_workers=args.rollout_workers, camera_free_worker=args.camera_free_worker,
-                reuse_forward=args.reuse_forward))
+                reuse_forward=args.reuse_forward, reuse_snapshot_decoding=args.reuse_snapshot_decoding,
+                cache_table_layer=args.cache_table_layer))
         else:
             raise SystemExit(f"unknown method {name!r}")
     return methods
@@ -87,6 +89,10 @@ def main(argv=None):
                         help="skip RGB rendering inside MPPI candidate simulators")
     parser.add_argument("--no-reuse-forward", dest="reuse_forward", action="store_false",
                         help="use both stock robosuite forward passes in MPPI candidates")
+    parser.add_argument("--reuse-snapshot-decoding", action=argparse.BooleanOptionalAction,
+                        default=False, help="reuse decoded arrays within each camera-free worker batch")
+    parser.add_argument("--cache-table-layer", action=argparse.BooleanOptionalAction,
+                        default=False, help="reuse the table raster when its exact geometry matches")
     parser.add_argument("--policy-factory",
                         help="module:function returning (policy, identity dict) for fresh_vla")
     parser.add_argument("--allow-provisional", action="store_true",

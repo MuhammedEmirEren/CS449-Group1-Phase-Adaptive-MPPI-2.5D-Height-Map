@@ -292,7 +292,24 @@ def _table_frame(scene, geoms):
     return float(tops[best]), boxes[best]
 
 
-def build_map(scene: SceneGeometry, task: TaskSpec, config: HeightMapConfig | None = None):
+@dataclass(frozen=True)
+class _TableLayer:
+    key: tuple
+    heights: np.ndarray
+    counts: tuple
+    fallback: tuple
+    outside: tuple
+
+
+class TableLayerCache:
+    """Keep one exact table raster for the current episode."""
+
+    def __init__(self):
+        self._entry: _TableLayer | None = None
+
+
+def build_map(scene: SceneGeometry, task: TaskSpec, config: HeightMapConfig | None = None, *,
+              table_cache: TableLayerCache | None = None):
     """Rasterize the current collision geometry into a layered 2.5D height map."""
     if not isinstance(scene, SceneGeometry) or not isinstance(task, TaskSpec):
         raise TypeError("build_map requires SceneGeometry and TaskSpec")
@@ -312,6 +329,15 @@ def build_map(scene: SceneGeometry, task: TaskSpec, config: HeightMapConfig | No
     nx = int(math.ceil((bounds[1] - bounds[0]) / res - 1e-9))
     ny = int(math.ceil((bounds[3] - bounds[2]) / res - 1e-9))
     x0, y0 = bounds[0], bounds[2]
+    table_key, cached_table = None, None
+    if table_cache is not None:
+        geoms = groups[TABLE]
+        table_key = (nx, ny, S, np.array([x0, y0, res]).tobytes(),
+                     tuple(scene.geom_names[g] for g in geoms),
+                     *(data[geoms].tobytes() for data in (
+                         scene.geom_type, scene.geom_size, scene.geom_xpos, scene.geom_xmat)))
+        if table_cache._entry is not None and table_cache._entry.key == table_key:
+            cached_table = table_cache._entry
     nbins = int(math.ceil(config.max_object_height_m / res))
     gap_bins = int(math.ceil(config.overhang_min_gap_m / res - 1e-9))
     layers = np.full((len(names), nx, ny), -np.inf)
@@ -324,6 +350,12 @@ def build_map(scene: SceneGeometry, task: TaskSpec, config: HeightMapConfig | No
     owner = np.full((nx, ny, nbins), -1, dtype=np.int16)
     bins = np.arange(nbins)
     for li, name in enumerate(names):
+        if name == TABLE and cached_table is not None:
+            layers[li] = cached_table.heights
+            counts.update(cached_table.counts)
+            fallback.extend(cached_table.fallback)
+            outside.extend(cached_table.outside)
+            continue
         for g in groups[name]:
             half, how = primitive_box(int(scene.geom_type[g]), scene.geom_size[g])
             counts[how] = counts.get(how, 0) + 1
@@ -360,6 +392,9 @@ def build_map(scene: SceneGeometry, task: TaskSpec, config: HeightMapConfig | No
                           & (bins <= np.ceil((c_high - table_z) / res) - 1))
                 block = owner[i0:i1, j0:j1]
                 block[inside] = li
+        if name == TABLE and table_cache is not None:
+            table_cache._entry = _TableLayer(table_key, _frozen_array(layers[li]),
+                                             tuple(counts.items()), tuple(fallback), tuple(outside))
     # An undercut is a free gap of at least gap_bins, bounded below by the table or other
     # geometry, directly beneath occupied bins; the layer owning that ceiling is flagged.
     # Free space under an object resting on another layer is not a gap.
@@ -407,7 +442,8 @@ def build_map(scene: SceneGeometry, task: TaskSpec, config: HeightMapConfig | No
         config=config)
 
 
-def refresh_map(height_map: HeightMap, scene: SceneGeometry, task: TaskSpec | None = None):
+def refresh_map(height_map: HeightMap, scene: SceneGeometry, task: TaskSpec | None = None, *,
+                table_cache: TableLayerCache | None = None):
     """Rebuild when any layer pose changed or the scene changed; never keep stale cells.
 
     Robot motion alone does not trigger a rebuild. Returns (map, report); the same map
@@ -417,10 +453,10 @@ def refresh_map(height_map: HeightMap, scene: SceneGeometry, task: TaskSpec | No
     task = task or TaskSpec(height_map.task_id, height_map.roles["bowl"],
                             height_map.roles["plate"], height_map.roles["support"])
     if scene.case is not None and height_map.source["case"] not in (None, scene.case.to_dict()):
-        return build_map(scene, task, height_map.config), dict(rebuilt=True, moved={},
-                                                               reason="different case/variant")
+        return build_map(scene, task, height_map.config, table_cache=table_cache), dict(
+            rebuilt=True, moved={}, reason="different case/variant")
     moved = height_map.changed_layers(scene)
     if not moved:
         return height_map, dict(rebuilt=False, moved={}, reason="no layer pose changed")
-    return build_map(scene, task, height_map.config), dict(rebuilt=True, moved=moved,
-                                                           reason="layer pose change")
+    return build_map(scene, task, height_map.config, table_cache=table_cache), dict(
+        rebuilt=True, moved=moved, reason="layer pose change")

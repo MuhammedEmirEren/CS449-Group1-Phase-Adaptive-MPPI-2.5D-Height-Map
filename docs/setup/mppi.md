@@ -149,6 +149,19 @@ pass immediately preceding a single-arm OSC controller refresh. The native
 step sequence and forced restores still run. Other simulator builds and
 controllers use the stock path. For a stock comparison in the evaluator,
 pass `--no-reuse-forward`. The method identity records this setting.
+
+Two independent experiments are off by default in `scripts/evaluate_cases.py`
+and `scripts/inspect_case.py`.
+
+- `--reuse-snapshot-decoding` decodes each packed rollout array once per worker
+  batch and gives each candidate its own writable copy. It applies only to
+  camera-free workers. Use it with `--camera-free-worker`.
+- `--cache-table-layer` reuses the table raster when the exact table geometry
+  and grid match. Moving objects and overhangs are rasterized as usual.
+
+Omit the switches or pass `--no-reuse-snapshot-decoding --no-cache-table-layer`
+to turn both off. You can also turn either one off by itself. The inspector
+passes its launch settings to MPPI runs started from the browser.
 Preflight is required again after every case/reset change, and its cost is
 reported separately. Parallel workers run in separate processes because host
 RNG is process-global.

@@ -58,11 +58,14 @@ def catalog():
 
 
 class InspectorServer(ThreadingHTTPServer):
-    def __init__(self, address, output, config_path, camera_free_worker):
+    def __init__(self, address, output, config_path, camera_free_worker, *,
+                 reuse_snapshot_decoding=False, cache_table_layer=False):
         super().__init__(address, InspectorHandler)
         self.output = output
         self.config_path = config_path.resolve() if config_path is not None else None
         self.camera_free_worker = camera_free_worker
+        self.reuse_snapshot_decoding = reuse_snapshot_decoding
+        self.cache_table_layer = cache_table_layer
         self.lock = Lock()
         self.active = None
         self.evaluation = EvaluationCampaign()
@@ -143,6 +146,10 @@ class InspectorServer(ThreadingHTTPServer):
                 command.append("--allow-provisional")
             if self.camera_free_worker:
                 command.append("--camera-free-worker")
+            if self.reuse_snapshot_decoding:
+                command.append("--reuse-snapshot-decoding")
+            if self.cache_table_layer:
+                command.append("--cache-table-layer")
             if defer_video:
                 command.append("--defer-video")
             with (directory / "run.log").open("wb") as log:
@@ -495,6 +502,10 @@ def main(argv=None):
                         default=1, help="private CPU simulators for MPPI rollouts")
     parser.add_argument("--allow-provisional", action="store_true")
     parser.add_argument("--camera-free-worker", action="store_true")
+    parser.add_argument("--reuse-snapshot-decoding", action=argparse.BooleanOptionalAction,
+                        default=False, help="reuse decoded arrays within each camera-free worker batch")
+    parser.add_argument("--cache-table-layer", action=argparse.BooleanOptionalAction,
+                        default=False, help="reuse the table raster when its exact geometry matches")
     parser.add_argument("--output", type=Path, default=REPO / "outputs/inspection")
     parser.add_argument("--existing-output", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
@@ -520,14 +531,17 @@ def main(argv=None):
         inspect_case(case, output, mode=args.mode, allow_provisional=args.allow_provisional,
                      limit=args.limit, config_path=args.mppi_config, samples=args.samples, horizon=args.horizon,
                      rollout_workers=args.rollout_workers, camera_free_worker=args.camera_free_worker,
-                     tuning=args.mppi_tuning, defer_video=args.defer_video)
+                     tuning=args.mppi_tuning, defer_video=args.defer_video,
+                     reuse_snapshot_decoding=args.reuse_snapshot_decoding,
+                     cache_table_layer=args.cache_table_layer)
         return
     if (args.samples is not None or args.horizon is not None or args.mppi_tuning is not None
             or args.rollout_workers != 1 or args.defer_video):
         parser.error("Per-run MPPI options require --task in CLI mode")
     output.mkdir(parents=True, exist_ok=True)
     with InspectorServer(("127.0.0.1", args.port), output, args.mppi_config,
-                         args.camera_free_worker) as server:
+                         args.camera_free_worker, reuse_snapshot_decoding=args.reuse_snapshot_decoding,
+                         cache_table_layer=args.cache_table_layer) as server:
         print(f"LIBERO inspector: http://127.0.0.1:{server.server_port}", flush=True)
         print(f"Inspection outputs: {output}", flush=True)
         try:
