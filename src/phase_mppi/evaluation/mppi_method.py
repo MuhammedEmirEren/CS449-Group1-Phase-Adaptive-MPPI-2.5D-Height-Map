@@ -111,7 +111,8 @@ class PhaseAdaptiveMPPI(NominalReplay):
     name = "phase_adaptive_mppi"
 
     def __init__(self, run_id, *, config_path=None, allow_provisional=False, on_plan=None,
-                 samples=None, horizon=None, rollout_workers=1, camera_free_worker=False, tuning=None):
+                 samples=None, horizon=None, rollout_workers=1, camera_free_worker=False, tuning=None,
+                 reuse_forward=True):
         from phase_mppi.phases.configuration import load_configuration
 
         super().__init__(run_id, allow_provisional=allow_provisional)
@@ -120,6 +121,7 @@ class PhaseAdaptiveMPPI(NominalReplay):
             raise ValueError(f"CPU workers must be an integer from 1 to {MAX_CPU_WORKERS}")
         self.rollout_workers = rollout_workers
         self.camera_free_worker = camera_free_worker
+        self.reuse_forward = reuse_forward
         self.phase_config = load_configuration(REPO / "configs/phases")
         self.on_plan = on_plan
         self.worker = self.backend = self.reference = self.source = None
@@ -127,6 +129,7 @@ class PhaseAdaptiveMPPI(NominalReplay):
     def identity(self):
         return dict(name=self.name, nominal_run_id=self.run_id, backend="mujoco",
                     rollout_workers=self.rollout_workers, camera_free_worker=self.camera_free_worker,
+                    reuse_forward=self.reuse_forward,
                     samples=self.config.samples, horizon=self.config.horizon,
                     controller_config_sha256=self.config.sha256,
                     phase_config_sha256=self.phase_config.sha256,
@@ -181,7 +184,8 @@ class PhaseAdaptiveMPPI(NominalReplay):
                        reference_hold_phases=self.config.reference_hold_phases)
         if self.rollout_workers > 1:
             self.backend = ParallelLiberoRollouts(
-                env, case, self.rollout_workers, camera_free=self.camera_free_worker)
+                env, case, self.rollout_workers, camera_free=self.camera_free_worker,
+                reuse_forward=self.reuse_forward)
         else:
             py_rng, np_rng = random.getstate(), np.random.get_state()
             try:
@@ -192,7 +196,7 @@ class PhaseAdaptiveMPPI(NominalReplay):
             finally:
                 random.setstate(py_rng)
                 np.random.set_state(np_rng)
-            self.backend = LiberoRollouts(env, self.worker)
+            self.backend = LiberoRollouts(env, self.worker, reuse_forward=self.reuse_forward)
         self.controller = MPPI(self.backend, self.config, allow_provisional=self.allow_provisional)
         self.preflight = None
         self.reference_hold_actions = {}

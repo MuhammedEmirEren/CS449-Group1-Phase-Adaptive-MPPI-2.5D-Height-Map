@@ -144,9 +144,14 @@ lengths/failures and complete terminal snapshot hashes, and checks that live sta
 and host RNG are unchanged. Every candidate restores the full live snapshot into
 the private worker, including controller/sensor state and Python/NumPy RNG. The
 worker's original snapshot and host RNG are restored even after a step error.
-There is no physics-only shortcut requiring a different stepping-equivalence test.
+On the pinned LIBERO-Spatial runtime, private rollout steps reuse the forward
+pass immediately preceding a single-arm OSC controller refresh. The native
+step sequence and forced restores still run. Other simulator builds and
+controllers use the stock path. For a stock comparison in the evaluator,
+pass `--no-reuse-forward`. The method identity records this setting.
 Preflight is required again after every case/reset change, and its cost is
-reported separately. The adapter is serial because host RNG is process-global.
+reported separately. Parallel workers run in separate processes because host
+RNG is process-global.
 Simulator/surrogate step counters count environment control steps (one env.step
 per action), not the lower-level MuJoCo integration substeps inside each action.
 

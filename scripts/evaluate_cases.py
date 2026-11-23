@@ -61,7 +61,8 @@ def build_methods(names, config, args):
 
             methods.append(PhaseAdaptiveMPPI(config.nominal_run_id, config_path=args.mppi_config,
                 allow_provisional=args.allow_provisional or config.allow_provisional_references,
-                rollout_workers=args.rollout_workers, camera_free_worker=args.camera_free_worker))
+                rollout_workers=args.rollout_workers, camera_free_worker=args.camera_free_worker,
+                reuse_forward=args.reuse_forward))
         else:
             raise SystemExit(f"unknown method {name!r}")
     return methods
@@ -84,6 +85,8 @@ def main(argv=None):
                         default=1, help="private CPU simulators for MPPI rollouts")
     parser.add_argument("--camera-free-worker", action="store_true",
                         help="skip RGB rendering inside MPPI candidate simulators")
+    parser.add_argument("--no-reuse-forward", dest="reuse_forward", action="store_false",
+                        help="use both stock robosuite forward passes in MPPI candidates")
     parser.add_argument("--policy-factory",
                         help="module:function returning (policy, identity dict) for fresh_vla")
     parser.add_argument("--allow-provisional", action="store_true",
