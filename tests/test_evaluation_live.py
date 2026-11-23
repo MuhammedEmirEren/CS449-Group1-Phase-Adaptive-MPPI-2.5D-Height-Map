@@ -135,3 +135,77 @@ def test_candidate_rollouts_leave_the_live_episode_unchanged(env):
         np.testing.assert_allclose(batch.ee_xyz[2], executed, atol=1e-7, rtol=0)
     finally:
         worker.close()
+
+
+@pytest.mark.parametrize("task_id,variant,camera_free", [
+    (0, "coordinated_layout/x+0.10", False),
+    (7, "goal_only/x+0.05", True),
+])
+def test_forward_reuse_matches_stock_candidates(task_id, variant, camera_free):
+    from cProfile import Profile
+
+    from phase_mppi.controllers.forward_reuse import _validated_runtime, candidate_step
+    from phase_mppi.controllers.simulator import LiberoRollouts, disable_candidate_cameras
+    from phase_mppi.environment.cases import read_world_state
+
+    if not _validated_runtime():
+        pytest.skip("forward reuse requires the pinned LIBERO-Spatial simulator")
+    case = CaseKey(task_id, 0, 0, variant)
+    trace = REPO / "data/evaluation/libero-spatial-108/traces/phase_adaptive_mppi" / (
+        f"task{task_id:02d}_init000_seed0_{variant.replace('/', '_')}.npz")
+    with np.load(trace, allow_pickle=False) as data:
+        actions, phases = data["actions"], data["action_phase"]
+    live = open_task_env(task_id, CONFIG.nominal_run_id)
+    worker = open_task_env(task_id, CONFIG.nominal_run_id)
+    try:
+        if camera_free:
+            for environment in (live, worker):
+                environment._require_single_env()._ensure_env()
+                disable_candidate_cameras(environment)
+        reset_case(worker, case)
+        _, state, _ = reset_case(live, case)
+        assert candidate_step(worker) != worker.step
+        native = LiberoRollouts(live, worker, reuse_forward=False)
+        fast = LiberoRollouts(live, worker)
+        assert native.preflight(state, actions[:3]) == fast.preflight(state, actions[:3])
+
+        place = int(np.flatnonzero(phases == "PLACE")[0])
+        ticks = {0, place, len(actions) - 2}
+        for index, action in enumerate(actions):
+            if index in ticks:
+                prefix = actions[index:index + 5]
+                if len(prefix) < 5:
+                    prefix = np.concatenate((prefix, np.repeat(prefix[-1:], 5 - len(prefix), 0)))
+                sequences = np.stack((prefix, prefix.copy()))
+                sequences[1, 0, 0] = np.clip(sequences[1, 0, 0] + .02,
+                                             state.controller.low[0], state.controller.high[0])
+                if index == 0:
+                    with Profile() as stock_profile:
+                        stock, snapshots = native._predict(state, sequences, check_snapshots=True)
+                    with Profile() as reuse_profile:
+                        reused, reverse = fast._predict(state, sequences[::-1], check_snapshots=True)
+                    forwards = [sum(entry.callcount for entry in profile.getstats()
+                                    if "mujoco._functions.mj_forward" in str(entry.code))
+                                for profile in (stock_profile, reuse_profile)]
+                    base = worker._get_robosuite_environment()
+                    substeps = int(base.control_timestep / base.model_timestep)
+                    assert forwards[0] - forwards[1] == substeps * stock.lengths.sum()
+                else:
+                    stock, snapshots = native._predict(state, sequences, check_snapshots=True)
+                    reused, reverse = fast._predict(state, sequences[::-1], check_snapshots=True)
+                assert snapshots == reverse[::-1]
+                for field in ("ee_xyz", "ee_quat_xyzw", "gripper_qpos", "lengths", "failed",
+                              "exact_collision_checked"):
+                    expected, actual = getattr(stock, field), getattr(reused, field)[::-1]
+                    assert (expected.shape, expected.dtype) == (actual.shape, actual.dtype)
+                    assert expected.tobytes() == actual.tobytes(), (index, field)
+                if index == max(ticks):
+                    assert stock.lengths[0] == 2
+                    break
+            obs, _, terminated, truncated, _ = live.step(action)
+            assert not (terminated or truncated)
+            if index + 1 in ticks:
+                state = read_world_state(live, obs, case, state.reset_hash)
+    finally:
+        live.close()
+        worker.close()

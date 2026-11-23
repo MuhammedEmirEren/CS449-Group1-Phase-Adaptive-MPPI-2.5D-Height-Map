@@ -19,15 +19,17 @@ def candidate_step(worker):
         return worker.step
 
     import mujoco
-    from libero.libero.envs.problems.libero_tabletop_manipulation import (
-        Libero_Tabletop_Manipulation,
-    )
     from robosuite.controllers.osc import OperationalSpaceController
     from robosuite.robots.single_arm import SingleArm
     from robosuite.utils.binding_utils import MjSim
 
     env = worker._get_robosuite_environment()
-    if type(env) is not Libero_Tabletop_Manipulation or len(env.robots) != 1:
+    # hf-libero registers this class lazily. The exported name can still be
+    # None in the package namespace from before the LeRobot backend opened.
+    env_type = type(env)
+    if ((env_type.__module__, env_type.__qualname__) != (
+            "libero.libero.envs.problems.libero_tabletop_manipulation",
+            "Libero_Tabletop_Manipulation") or len(env.robots) != 1):
         return worker.step
     robot = env.robots[0]
     controller, sim = robot.controller, env.sim
