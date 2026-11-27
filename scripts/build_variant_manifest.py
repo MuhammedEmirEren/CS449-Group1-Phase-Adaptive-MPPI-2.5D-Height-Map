@@ -104,10 +104,10 @@ def identity_row(case):
                 family=spec.family if spec else NOMINAL, axis=spec.axis if spec else None)
 
 
-def run_case(env, case, config, baseline, repeat):
+def run_case(env, case, config, baseline, repeat, *, capture_frame=True):
     started = time.perf_counter()
     obs, report = apply_variant(env, case, config)
-    frame = env.agent_frame(obs).copy()
+    frame = env.agent_frame(obs).copy() if capture_frame else None
     validation = validate_variant(env, report, config, baseline=baseline)
     row = dict(identity_row(case),
                requested_shift_m=list(report.requested_shift_m), status=validation["status"],
@@ -149,6 +149,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id", default="20261019T210917210892Z",
                         help="nominal run whose run_config sets image size and fps")
+    parser.add_argument("--shifts-m", type=float, nargs="+",
+                        help="screen different shifts with the existing validation thresholds")
     parser.add_argument("--output", type=Path,
                         default=REPO / "outputs/variants" / datetime.now().strftime("%Y%m%dT%H%M%S"))
     parser.add_argument("--tasks", type=int, nargs="*", default=list(range(10)))
@@ -156,19 +158,30 @@ def main(argv=None):
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--no-repeat", action="store_true", help="skip the repeat-reset check")
     parser.add_argument("--no-figures", action="store_true")
+    parser.add_argument("--no-rgb", action="store_true", help="screen using state observations only")
     args = parser.parse_args(argv)
+    if args.no_rgb and not args.no_figures:
+        parser.error("--no-rgb requires --no-figures")
     if args.output.exists():
         raise SystemExit(f"output directory exists: {args.output}")
     (args.output / "figures").mkdir(parents=True)
     run_config = json.loads((REPO / "data/nominal" / args.run_id / "run_config.json")
                             .read_text(encoding="utf-8"))
     config, identity = load_variant_config(), runtime_identity()
-    specs = enumerate_specs(config)
+    specs = enumerate_specs(config) if args.shifts_m is None else [
+        VariantSpec(family, axis, shift)
+        for family in config.families for axis in config.axes for shift in args.shifts_m
+    ]
     rows = []
     with (args.output / "manifest.jsonl").open("w", encoding="utf-8", newline="\n") as stream:
         for task in args.tasks:
             env = open_env(task, run_config)
             try:
+                if args.no_rgb:
+                    from phase_mppi.controllers.simulator import disable_candidate_cameras
+
+                    env.reset(seed=args.seed)
+                    disable_candidate_cameras(env)
                 for init in args.inits:
                     nominal = CaseKey(task, init, args.seed)
                     baseline = nominal_baseline(env, nominal, config)
@@ -176,7 +189,8 @@ def main(argv=None):
                     for variant_id in [NOMINAL] + [s.variant_id for s in specs]:
                         case = CaseKey(task, init, args.seed, variant_id)
                         try:
-                            row, frame = run_case(env, case, config, baseline, not args.no_repeat)
+                            row, frame = run_case(env, case, config, baseline, not args.no_repeat,
+                                                  capture_frame=not args.no_figures)
                         except Exception as error:  # recorded per case; the run continues
                             row = dict(identity_row(case), status="error", reasons=["exception"],
                                        error=f"{type(error).__name__}: {error}",
@@ -196,6 +210,8 @@ def main(argv=None):
             finally:
                 env.close()
     summary = summarize(rows, config, args, identity)
+    summary["screened_shifts_m"] = list(dict.fromkeys(spec.shift_m for spec in specs))
+    summary["live_rgb"] = not args.no_rgb
     summary["manifest_sha256"] = hashlib.sha256(
         (args.output / "manifest.jsonl").read_bytes()).hexdigest()
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n",

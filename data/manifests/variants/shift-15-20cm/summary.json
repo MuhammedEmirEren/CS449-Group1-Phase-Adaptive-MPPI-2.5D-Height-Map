@@ -1,0 +1,400 @@
+{
+  "manifest_sha256": "5c404165ea63baea716cb813c2b5e945bf2d8dd5b76f12029cf7f721fd2013a6",
+  "variant_config_sha256": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5",
+  "screened": 384,
+  "cases": 45,
+  "counts_by_task": {
+    "0": {
+      "valid": 7,
+      "invalid": 17,
+      "selected": 5
+    },
+    "1": {
+      "valid": 9,
+      "invalid": 15,
+      "selected": 5
+    },
+    "2": {
+      "invalid": 91,
+      "valid": 5,
+      "selected": 5
+    },
+    "3": {
+      "invalid": 12,
+      "valid": 10,
+      "error": 2,
+      "selected": 5
+    },
+    "5": {
+      "valid": 16,
+      "invalid": 8,
+      "selected": 5
+    },
+    "6": {
+      "invalid": 15,
+      "valid": 9,
+      "selected": 5
+    },
+    "7": {
+      "unsupported": 48,
+      "valid": 7,
+      "invalid": 16,
+      "error": 1,
+      "selected": 5
+    },
+    "8": {
+      "valid": 8,
+      "invalid": 16,
+      "selected": 5
+    },
+    "9": {
+      "unsupported": 48,
+      "valid": 8,
+      "invalid": 15,
+      "error": 1,
+      "selected": 5
+    }
+  },
+  "screening_runs": [
+    {
+      "tasks": [
+        0
+      ],
+      "inits": [
+        0
+      ],
+      "seed": 0,
+      "runtime": {
+        "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+        "python": "3.12.12",
+        "packages": {
+          "mujoco": "3.8.1",
+          "robosuite": "1.4.0",
+          "hf-libero": "0.1.4",
+          "lerobot": "0.6.1",
+          "numpy": "2.2.6"
+        },
+        "code_revision": "e14f5d4c4986876d974b69ef529361319ffbb89f",
+        "code_dirty": true,
+        "source_sha256": {
+          "src/phase_mppi/environment/variants.py": "75bc4e6434086e0cfe43a0c263664aa303ece2fe55da805fb2b0338de24ed8bf",
+          "src/phase_mppi/environment/cases.py": "ab8679c412c2366671361105688ca632a3b5d25ffb4734fc9b1c7825cc69960f",
+          "src/phase_mppi/environment/nominal.py": "5a8707d43a499e8a5e9e090770b73b1070db5d86d0c99aa30767c3987f064553",
+          "configs/environment/variants.json": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5",
+          "scripts/build_variant_manifest.py": "a98c6288cfe8457525a58795e64e456d957b1a6b4fe095a5d3b71adf59a1eecb"
+        }
+      },
+      "manifest_sha256": "6bab274733caa8453c41f91ba6dda5626f995c65ab781b1ea7f2e0b26e4cb779",
+      "screened_shifts_m": [
+        0.15,
+        -0.15,
+        0.2,
+        -0.2
+      ]
+    },
+    {
+      "tasks": [
+        1,
+        2
+      ],
+      "inits": [
+        0
+      ],
+      "seed": 0,
+      "runtime": {
+        "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+        "python": "3.12.12",
+        "packages": {
+          "mujoco": "3.8.1",
+          "robosuite": "1.4.0",
+          "hf-libero": "0.1.4",
+          "lerobot": "0.6.1",
+          "numpy": "2.2.6"
+        },
+        "code_revision": "e14f5d4c4986876d974b69ef529361319ffbb89f",
+        "code_dirty": true,
+        "source_sha256": {
+          "src/phase_mppi/environment/variants.py": "75bc4e6434086e0cfe43a0c263664aa303ece2fe55da805fb2b0338de24ed8bf",
+          "src/phase_mppi/environment/cases.py": "ab8679c412c2366671361105688ca632a3b5d25ffb4734fc9b1c7825cc69960f",
+          "src/phase_mppi/environment/nominal.py": "5a8707d43a499e8a5e9e090770b73b1070db5d86d0c99aa30767c3987f064553",
+          "configs/environment/variants.json": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5",
+          "scripts/build_variant_manifest.py": "a98c6288cfe8457525a58795e64e456d957b1a6b4fe095a5d3b71adf59a1eecb"
+        }
+      },
+      "manifest_sha256": "7d363c0a0484271c487d97a576337cef2812f2ba7c368fb29a46fc7f726c10a1",
+      "screened_shifts_m": [
+        0.15,
+        -0.15,
+        0.2,
+        -0.2
+      ]
+    },
+    {
+      "tasks": [
+        3,
+        6
+      ],
+      "inits": [
+        0
+      ],
+      "seed": 0,
+      "runtime": {
+        "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+        "python": "3.12.12",
+        "packages": {
+          "mujoco": "3.8.1",
+          "robosuite": "1.4.0",
+          "hf-libero": "0.1.4",
+          "lerobot": "0.6.1",
+          "numpy": "2.2.6"
+        },
+        "code_revision": "e14f5d4c4986876d974b69ef529361319ffbb89f",
+        "code_dirty": true,
+        "source_sha256": {
+          "src/phase_mppi/environment/variants.py": "75bc4e6434086e0cfe43a0c263664aa303ece2fe55da805fb2b0338de24ed8bf",
+          "src/phase_mppi/environment/cases.py": "ab8679c412c2366671361105688ca632a3b5d25ffb4734fc9b1c7825cc69960f",
+          "src/phase_mppi/environment/nominal.py": "5a8707d43a499e8a5e9e090770b73b1070db5d86d0c99aa30767c3987f064553",
+          "configs/environment/variants.json": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5",
+          "scripts/build_variant_manifest.py": "a98c6288cfe8457525a58795e64e456d957b1a6b4fe095a5d3b71adf59a1eecb"
+        }
+      },
+      "manifest_sha256": "435d29e0e2bcbc0fa851124a56cd86041c9a4013e929e77076ab23d7bd05e51f",
+      "screened_shifts_m": [
+        0.15,
+        -0.15,
+        0.2,
+        -0.2
+      ]
+    },
+    {
+      "tasks": [
+        7,
+        8,
+        9
+      ],
+      "inits": [
+        0
+      ],
+      "seed": 0,
+      "runtime": {
+        "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+        "python": "3.12.12",
+        "packages": {
+          "mujoco": "3.8.1",
+          "robosuite": "1.4.0",
+          "hf-libero": "0.1.4",
+          "lerobot": "0.6.1",
+          "numpy": "2.2.6"
+        },
+        "code_revision": "e14f5d4c4986876d974b69ef529361319ffbb89f",
+        "code_dirty": true,
+        "source_sha256": {
+          "src/phase_mppi/environment/variants.py": "75bc4e6434086e0cfe43a0c263664aa303ece2fe55da805fb2b0338de24ed8bf",
+          "src/phase_mppi/environment/cases.py": "ab8679c412c2366671361105688ca632a3b5d25ffb4734fc9b1c7825cc69960f",
+          "src/phase_mppi/environment/nominal.py": "5a8707d43a499e8a5e9e090770b73b1070db5d86d0c99aa30767c3987f064553",
+          "configs/environment/variants.json": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5",
+          "scripts/build_variant_manifest.py": "a98c6288cfe8457525a58795e64e456d957b1a6b4fe095a5d3b71adf59a1eecb"
+        }
+      },
+      "manifest_sha256": "a5ee3d10ca1b33fdbd64d2df0594cb533308d4bbe1bd5cf095492d46bea6a4bb",
+      "screened_shifts_m": [
+        0.15,
+        -0.15,
+        0.2,
+        -0.2
+      ]
+    },
+    {
+      "tasks": [
+        5
+      ],
+      "inits": [
+        2
+      ],
+      "seed": 0,
+      "runtime": {
+        "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+        "python": "3.12.12",
+        "packages": {
+          "mujoco": "3.8.1",
+          "robosuite": "1.4.0",
+          "hf-libero": "0.1.4",
+          "lerobot": "0.6.1",
+          "numpy": "2.2.6"
+        },
+        "code_revision": "e14f5d4c4986876d974b69ef529361319ffbb89f",
+        "code_dirty": false,
+        "source_sha256": {
+          "src/phase_mppi/environment/variants.py": "75bc4e6434086e0cfe43a0c263664aa303ece2fe55da805fb2b0338de24ed8bf",
+          "src/phase_mppi/environment/cases.py": "ab8679c412c2366671361105688ca632a3b5d25ffb4734fc9b1c7825cc69960f",
+          "src/phase_mppi/environment/nominal.py": "5a8707d43a499e8a5e9e090770b73b1070db5d86d0c99aa30767c3987f064553",
+          "configs/environment/variants.json": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5",
+          "scripts/build_variant_manifest.py": "2179d6e816004b807a6acd7019424a8a54be111401a563367f205440ee402f90"
+        }
+      },
+      "manifest_sha256": "36e81e8f2e31ca3303c582567a0fb5ef4222e349903e14ac341be854cd363984",
+      "screened_shifts_m": [
+        0.15,
+        -0.15,
+        0.2,
+        -0.2
+      ]
+    },
+    {
+      "tasks": [
+        2
+      ],
+      "inits": [
+        0
+      ],
+      "seed": 0,
+      "runtime": {
+        "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+        "python": "3.12.12",
+        "packages": {
+          "mujoco": "3.8.1",
+          "robosuite": "1.4.0",
+          "hf-libero": "0.1.4",
+          "lerobot": "0.6.1",
+          "numpy": "2.2.6"
+        },
+        "code_revision": "e14f5d4c4986876d974b69ef529361319ffbb89f",
+        "code_dirty": true,
+        "source_sha256": {
+          "src/phase_mppi/environment/variants.py": "75bc4e6434086e0cfe43a0c263664aa303ece2fe55da805fb2b0338de24ed8bf",
+          "src/phase_mppi/environment/cases.py": "ab8679c412c2366671361105688ca632a3b5d25ffb4734fc9b1c7825cc69960f",
+          "src/phase_mppi/environment/nominal.py": "5a8707d43a499e8a5e9e090770b73b1070db5d86d0c99aa30767c3987f064553",
+          "configs/environment/variants.json": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5",
+          "scripts/build_variant_manifest.py": "a98c6288cfe8457525a58795e64e456d957b1a6b4fe095a5d3b71adf59a1eecb"
+        }
+      },
+      "manifest_sha256": "62d2e1bf1a8e90db320503d9adf4f39f285c6554defa9b32056987edf59e5438",
+      "screened_shifts_m": [
+        0.16,
+        -0.16,
+        0.17,
+        -0.17,
+        0.18,
+        -0.18,
+        0.19,
+        -0.19
+      ]
+    },
+    {
+      "tasks": [
+        7
+      ],
+      "inits": [
+        0
+      ],
+      "seed": 0,
+      "runtime": {
+        "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+        "python": "3.12.12",
+        "packages": {
+          "mujoco": "3.8.1",
+          "robosuite": "1.4.0",
+          "hf-libero": "0.1.4",
+          "lerobot": "0.6.1",
+          "numpy": "2.2.6"
+        },
+        "code_revision": "e14f5d4c4986876d974b69ef529361319ffbb89f",
+        "code_dirty": true,
+        "source_sha256": {
+          "src/phase_mppi/environment/variants.py": "75bc4e6434086e0cfe43a0c263664aa303ece2fe55da805fb2b0338de24ed8bf",
+          "src/phase_mppi/environment/cases.py": "ab8679c412c2366671361105688ca632a3b5d25ffb4734fc9b1c7825cc69960f",
+          "src/phase_mppi/environment/nominal.py": "5a8707d43a499e8a5e9e090770b73b1070db5d86d0c99aa30767c3987f064553",
+          "configs/environment/variants.json": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5",
+          "scripts/build_variant_manifest.py": "a98c6288cfe8457525a58795e64e456d957b1a6b4fe095a5d3b71adf59a1eecb"
+        }
+      },
+      "manifest_sha256": "b60fdf6680c5ba1dc186c6688814c64cd5d424cc4b0b8de57f469b5d13b71962",
+      "screened_shifts_m": [
+        0.16,
+        -0.16,
+        0.17,
+        -0.17,
+        0.18,
+        -0.18,
+        0.19,
+        -0.19
+      ]
+    },
+    {
+      "tasks": [
+        9
+      ],
+      "inits": [
+        0
+      ],
+      "seed": 0,
+      "runtime": {
+        "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+        "python": "3.12.12",
+        "packages": {
+          "mujoco": "3.8.1",
+          "robosuite": "1.4.0",
+          "hf-libero": "0.1.4",
+          "lerobot": "0.6.1",
+          "numpy": "2.2.6"
+        },
+        "code_revision": "e14f5d4c4986876d974b69ef529361319ffbb89f",
+        "code_dirty": true,
+        "source_sha256": {
+          "src/phase_mppi/environment/variants.py": "75bc4e6434086e0cfe43a0c263664aa303ece2fe55da805fb2b0338de24ed8bf",
+          "src/phase_mppi/environment/cases.py": "ab8679c412c2366671361105688ca632a3b5d25ffb4734fc9b1c7825cc69960f",
+          "src/phase_mppi/environment/nominal.py": "5a8707d43a499e8a5e9e090770b73b1070db5d86d0c99aa30767c3987f064553",
+          "configs/environment/variants.json": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5",
+          "scripts/build_variant_manifest.py": "a98c6288cfe8457525a58795e64e456d957b1a6b4fe095a5d3b71adf59a1eecb"
+        }
+      },
+      "manifest_sha256": "36e70514b504a43b6d18dfe236dbc5626b249207e0b0b0dae2b5fd194d0e17b5",
+      "screened_shifts_m": [
+        0.16,
+        -0.16,
+        0.17,
+        -0.17,
+        0.18,
+        -0.18,
+        0.19,
+        -0.19
+      ]
+    },
+    {
+      "tasks": [
+        2
+      ],
+      "inits": [
+        1
+      ],
+      "seed": 0,
+      "runtime": {
+        "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+        "python": "3.12.12",
+        "packages": {
+          "mujoco": "3.8.1",
+          "robosuite": "1.4.0",
+          "hf-libero": "0.1.4",
+          "lerobot": "0.6.1",
+          "numpy": "2.2.6"
+        },
+        "code_revision": "e14f5d4c4986876d974b69ef529361319ffbb89f",
+        "code_dirty": true,
+        "source_sha256": {
+          "src/phase_mppi/environment/variants.py": "75bc4e6434086e0cfe43a0c263664aa303ece2fe55da805fb2b0338de24ed8bf",
+          "src/phase_mppi/environment/cases.py": "ab8679c412c2366671361105688ca632a3b5d25ffb4734fc9b1c7825cc69960f",
+          "src/phase_mppi/environment/nominal.py": "5a8707d43a499e8a5e9e090770b73b1070db5d86d0c99aa30767c3987f064553",
+          "configs/environment/variants.json": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5",
+          "scripts/build_variant_manifest.py": "a98c6288cfe8457525a58795e64e456d957b1a6b4fe095a5d3b71adf59a1eecb"
+        }
+      },
+      "manifest_sha256": "9bdb3058788a3cb326f3fb6609bfdf998fccb8bb4c505af522bbaeb1b837444f",
+      "screened_shifts_m": [
+        0.15,
+        -0.15,
+        0.2,
+        -0.2
+      ]
+    }
+  ]
+}
