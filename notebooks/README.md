@@ -1,5 +1,10 @@
 # Colab notebooks
 
+`07_fresh_vla_large_shifts.ipynb` runs the frozen 15–20 cm benchmark using
+the Python 3.12 simulator and separate CUDA policy process from the fixed
+5–10 cm notebook. It saves outcomes, traces, logs, and fresh OFT failure clips
+to its own Drive folder. Follow the [15–20 cm evaluation workflow](../docs/setup/benchmark_runs.md#1520-cm-evaluation).
+
 `06_fresh_vla_benchmark.ipynb` runs fresh OpenVLA-OFT on the frozen init-0
 benchmark. Open the notebook in Colab. It bundles the frozen source and case
 list, downloads the simulator and model as needed, and uses Drive to save
