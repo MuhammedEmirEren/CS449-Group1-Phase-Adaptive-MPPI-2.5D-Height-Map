@@ -1,7 +1,5 @@
-const evaluationPanels = {
-  trajectory: $("trajectory-workspace"),
-  evaluation: $("evaluation-workspace"),
-};
+const evaluationView = $("evaluation-workspace");
+let evaluationWorkspace;
 let evaluationTimer;
 let evaluationAction = false;
 let evaluationGroupsKey;
@@ -16,6 +14,10 @@ const evaluationMethods = [
   ["nominal_replay", "Nominal replay"],
   ["phase_adaptive_mppi", "Phase-adaptive MPPI"],
 ];
+
+function evaluationUrl(workspace) {
+  return workspace === "large-shifts" ? "/api/evaluation/large-shifts" : "/api/evaluation";
+}
 
 function caseUrl(group, id) {
   return `/api/evaluation/case/${group}/${encodeURIComponent(id)}`;
@@ -36,15 +38,32 @@ function updateEvaluationSelection() {
 }
 
 function showWorkspace() {
-  const selected = location.hash === "#evaluation" ? "evaluation" : "trajectory";
-  for (const [name, panel] of Object.entries(evaluationPanels)) {
-    panel.hidden = name !== selected;
+  const hash = location.hash.slice(1);
+  const selected = ["evaluation", "large-shifts"].includes(hash) ? hash : "trajectory";
+  $("trajectory-workspace").hidden = selected !== "trajectory";
+  evaluationView.hidden = selected === "trajectory";
+  for (const name of ["trajectory", "evaluation", "large-shifts"]) {
     const tab = $(`${name}-tab`);
     if (name === selected) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
   }
   clearTimeout(evaluationTimer);
-  if (selected === "evaluation") refreshEvaluation();
+  if (selected !== evaluationWorkspace) {
+    evaluationWorkspace = selected;
+    evaluationSelection = evaluationGroupsKey = evaluationDetailsKey = undefined;
+    $("evaluation-title").textContent = selected === "large-shifts" ? "15–20 cm evaluation" : "Evaluation";
+    $("evaluation-groups").replaceChildren();
+    $("evaluation-detail").replaceChildren(node("h2", "Case details"),
+      node("p", "Select a variant to inspect its matched results and traces."));
+    $("evaluation-state").textContent = "Loading";
+    $("evaluation-current").textContent = "";
+    $("evaluation-error").textContent = "";
+    $("evaluation-progress").value = 0;
+    $("evaluation-start").disabled = true;
+    $("evaluation-pause").hidden = $("evaluation-log").hidden = true;
+    $("evaluation-log").href = `${evaluationUrl(selected)}/log`;
+  }
+  if (!evaluationView.hidden) refreshEvaluation();
 }
 
 function withDeferredCases(group, deferred) {
@@ -65,19 +84,21 @@ function evaluationGroup(group) {
   section.append(heading);
   if (group.input_error) {
     section.append(node("p", group.input_error, "error"));
-    return section;
+    if (!group.tasks) return section;
   }
-  const results = node("div", undefined, "evaluation-results");
-  for (const [label, value] of [
-    ["Fresh OFT successes", group.fresh_success],
-    ["Fresh OFT failures", group.fresh_failure],
-    ["Failure clips saved", `${group.fresh_videos}/${group.fresh_failure}`],
-  ]) {
-    const item = node("div");
-    item.append(node("strong", value), node("span", label));
-    results.append(item);
+  if (group.fresh_success != null) {
+    const results = node("div", undefined, "evaluation-results");
+    for (const [label, value] of [
+      ["Fresh OFT successes", group.fresh_success],
+      ["Fresh OFT failures", group.fresh_failure],
+      ["Failure clips saved", `${group.fresh_videos}/${group.fresh_failure}`],
+    ]) {
+      const item = node("div");
+      item.append(node("strong", value), node("span", label));
+      results.append(item);
+    }
+    section.append(results);
   }
-  section.append(results);
   if (group.planned > group.total) {
     section.append(node("p", `${group.planned - group.total} cases deferred from local runs. ` +
       `Fresh OFT counts cover all ${group.planned} original cases.`));
@@ -95,11 +116,12 @@ function evaluationGroup(group) {
     summary.append(node("strong", `Task ${task.id}${original}`),
                    node("span", `${task.local}/${task.total} saved`));
     const cases = node("div", undefined, "evaluation-cases");
+    const multipleInits = new Set(task.cases.map(entry => entry.init)).size > 1;
     for (const entry of task.cases) {
       const button = node("button", undefined, "evaluation-case");
       button.type = "button";
       button.dataset.evaluationCase = caseUrl(group.id, entry.id);
-      button.append(node("span", entry.variant),
+      button.append(node("span", multipleInits ? `${entry.variant} · Init ${entry.init}` : entry.variant),
                     node("span", `OFT ${entry.fresh}`, `evaluation-outcome ${entry.fresh}`),
                     entry.mppi ? node("span", `MPPI ${entry.mppi}`, `evaluation-outcome ${entry.mppi}`)
                       : node("span", entry.saved ? "Local saved" : entry.deferred ? "Local deferred" : "Local pending"));
@@ -284,14 +306,17 @@ async function refreshCaseDetails() {
 }
 
 async function refreshEvaluation() {
+  if (evaluationView.hidden) return;
+  const workspace = evaluationWorkspace;
   clearTimeout(evaluationTimer);
   try {
-    const state = await request("/api/evaluation");
+    const state = await request(evaluationUrl(workspace));
+    if (workspace !== evaluationWorkspace) return;
     const groups = state.groups.map(group => withDeferredCases(group, state.deferred_cases?.[group.id]));
     const completed = groups.reduce((sum, group) => sum + group.local, 0);
     const total = groups.reduce((sum, group) => sum + group.total, 0);
     const active = ["running", "pausing"].includes(state.state);
-    evaluationActive = active;
+    evaluationActive = active || state.other_active;
     evaluationClip = state.video_job;
     $("evaluation-state").textContent = ({
       ready: "Ready", running: "Running", pausing: "Finishing current case",
@@ -304,8 +329,8 @@ async function refreshEvaluation() {
     const settings = budget && group?.id !== task7RerunGroup ? ` · K=${budget.samples}, H=${budget.horizon}` : "";
     $("evaluation-current").textContent = active && state.current
       ? `${groupLabel} · Case ${state.index}/${state.total} · ${state.current}${settings} · ${state.rollout_workers} rollout workers`
-      : `${completed}/${total} local cases saved`;
-    $("evaluation-progress").max = total;
+      : `${completed}/${total} local cases saved${workspace === "large-shifts" ? settings : ""}${state.other_active ? " · Another evaluation is running" : ""}`;
+    $("evaluation-progress").max = total || 1;
     $("evaluation-progress").value = completed;
     $("evaluation-start").textContent = state.state === "ready" && !completed
       ? "Run evaluation" : "Continue evaluation";
@@ -326,25 +351,32 @@ async function refreshEvaluation() {
       await refreshCaseDetails();
     }
   } catch (error) {
-    $("evaluation-error").textContent = error.message;
+    if (workspace === evaluationWorkspace) $("evaluation-error").textContent = error.message;
   } finally {
-    if (!evaluationPanels.evaluation.hidden) evaluationTimer = setTimeout(refreshEvaluation, 3000);
+    if (workspace === evaluationWorkspace && !evaluationView.hidden) {
+      clearTimeout(evaluationTimer);
+      evaluationTimer = setTimeout(refreshEvaluation, 3000);
+    }
   }
 }
 
 async function changeEvaluation(action) {
+  const workspace = evaluationWorkspace;
+  const campaign = workspace === "large-shifts" ? "large-shifts" : "standard";
   evaluationAction = true;
   $("evaluation-start").disabled = $("evaluation-pause").disabled = true;
   try {
     await request(`/api/evaluation/${action}`, {
-      method: "POST", headers: {"Content-Type": "application/json"}, body: "{}",
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({campaign}),
     });
     evaluationAction = false;
     await refreshEvaluation();
   } catch (error) {
-    $("evaluation-error").textContent = error.message;
     evaluationAction = false;
-    $("evaluation-start").disabled = false;
+    if (workspace === evaluationWorkspace) {
+      $("evaluation-error").textContent = error.message;
+      $("evaluation-start").disabled = false;
+    }
   }
 }
 

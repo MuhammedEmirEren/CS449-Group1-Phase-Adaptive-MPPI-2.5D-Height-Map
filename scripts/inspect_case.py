@@ -20,7 +20,10 @@ from uuid import uuid4
 REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO / "src"), str(REPO / "third_party/legacy_adapters")]
 
-from evaluation_campaign import FINAL_COMPARISON, GROUPS, RERUN_GROUP, EvaluationCampaign  # noqa: E402
+from evaluation_campaign import (  # noqa: E402
+    FINAL_COMPARISON, GROUPS, LARGE_SHIFT_CONFIG, LARGE_SHIFT_GROUPS, RERUN_GROUP,
+    EvaluationCampaign, LargeShiftCampaign,
+)
 from phase_mppi.common.contracts import CaseKey  # noqa: E402
 from phase_mppi.controllers.config import TUNABLE_PHASES, load_config, with_run_settings  # noqa: E402
 from phase_mppi.controllers.simulator import MAX_CPU_WORKERS  # noqa: E402
@@ -33,10 +36,10 @@ from phase_mppi.phases.contracts import plain  # noqa: E402
 WEB = Path(__file__).with_name("inspector")
 RUN_ID = re.compile(r"\d{8}-\d{6}-[a-f0-9]{8}")
 ACTIVE_STATES = {"queued", "running", "rendering", "stopping"}
-EVALUATION_GROUP = "|".join(map(re.escape, (*GROUPS, RERUN_GROUP)))
+EVALUATION_GROUP = "|".join(map(re.escape, (*GROUPS, RERUN_GROUP, *LARGE_SHIFT_GROUPS)))
 
 
-def catalog():
+def catalog(large_shifts=None):
     config = load_evaluation_config()
     manifest = VariantManifest(config.variant_manifest)
     directory = REPO / "data/manifests" / config.nominal_run_id
@@ -50,11 +53,14 @@ def catalog():
             if metadata.is_file():
                 instructions[task_id] = json.loads(metadata.read_bytes()).get("instruction", "")
     profiles = json.loads((REPO / "configs/phases/fsm.json").read_bytes())["task_overrides"]
+    manifests = [(manifest, False)]
+    if large_shifts is not None:
+        manifests.append((large_shifts, True))
     return dict(manifest=manifest.name, cap=config.episode_cap, instructions=instructions, cases=[
-        dict(**case.to_dict(), status=manifest.row(case)["status"], reasons=manifest.row(case)["reasons"],
+        dict(**case.to_dict(), status=source.row(case)["status"], reasons=source.row(case)["reasons"],
              reference=references.get(CaseKey(case.task_id, case.init_state_idx, case.seed), "missing"),
-             supported=profiles[str(case.task_id)]["task_profile"]["value"]["supported"])
-        for case in manifest.cases()])
+             supported=profiles[str(case.task_id)]["task_profile"]["value"]["supported"], large_shift=large)
+        for source, large in manifests for case in source.cases()])
 
 
 class InspectorServer(ThreadingHTTPServer):
@@ -69,9 +75,11 @@ class InspectorServer(ThreadingHTTPServer):
         self.lock = Lock()
         self.active = None
         self.evaluation = EvaluationCampaign()
+        self.large_shifts = LargeShiftCampaign()
         self.evaluation_worker = None
+        self.worker_campaign = None
         self.evaluation_clip = None
-        self.catalog = catalog()
+        self.catalog = catalog(self.large_shifts.manifest)
         controller = load_config(self.config_path)
         effective_phases = {phase: controller.for_phase(phase) for phase in TUNABLE_PHASES}
         self.catalog["run_controls"] = True
@@ -133,6 +141,8 @@ class InspectorServer(ThreadingHTTPServer):
                        "--init", str(case.init_state_idx), "--seed", str(case.seed),
                        "--variant", case.variant_id, "--mode", mode, "--limit", str(limit),
                        "--output", str(directory), "--existing-output"]
+            if selected["large_shift"]:
+                command.extend(["--evaluation-config", str(LARGE_SHIFT_CONFIG)])
             if self.config_path is not None:
                 command.extend(["--mppi-config", str(self.config_path)])
             if samples is not None:
@@ -159,15 +169,30 @@ class InspectorServer(ThreadingHTTPServer):
             Thread(target=self.finish_recording, args=(directory, process), daemon=True).start()
         return run_id
 
-    def evaluation_active(self):
-        return ((self.evaluation_worker is not None and self.evaluation_worker.poll() is None)
-                or self.evaluation.running())
+    def campaign(self, name):
+        if name == "standard":
+            return self.evaluation
+        if name == "large-shifts":
+            return self.large_shifts
+        raise ValueError("Unknown evaluation campaign.")
 
-    def evaluation_status(self):
-        snapshot = self.evaluation.status()
-        if self.evaluation_worker is not None and self.evaluation_worker.poll() is None:
-            if snapshot["can_run"]:
-                snapshot.update(state="running", can_run=False)
+    def case_campaign(self, group):
+        return self.large_shifts if group in LARGE_SHIFT_GROUPS else self.evaluation
+
+    def worker_active(self):
+        return self.evaluation_worker is not None and self.evaluation_worker.poll() is None
+
+    def evaluation_active(self):
+        return self.worker_active() or self.evaluation.running() or self.large_shifts.running()
+
+    def evaluation_status(self, name="standard"):
+        campaign = self.campaign(name)
+        other = self.evaluation if campaign is self.large_shifts else self.large_shifts
+        snapshot = campaign.status()
+        if self.worker_active() and self.worker_campaign is campaign and snapshot["can_run"]:
+            snapshot.update(state="running", can_run=False)
+        if (self.worker_active() and self.worker_campaign is other) or other.running():
+            snapshot.update(can_run=False, other_active=True)
         clip = self.evaluation_clip
         if clip is not None:
             group, name, method, directory, process = clip
@@ -195,8 +220,9 @@ class InspectorServer(ThreadingHTTPServer):
                 raise RuntimeError("Pause the evaluation and wait for the current case to finish.")
             if self.evaluation_clip_active() or (self.active and self.active[1].poll() is None):
                 raise RuntimeError("Wait for the current recording to finish.")
-            directory = self.evaluation.video_source(group, name, method)
-            if self.evaluation.case_artifact(group, name, method, "video").is_file():
+            campaign = self.case_campaign(group)
+            directory = campaign.video_source(group, name, method)
+            if campaign.case_artifact(group, name, method, "video").is_file():
                 return
             command = [sys.executable, "-u", str(Path(__file__).with_name("render_benchmark_videos.py")),
                        str(directory), "--method", method]
@@ -205,7 +231,7 @@ class InspectorServer(ThreadingHTTPServer):
                                            start_new_session=os.name == "posix")
             self.evaluation_clip = group, name, method, directory, process
 
-    def start_evaluation(self):
+    def start_evaluation(self, name="standard"):
         with self.lock:
             if self.active is not None and self.active[1].poll() is None:
                 raise RuntimeError("Wait for the current trajectory recording to finish.")
@@ -213,25 +239,30 @@ class InspectorServer(ThreadingHTTPServer):
                 raise RuntimeError("An evaluation is already running.")
             if self.evaluation_clip_active():
                 raise RuntimeError("Wait for the requested evaluation clip to finish.")
-            snapshot = self.evaluation.status()
+            campaign = self.campaign(name)
+            snapshot = campaign.status()
             if not snapshot["can_run"]:
                 error = next((group["input_error"] for group in snapshot["groups"]
                               if group.get("input_error")), "The evaluation is already complete.")
                 raise RuntimeError(error)
-            campaign = self.evaluation
             campaign.pause_path.unlink(missing_ok=True)
+            command = [sys.executable, "-u", str(Path(__file__).with_name("evaluation_campaign.py"))]
+            if campaign is self.large_shifts:
+                command.append("--large-shifts")
             with (campaign.control / "worker.log").open("ab") as log:
                 self.evaluation_worker = subprocess.Popen(
-                    [sys.executable, "-u", str(Path(__file__).with_name("evaluation_campaign.py"))],
+                    command,
                     cwd=REPO, stdout=log, stderr=subprocess.STDOUT,
                     start_new_session=os.name == "posix",
                 )
+                self.worker_campaign = campaign
 
-    def pause_evaluation(self):
+    def pause_evaluation(self, name="standard"):
         with self.lock:
-            if not self.evaluation_active():
+            campaign = self.campaign(name)
+            if not ((self.worker_active() and self.worker_campaign is campaign) or campaign.running()):
                 raise RuntimeError("The evaluation is not running.")
-            self.evaluation.pause_path.touch()
+            campaign.pause_path.touch()
 
     @staticmethod
     def stop_recording(process):
@@ -363,15 +394,16 @@ class InspectorHandler(BaseHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path)
         if path in ("/", "/app.js", "/evaluation.js", "/style.css"):
             self._file(WEB / (path[1:] or "index.html"))
-        elif path == "/api/evaluation":
-            self._json(self.server.evaluation_status())
-        elif path == "/api/evaluation/log":
-            self._file(self.server.evaluation.log_path)
+        elif path in ("/api/evaluation", "/api/evaluation/large-shifts"):
+            self._json(self.server.evaluation_status("large-shifts" if path.endswith("/large-shifts") else "standard"))
+        elif path in ("/api/evaluation/log", "/api/evaluation/large-shifts/log"):
+            campaign = self.server.large_shifts if path.endswith("/large-shifts/log") else self.server.evaluation
+            self._file(campaign.log_path)
         elif case := re.fullmatch(
                 rf"/api/evaluation/case/({EVALUATION_GROUP})/([a-zA-Z0-9_+.-]+)"
                 r"(?:/(fresh_vla|nominal_replay|phase_adaptive_mppi)/(trace|video))?", path):
-            campaign = self.server.evaluation
             group, name, method, kind = case.groups()
+            campaign = self.server.case_campaign(group)
             try:
                 if method is None:
                     self._json(campaign.case_details(group, name))
@@ -383,7 +415,8 @@ class InspectorHandler(BaseHTTPRequestHandler):
                 self._json({"error": str(error)}, 500)
         elif artifact := re.fullmatch(
                 rf"/api/evaluation/({EVALUATION_GROUP})/(comparison\.json|ledger\.csv|examples\.json)", path):
-            self._file(self.server.evaluation.results_folder(artifact[1]) / "comparison" / artifact[2])
+            campaign = self.server.case_campaign(artifact[1])
+            self._file(campaign.results_folder(artifact[1]) / "comparison" / artifact[2])
         elif artifact := re.fullmatch(r"/api/evaluation/init0/final/(comparison\.json|ledger\.csv|examples\.json)", path):
             self._file(self.server.evaluation.results_folder("init0") / FINAL_COMPARISON / artifact[1])
         elif path == "/api/catalog":
@@ -441,10 +474,10 @@ class InspectorHandler(BaseHTTPRequestHandler):
                 raise ValueError("Invalid request size.")
             payload = json.loads(self.rfile.read(size))
             if self.path == "/api/evaluation/start":
-                self.server.start_evaluation()
+                self.server.start_evaluation(payload.get("campaign", "standard"))
                 self._json(dict(state="starting"), 202)
             elif self.path == "/api/evaluation/pause":
-                self.server.pause_evaluation()
+                self.server.pause_evaluation(payload.get("campaign", "standard"))
                 self._json(dict(state="pausing"), 202)
             elif self.path == "/api/evaluation/video":
                 self.server.start_evaluation_clip(payload)
@@ -494,6 +527,7 @@ def main(argv=None):
     parser.add_argument("--mode", choices=METHODS, default="compare")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--mppi-config", type=Path)
+    parser.add_argument("--evaluation-config", type=Path, help="case manifest protocol for one CLI recording")
     parser.add_argument("--mppi-tuning", type=json.loads, help="JSON overrides for temperature, noise, seed, and costs")
     parser.add_argument("--defer-video", action="store_true", help="render MPPI video after planning")
     parser.add_argument("--samples", type=int, help="MPPI candidate count for all phases")
@@ -533,11 +567,11 @@ def main(argv=None):
                      rollout_workers=args.rollout_workers, camera_free_worker=args.camera_free_worker,
                      tuning=args.mppi_tuning, defer_video=args.defer_video,
                      reuse_snapshot_decoding=args.reuse_snapshot_decoding,
-                     cache_table_layer=args.cache_table_layer)
+                     cache_table_layer=args.cache_table_layer, evaluation_config_path=args.evaluation_config)
         return
     if (args.samples is not None or args.horizon is not None or args.mppi_tuning is not None
-            or args.rollout_workers != 1 or args.defer_video):
-        parser.error("Per-run MPPI options require --task in CLI mode")
+            or args.rollout_workers != 1 or args.defer_video or args.evaluation_config is not None):
+        parser.error("Per-run options require --task in CLI mode")
     output.mkdir(parents=True, exist_ok=True)
     with InspectorServer(("127.0.0.1", args.port), output, args.mppi_config,
                          args.camera_free_worker, reuse_snapshot_decoding=args.reuse_snapshot_decoding,

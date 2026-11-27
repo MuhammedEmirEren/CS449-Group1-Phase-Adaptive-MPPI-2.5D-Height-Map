@@ -175,6 +175,8 @@ See [dependency provenance](docs/setup/dependencies.md).
 ## Phase-adaptive MPPI core
 
 For experiments, see [Colab VLA and local LIBERO benchmark runs](docs/setup/benchmark_runs.md).
+The inspector's **15–20 cm evaluation** tab uses the separate
+[large-shift Colab notebook and workflow](docs/setup/benchmark_runs.md#1520-cm-evaluation).
 The shared evaluator can collect local nominal replay and phase-adaptive MPPI,
 then pair their case results with the fresh VLA runs from Colab.
 

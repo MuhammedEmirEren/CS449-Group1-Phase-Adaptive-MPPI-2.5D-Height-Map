@@ -28,6 +28,11 @@ from phase_mppi.evaluation.ledger import (
 
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "outputs" / "benchmarks" / "init0"
+LARGE_SHIFT_ROOT = ROOT.with_name("shift-15-20cm")
+LARGE_SHIFT_CONFIG = REPO / "configs/evaluation/shift-15-20cm.json"
+LARGE_SHIFT_PLAN = REPO / "data/manifests/variants/shift-15-20cm/cases.json"
+LARGE_SHIFT_GROUPS = {"large-shifts": "15–20 cm · Replay-verified starts",
+                      "large-shifts-task5": "15–20 cm · Task 5, provisional Init 2"}
 EVALUATION_SAMPLES = 48
 ROLLOUT_WORKERS = 8
 RUN_NAME = f"task5-rim-grasp-k{EVALUATION_SAMPLES}"
@@ -71,9 +76,10 @@ def trace_summary(path):
 
 
 class EvaluationCampaign:
-    def __init__(self, root=ROOT):
+    def __init__(self, root=ROOT, *, protocol_path=None, run_name=RUN_NAME):
         self.root = root
-        self.run_root = root / "evaluation_runs" / RUN_NAME
+        self.protocol_path = protocol_path
+        self.run_root = root / "evaluation_runs" / run_name
         self.config_path = self.run_root / "mppi.json"
         self.control = self.run_root / ".evaluation"
         self.state_path = self.control / "state.json"
@@ -81,8 +87,12 @@ class EvaluationCampaign:
         self.deferred_path = self.control / "deferred-cases.json"
         self.budget_plan_path = self.control / "budget-plan.json"
         self.log_path = self.control / "latest.log"
-        self.protocol = load_evaluation_config()
+        self.protocol = load_evaluation_config(protocol_path)
         self.manifest = VariantManifest(self.protocol.variant_manifest)
+
+    @staticmethod
+    def allows_provisional(group):
+        return group in ("task5", "large-shifts-task5")
 
     def folder(self, group):
         if group in ("init0", RERUN_GROUP):
@@ -131,6 +141,9 @@ class EvaluationCampaign:
             for case in cases
         ):
             raise ValueError("The provisional campaign must contain Task 5 init 2 seed 0 only.")
+        return self.fresh_inputs(folder, cases)
+
+    def fresh_inputs(self, folder, cases, *, shared=False):
         fresh = folder / "fresh_vla"
         source, outcomes = [], []
         for task in sorted({case["task_id"] for case in cases}):
@@ -141,8 +154,12 @@ class EvaluationCampaign:
             outcomes.extend(rows)
         failures = {case_key(row["case"]) for row in outcomes if row["status"] == "failure"}
         declared = read_json(fresh / "vla_failures.json")
-        if len(declared) != len(failures) or {case_key(case) for case in declared} != failures:
-            raise ValueError(f"{group}: vla_failures.json differs from the saved ledgers.")
+        keys = [case_key(case) for case in declared]
+        if shared:
+            planned = {case_key(case) for case in cases}
+            keys = [key for key in keys if key in planned]
+        if len(keys) != len(failures) or set(keys) != failures:
+            raise ValueError(f"{folder.name}: vla_failures.json differs from the saved ledgers.")
         videos = sum(self.has_video(fresh / f"task{case['task_id']:02d}" / "videos" /
                                     "fresh_vla" / f"{stem(case)}.mp4")
                      for case in cases if case_key(case) in failures)
@@ -221,16 +238,19 @@ class EvaluationCampaign:
             return not available
 
     def group_progress(self, group, label, cases, failures, videos):
-        info = dict(id=group, label=label, total=len(cases), local=0, fresh_videos=videos,
-                    fresh_success=len(cases) - len(failures), fresh_failure=len(failures), tasks=[])
+        info = dict(id=group, label=label, total=len(cases), local=0, tasks=[])
+        if failures is not None:
+            info.update(fresh_videos=videos, fresh_success=len(cases) - len(failures),
+                        fresh_failure=len(failures))
         local = self.results_folder(group) / "local"
         for task in sorted({case["task_id"] for case in cases}, reverse=True):
             entries = []
             for case in (case for case in cases if case["task_id"] == task):
                 name = stem(case)
                 summary = local / name / "summary.json"
-                entry = dict(id=name, variant=case["variant_id"],
-                             fresh="failure" if case_key(case) in failures else "success",
+                entry = dict(id=name, variant=case["variant_id"], init=case["init_state_idx"],
+                             fresh=("pending" if failures is None else
+                                    "failure" if case_key(case) in failures else "success"),
                              saved=summary.is_file())
                 if group == RERUN_GROUP and entry["saved"]:
                     outcome = read_json(summary)["methods"]["phase_adaptive_mppi"]["pooled"]
@@ -299,7 +319,7 @@ class EvaluationCampaign:
         if group == RERUN_GROUP and (not self.budget_plan_path.is_file()
                                       or name not in read_json(self.budget_plan_path)["rerun"]["cases"]):
             raise FileNotFoundError(name)
-        case = next((case for case in read_json(source / "cases.json")["cases"]
+        case = next((case for case in self.case_list(group)
                      if stem(case) == name), None)
         if case is None:
             raise FileNotFoundError(name)
@@ -313,6 +333,9 @@ class EvaluationCampaign:
                 local = latest or local
         fresh = source / "fresh_vla" / f"task{case['task_id']:02d}"
         return case, fresh, local
+
+    def case_list(self, group):
+        return read_json(self.folder(group) / "cases.json")["cases"]
 
     def case_details(self, group, name):
         case, fresh, local = self._case_paths(group, name)
@@ -396,7 +419,9 @@ class EvaluationCampaign:
             "--rollout-workers", str(ROLLOUT_WORKERS), "--camera-free-worker", "--no-rgb",
             "--output", str(run),
         ]
-        if group == "task5":
+        if self.protocol_path is not None:
+            command.extend(["--config", str(self.protocol_path)])
+        if self.allows_provisional(group):
             command.append("--allow-provisional")
         with self.log_path.open("wb") as log:
             result = subprocess.run(command, cwd=REPO, stdout=log, stderr=subprocess.STDOUT)
@@ -429,11 +454,11 @@ class EvaluationCampaign:
             rerun_sources = {self.results_folder(RERUN_GROUP) / "local" / stem(case): config.sha256
                              for case in rerun}
         rows, report = combine([*source, *local], self.protocol, self.manifest,
-                               allow_provisional=group == "task5", allow_parallel_worker_changes=True,
+                               allow_provisional=self.allows_provisional(group), allow_parallel_worker_changes=True,
                                matched_cases=cases if deferred else None, mppi_config_by_case=case_settings,
                                mppi_reruns=rerun_sources)
         report["campaign"] = group
-        report["provisional"] = group == "task5"
+        report["provisional"] = self.allows_provisional(group)
         if rerun:
             report["rerun_replacement"] = dict(task_id=7, cases=rerun, method="phase_adaptive_mppi",
                 samples=config.samples, horizon=config.horizon,
@@ -467,6 +492,19 @@ class EvaluationCampaign:
             self.local_case(group, case, config)
         return True
 
+    def pin_local_sources(self):
+        from evaluate_cases import MPPI_SOURCES, SOURCES
+
+        inputs = [self.config_path, *(REPO / path for path in (*SOURCES, *MPPI_SOURCES))]
+        if self.protocol_path is not None:
+            inputs.append(self.protocol_path)
+        config_hash = hashlib.sha256(b"".join(
+            hashlib.sha256(path.read_bytes()).digest() for path in inputs)).hexdigest()
+        identity = self.control / "evaluation-sha256"
+        if identity.is_file() and identity.read_text().strip() != config_hash:
+            raise ValueError("Evaluation code or MPPI settings changed after this campaign started.")
+        identity.write_text(config_hash + "\n", encoding="utf-8")
+
     def run(self):
         with self.lock() as available:
             if not available:
@@ -477,8 +515,6 @@ class EvaluationCampaign:
                     config = read_json(self.root / "mppi.json")
                     config.update(samples=EVALUATION_SAMPLES, transport_live_xy_prior=True)
                     save_json(self.config_path, config)
-                from evaluate_cases import MPPI_SOURCES, SOURCES
-
                 config = read_json(self.config_path)
                 if config.get("transport_live_xy_prior") is not True:
                     raise ValueError("This campaign requires the live transport prior.")
@@ -486,13 +522,7 @@ class EvaluationCampaign:
                         phase.get("samples", EVALUATION_SAMPLES) != EVALUATION_SAMPLES
                         for phase in config.get("phase_overrides", {}).values()):
                     raise ValueError(f"This campaign requires {EVALUATION_SAMPLES} MPPI samples in every phase.")
-                inputs = [self.config_path, *(REPO / path for path in (*SOURCES, *MPPI_SOURCES))]
-                config_hash = hashlib.sha256(b"".join(
-                    hashlib.sha256(path.read_bytes()).digest() for path in inputs)).hexdigest()
-                identity = self.control / "evaluation-sha256"
-                if identity.is_file() and identity.read_text().strip() != config_hash:
-                    raise ValueError("Evaluation code or MPPI settings changed after this campaign started.")
-                identity.write_text(config_hash + "\n", encoding="utf-8")
+                self.pin_local_sources()
                 deferred_by_group = {group: self.deferred_cases(group, cases, failures)
                                      for group, (cases, _, failures, _) in groups.items()}
                 state_fields = dict(deferred_cases={group: [stem(case) for case in cases]
@@ -520,7 +550,82 @@ class EvaluationCampaign:
                 raise
 
 
+class LargeShiftCampaign(EvaluationCampaign):
+    def __init__(self, root=LARGE_SHIFT_ROOT):
+        super().__init__(root, protocol_path=LARGE_SHIFT_CONFIG, run_name="fixed-k32-h5")
+        self.config_path = REPO / "data/evaluation/libero-spatial-108/configs/remaining-k32-h5.json"
+        self.plan = read_json(LARGE_SHIFT_PLAN)
+        expected = [case.to_dict() for case in evaluation_cases(
+            self.manifest, self.protocol, self.plan["selection"])]
+        if self.plan["manifest"] != self.manifest.identity() or self.plan["cases"] != expected:
+            raise ValueError("The 15–20 cm case list differs from its frozen manifest.")
+
+    def folder(self, group):
+        if group not in LARGE_SHIFT_GROUPS:
+            raise ValueError("Unknown large-shift evaluation group.")
+        return self.root
+
+    def case_list(self, group):
+        provisional = self.allows_provisional(group)
+        return [case for case in self.plan["cases"] if (case["task_id"] == 5) == provisional]
+
+    def inputs(self, group):
+        folder = self.folder(group)
+        if not (folder / "fresh_vla/vla_failures.json").is_file():
+            raise ValueError("Run the 15–20 cm Colab notebook and copy its campaign folder into "
+                             "outputs/benchmarks/shift-15-20cm to start local evaluation.")
+        if read_json(folder / "cases.json") != self.plan:
+            raise ValueError("The imported 15–20 cm case list differs from the frozen plan.")
+        return self.fresh_inputs(folder, self.case_list(group), shared=True)
+
+    def status(self):
+        active = self.running()
+        state = read_json(self.state_path) if self.state_path.is_file() else {"state": "ready"}
+        if active:
+            state["state"] = "pausing" if self.pause_path.is_file() else "running"
+        elif state["state"] in ("running", "pausing"):
+            state["state"] = "interrupted"
+        groups = []
+        for group, label in LARGE_SHIFT_GROUPS.items():
+            cases = self.case_list(group)
+            if not cases:
+                continue
+            try:
+                _, _, failures, videos = self.inputs(group)
+                info = self.group_progress(group, label, cases, failures, videos)
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                info = self.group_progress(group, label, cases, None, 0)
+                info["input_error"] = str(error)
+            groups.append(info)
+        settings = load_config(self.config_path)
+        state.update(groups=groups, rollout_workers=ROLLOUT_WORKERS, has_log=self.log_path.is_file(),
+                     mppi_budget=dict(samples=settings.samples, horizon=settings.horizon),
+                     can_run=not active and all(not group.get("input_error") for group in groups)
+                     and any(not group.get("comparison") for group in groups))
+        return state
+
+    def run(self):
+        with self.lock() as available:
+            if not available:
+                raise RuntimeError("The evaluation worker is already running.")
+            try:
+                inputs = {group: self.inputs(group) for group in LARGE_SHIFT_GROUPS if self.case_list(group)}
+                self.pin_local_sources()
+                for group, (cases, sources, _, _) in inputs.items():
+                    if not self.run_cases(group, ordered_cases(cases), {}, self.config_path, {}):
+                        return
+                    self.compare(group, cases, sources, [])
+                save_json(self.state_path, dict(state="complete"))
+            except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
+                save_json(self.state_path, dict(state="error", error=str(error)))
+                raise
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=ROOT)
-    EvaluationCampaign(parser.parse_args().root).run()
+    parser.add_argument("--root", type=Path)
+    parser.add_argument("--large-shifts", action="store_true")
+    args = parser.parse_args()
+    campaign = (LargeShiftCampaign(args.root or LARGE_SHIFT_ROOT) if args.large_shifts
+                else EvaluationCampaign(args.root or ROOT))
+    campaign.run()

@@ -205,13 +205,14 @@ def render_replay(env, capture, variant_config, tolerance):
 
 def inspect_case(case, directory, *, mode="compare", allow_provisional=False, limit=None, config_path=None,
                  samples=None, horizon=None, rollout_workers=1, camera_free_worker=False, tuning=None,
-                 defer_video=False, reuse_snapshot_decoding=False, cache_table_layer=False):
+                 defer_video=False, reuse_snapshot_decoding=False, cache_table_layer=False,
+                 evaluation_config_path=None):
     """Run one case. Preserve the shared runner's reset and native-success checks."""
     from phase_mppi.environment.variants import load_variant_config
     from phase_mppi.evaluation.inspection_plots import render_plots
 
     directory = Path(directory)
-    config = load_evaluation_config()
+    config = load_evaluation_config(evaluation_config_path)
     if limit is not None:
         config = replace(config, episode_cap=min(limit, config.episode_cap))
     manifest = VariantManifest(config.variant_manifest)

@@ -6,6 +6,34 @@ and the same evaluator, which checks the start against the manifest and uses
 native LIBERO success. Nominal replay is a separate baseline: it plays cached
 actions open loop and requires no VLA model.
 
+## 15–20 cm evaluation
+
+The [frozen large-shift cases](../../data/manifests/variants/shift-15-20cm/cases.json)
+cover nine tasks with five cases each. Task 5 uses its provisional Init 2
+reference. Task 2 has one replay-verified Init 1 case. The other cases use
+Init 0. The [screening audit](../../data/manifests/variants/shift-15-20cm/screening.csv)
+records rejected placements and the selected cases. The screen checks scene
+validity and reset repeatability before any policy runs.
+
+1. Upload [the 15–20 cm notebook](../../notebooks/07_fresh_vla_large_shifts.ipynb)
+   to Colab and select an A100-class GPU. Run the cells in order. Set
+   `ONLY_TASKS = [7]` for a pilot, then set it back to `None` for the whole
+   batch. Completed task shards are reused. The notebook saves every outcome,
+   compact traces, and videos of fresh OFT failures under
+   `MyDrive/CS449/benchmarks/shift-15-20cm/`.
+2. Copy that `shift-15-20cm/` folder, including `cases.json` and `fresh_vla/`,
+   into the local repository's `outputs/benchmarks/`. Download and extract
+   the folder from Drive if you need to transfer it to a different machine.
+3. Start the [local inspector](inspect_case.md) and open **15–20 cm evaluation**.
+   Choose **Run evaluation**. It evaluates nominal replay and MPPI on each
+   matched case and saves each case before moving on. Use **Pause after current
+   case** to stop at a checkpoint. The local run uses fixed MPPI settings
+   (`K=32`, `H=5`, eight CPU workers) for the entire batch.
+4. Open a case to compare traces, phase timelines, and saved videos. You can
+   render local traces on demand. Each tab group provides a comparison report,
+   combined ledger, and matched examples after the local run finishes. The
+   selected shifts are also available in the **Trajectory** tab for single runs.
+
 ## Init 0 campaign
 
 Evaluate init 0 and seed 0 across all ten tasks. The shared `--variants eligible`
