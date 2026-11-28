@@ -1,4 +1,4 @@
-"""Adapter from the shared live evaluator to the phase-adaptive MPPI controller."""
+"""Shared live evaluator for phase-adaptive and full-space MPPI."""
 
 import hashlib
 from dataclasses import replace
@@ -10,6 +10,7 @@ from phase_mppi.controllers.config import load_config, with_run_settings
 from phase_mppi.controllers.simulator import MAX_CPU_WORKERS
 from phase_mppi.evaluation.methods import REPO, Decision, MethodSkip, NominalReplay
 from phase_mppi.phases import Phase, PhaseStatus
+from phase_mppi.phases.masks import MaskPolicy
 
 OBSERVATION_WAIT_REASONS = frozenset({
     "possession_loss_pending", "possession_unknown", "held_motion_unconfirmed",
@@ -109,14 +110,17 @@ def recorded_pickup_action(phase_output, reference):
 
 class PhaseAdaptiveMPPI(NominalReplay):
     name = "phase_adaptive_mppi"
+    full_space = False
 
     def __init__(self, run_id, *, config_path=None, allow_provisional=False, on_plan=None,
                  samples=None, horizon=None, rollout_workers=1, camera_free_worker=False, tuning=None,
                  reuse_forward=True, reuse_snapshot_decoding=False, cache_table_layer=False):
         from phase_mppi.phases.configuration import load_configuration
 
-        super().__init__(run_id, allow_provisional=allow_provisional)
         self.config = with_run_settings(load_config(config_path), samples=samples, horizon=horizon, tuning=tuning)
+        if self.full_space:
+            self.config.validate_full_space()
+        super().__init__(run_id, allow_provisional=allow_provisional)
         if type(rollout_workers) is not int or not 1 <= rollout_workers <= MAX_CPU_WORKERS:
             raise ValueError(f"CPU workers must be an integer from 1 to {MAX_CPU_WORKERS}")
         self.rollout_workers = rollout_workers
@@ -125,11 +129,14 @@ class PhaseAdaptiveMPPI(NominalReplay):
         self.reuse_snapshot_decoding = reuse_snapshot_decoding
         self.cache_table_layer = cache_table_layer
         self.phase_config = load_configuration(REPO / "configs/phases")
+        self.mask_mode = "full_arm" if self.full_space else "reduced"
+        self.prior_mask_policy = (MaskPolicy.from_config(self.phase_config.components["masks"])
+                                  if self.full_space else None)
         self.on_plan = on_plan
         self.worker = self.backend = self.reference = self.source = None
 
     def identity(self):
-        return dict(name=self.name, nominal_run_id=self.run_id, backend="mujoco",
+        identity = dict(name=self.name, nominal_run_id=self.run_id, backend="mujoco",
                     rollout_workers=self.rollout_workers, camera_free_worker=self.camera_free_worker,
                     reuse_forward=self.reuse_forward,
                     reuse_snapshot_decoding=self.reuse_snapshot_decoding,
@@ -140,6 +147,10 @@ class PhaseAdaptiveMPPI(NominalReplay):
                     heightmap_config_sha256=hashlib.sha256(
                         (REPO / "configs/heightmaps/heightmap.json").read_bytes()).hexdigest(),
                     allow_provisional=self.allow_provisional)
+        # Existing three-axis campaign shards compare method identities verbatim.
+        if len(self.config.noise_std) == 6:
+            identity.update(mask_mode=self.mask_mode, noise_std=self.config.noise_std)
+        return identity
 
     def prepare(self, case):
         from phase_mppi.phases import NominalReference
@@ -184,9 +195,10 @@ class PhaseAdaptiveMPPI(NominalReplay):
         self.task = task_from_sim(env, case.task_id)
         self.observer = LivePhaseObservations(env, world, self.source)
         components = build_components(self.phase_config, allow_provisional=self.allow_provisional,
-                                      reference_sources=(self.source,))
+                                      mode=self.mask_mode, reference_sources=(self.source,))
         self.fsm = FSM(components, self.phase_config.sha256, allow_provisional=self.allow_provisional,
-                       reference_hold_phases=self.config.reference_hold_phases)
+                       reference_hold_phases=self.config.reference_hold_phases,
+                       full_arm=self.full_space)
         if self.rollout_workers > 1:
             self.backend = ParallelLiberoRollouts(
                 env, case, self.rollout_workers, camera_free=self.camera_free_worker,
@@ -204,9 +216,11 @@ class PhaseAdaptiveMPPI(NominalReplay):
             self.backend = LiberoRollouts(
                 env, self.worker, reuse_forward=self.reuse_forward,
                 reuse_snapshot_decoding=self.reuse_snapshot_decoding)
-        self.controller = MPPI(self.backend, self.config, allow_provisional=self.allow_provisional)
+        self.controller = MPPI(self.backend, self.config, allow_provisional=self.allow_provisional,
+                               full_space=self.full_space)
         self.preflight = None
         self.reference_hold_actions = {}
+        self.sampled_coordinates = []
 
     def act(self, env, obs):
         from phase_mppi.environment.cases import read_world_state
@@ -221,11 +235,13 @@ class PhaseAdaptiveMPPI(NominalReplay):
         timings = {"fsm": perf_counter() - tick}
         aligned = self.phase.alignment
         settings = self.config.for_phase(self.phase.phase)
-        planning = dict(backend="mujoco", rollout_workers=self.rollout_workers,
+        planning = dict(backend="mujoco", rollout_workers=self.rollout_workers, mask_mode=self.mask_mode,
                         samples=settings.samples, horizon=settings.horizon,
                         usable_horizon=aligned.usable_horizon, reference_segment=aligned.segment,
                         reference_cursor=aligned.cursor, alignment_reason=aligned.reason,
                         recorded_horizon=aligned.usable_horizon, preflight=self.preflight,
+                        active_coordinates=[], noise_variances=[],
+                        sampled_coordinates=self.sampled_coordinates,
                         reference_hold_actions=self.reference_hold_actions.copy())
         pickup = recorded_pickup_action(self.phase, self.reference) if self.allow_provisional else None
         if pickup is not None or not self.phase.planning_allowed:
@@ -250,6 +266,7 @@ class PhaseAdaptiveMPPI(NominalReplay):
                 self.on_plan(self.phase, self.height_map, dict(
                     status="hold" if action is not None else "stopped", reason=reason,
                     samples=0, horizon=0, effective_sample_size=0,
+                    active_coordinates=[], noise_variances=[],
                     reference_mode=mode if action is not None else "recorded"))
             return Decision(action, reason, timings_s=timings, phase=phase, planning=planning)
         tick = perf_counter()
@@ -274,14 +291,22 @@ class PhaseAdaptiveMPPI(NominalReplay):
             self.preflight = self.backend.preflight(state, prefix)
             counters = {"candidates": self.preflight["candidate_sequences"],
                         "simulated_steps": self.preflight["simulator_steps"]}
+        prior_mask = (self.prior_mask_policy(state, self.phase.decision)
+                      if self.prior_mask_policy is not None else None)
         action, report = self.controller.act(state, self.reference, self.phase, self.height_map,
-                                             previous_action=self.last_action)
+                                             previous_action=self.last_action, prior_mask=prior_mask)
         timings["planning"] = perf_counter() - tick
         if self.on_plan is not None:
             self.on_plan(self.phase, self.height_map, report)
         counters["candidates"] = counters.get("candidates", 0) + report["candidate_sequences"]
         counters["simulated_steps"] = counters.get("simulated_steps", 0) + report["simulator_steps"]
+        active_coordinates = report["active_coordinates"]
+        if report["samples"] > 2:  # The first two candidates are deterministic.
+            sampled = set(self.sampled_coordinates).union(active_coordinates)
+            self.sampled_coordinates = [axis for axis in state.controller.order if axis in sampled]
         planning.update(usable_horizon=report["horizon"], preflight=self.preflight,
+                        active_coordinates=active_coordinates, noise_variances=report["noise_variances"],
+                        sampled_coordinates=self.sampled_coordinates,
                         reference_mode=report["reference_mode"],
                         reference_padding_steps=report["reference_padding_steps"],
                         valid_candidates=report.get("valid_candidates"),
@@ -309,3 +334,10 @@ class PhaseAdaptiveMPPI(NominalReplay):
         finally:
             self.worker = self.backend = None
             self._table_cache = None
+
+
+class FullSpaceMPPI(PhaseAdaptiveMPPI):
+    """Use all continuous arm coordinates on the same phase-eligible steps."""
+
+    name = "full_space_mppi"
+    full_space = True

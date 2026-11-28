@@ -5,15 +5,15 @@ from time import perf_counter
 
 import numpy as np
 
-from phase_mppi.controllers.config import MPPIConfig
+from phase_mppi.controllers.config import MPPIConfig, NOISE_AXES
 from phase_mppi.controllers.costs import trajectory_costs
 from phase_mppi.controllers.rollouts import RolloutBatch
 from phase_mppi.heightmaps import HeightMap
 from phase_mppi.phases import NominalReference, PhaseObservation, PhaseOutput, PhaseStatus
 from phase_mppi.phases.contracts import content_hash, nominal_case
 from phase_mppi.phases.guards import descent_alignment
-
-TRANSLATIONS = ("dx", "dy", "dz")
+from phase_mppi.phases.masks import validate_mask
+from phase_mppi.phases.service import NONPLANNING_PHASES
 
 
 def softmin_weights(costs, temperature):
@@ -43,14 +43,19 @@ class MPPI:
     mutate the real episode or the live FSM. Reset at every environment reset.
     """
 
-    def __init__(self, rollout, config=None, *, allow_provisional=False):
+    def __init__(self, rollout, config=None, *, allow_provisional=False, full_space=False):
         self.config = config or MPPIConfig()
         if not callable(rollout) or not isinstance(self.config, MPPIConfig):
             raise ValueError("MPPI requires a callable rollout backend and MPPIConfig")
         if type(allow_provisional) is not bool:
             raise ValueError("allow_provisional must be explicit boolean policy")
+        if type(full_space) is not bool:
+            raise ValueError("full_space must be an explicit boolean policy")
+        if full_space:
+            self.config.validate_full_space()
         self.rollout = rollout
         self.allow_provisional = allow_provisional
+        self.full_space = full_space
         self.reset()
 
     def reset(self):
@@ -70,12 +75,14 @@ class MPPI:
         self._cache = (None if action is None else action.copy(), deepcopy(diagnostics))
         return action, diagnostics
 
-    def act(self, state, nominal_ref, phase_output, height_map, *, previous_action=None):
+    def act(self, state, nominal_ref, phase_output, height_map, *, previous_action=None, prior_mask=None):
         """Return ``(action_or_None, diagnostics)`` using the portable phase contract.
 
         None means do not step: completion, recovery, unsupported operation or no
         permitted reference. All-invalid candidate costs instead return a bounded
         nominal action with an explicit fallback status for the driver to handle.
+        Supply the reduced ``prior_mask`` with a full-arm phase output to preserve
+        the same phase prior and its bounds on a paired trial.
         """
         started = perf_counter()
         if not isinstance(state, PhaseObservation) or not isinstance(phase_output, PhaseOutput):
@@ -87,14 +94,17 @@ class MPPI:
             raise ValueError("phase context belongs to a different episode/reset")
         reference_hash = None if nominal_ref is None else content_hash(nominal_ref)
         identity = (state.case, state.reset_hash, context.config_hash, reference_hash,
-                    self.config.sha256)
+                    self.config.sha256, self.full_space)
         if self._identity is not None and self._identity != identity:
             raise ValueError("episode/reset/config/reference changed; call MPPI.reset()")
         if state.state_index < self._last_index:
             raise ValueError("state index moved backwards; call MPPI.reset()")
+        if prior_mask is not None:
+            prior_mask = validate_mask(prior_mask, state.controller)
         fingerprint = content_hash((state, phase_output.decision, phase_output.alignment,
             phase_output.action_mask, phase_output.planning_allowed, phase_output.planning_reason,
             previous_action if previous_action is None else np.asarray(previous_action).tolist(),
+            None if prior_mask is None else prior_mask.tolist(),
             None if height_map is None else (dict(height_map.source), height_map.config.config_sha256,
                 height_map.task_id, dict(height_map.roles), height_map.fidelity)))
         if state.state_index == self._last_index:
@@ -109,7 +119,7 @@ class MPPI:
             benchmark_eligible=phase_output.benchmark_eligible,
             samples=0, horizon=0, candidate_sequences=0, simulator_steps=0, surrogate_steps=0,
             step_unit="environment control steps",
-            backend=None, active_coordinates=[], clipping_fraction=0.0,
+            backend=None, active_coordinates=[], noise_variances=[], clipping_fraction=0.0,
             effective_sample_size=0.0, warm_start_used=False, reference_mode="recorded",
             reference_padding_steps=0)
         if state.official_success or not phase_output.planning_allowed:
@@ -118,7 +128,7 @@ class MPPI:
                 diagnostics["reason"] = "native_task_complete"
             return self._finish(state, fingerprint, None, diagnostics, started)
         if (phase_output.decision.status != PhaseStatus.RUNNING or not phase_output.decision.planning_allowed
-                or phase_output.phase.value in ("START", "RECOVER", "DONE")):
+                or phase_output.phase in NONPLANNING_PHASES):
             raise ValueError("nonplanning phase/status cannot authorize MPPI")
         if not isinstance(nominal_ref, NominalReference):
             raise ValueError("planning requires the registered portable NominalReference")
@@ -178,6 +188,16 @@ class MPPI:
             if not exhausted:
                 diagnostics["reference_mode"] = "recorded_with_hold_padding"
         mask = np.array(phase_output.action_mask, dtype=bool)
+        expected_arm = np.array([name != "gripper" for name in state.controller.order])
+        if self.full_space:
+            if not np.array_equal(mask, expected_arm):
+                raise ValueError("full-space MPPI requires all six arm coordinates and preserves gripper")
+        elif any(mask[i] for i, name in enumerate(state.controller.order) if name not in NOISE_AXES):
+            raise ValueError("phase-adaptive MPPI preserves nominal rotation and gripper")
+        if prior_mask is None:
+            prior_mask = mask
+        elif np.any(prior_mask & ~mask):
+            raise ValueError("prior_mask must be a subset of the planning mask")
         search_low = low.copy()
         aligning = False
         phase = phase_output.phase.value
@@ -188,9 +208,9 @@ class MPPI:
             controller = state.controller
             arm_order = tuple(name for name in controller.order if name != "gripper")
             offset = np.asarray(phase_output.target_pose.xyz) - state.ee_pose.xyz
-            for axis, error in zip(TRANSLATIONS, offset):
+            for axis, error in zip(NOISE_AXES, offset):
                 i = controller.order.index(axis)
-                if not mask[i]:
+                if not prior_mask[i]:
                     continue
                 j = arm_order.index(axis)
                 output = (controller.output_low[j], controller.output_high[j])
@@ -204,12 +224,10 @@ class MPPI:
                         diagnostics["place_descent_prior_neutralized"] = bool(
                             np.any(nominal[:, i] < search_low[i]))
                     np.maximum(nominal[:, i], search_low[i], out=nominal[:, i])
-        sigma = np.array([config.noise_std[TRANSLATIONS.index(name)] if name in TRANSLATIONS
-                          else 0.0 for name in state.controller.order])
-        if any(mask[i] for i, name in enumerate(state.controller.order) if name not in TRANSLATIONS):
-            raise ValueError("phase-adaptive MPPI preserves nominal rotation and gripper")
+        scales = dict(zip(config.action_axes, config.noise_std))
+        sigma = np.array([scales.get(name, 0.0) for name in state.controller.order])
         active = np.flatnonzero(mask & (sigma > 0))
-        warm_key = (phase_output.phase, aligned.segment, tuple(mask), aligning)
+        warm_key = (phase_output.phase, aligned.segment, tuple(mask), tuple(prior_mask), aligning)
         reuse = (self._warm_key == warm_key and self._next_cursor == aligned.cursor
                  and state.state_index == self._last_index + 1)
         residual = np.zeros_like(nominal)

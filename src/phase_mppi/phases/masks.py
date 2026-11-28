@@ -5,12 +5,11 @@ The central invariant is ``candidate = reference + mask * noise``. A mask gates
 Coordinates are resolved from the controller's semantic names, never from fixed
 integer indices, so a permuted controller order still masks the intended axes.
 
-Two profiles share one implementation and one config file:
-
 * ``reduced``: the phase-adaptive choice (MOVE_ABOVE XY, APPROACH XYZ, LIFT Z, ...).
-* ``full_space``: the comparator; every continuous translation in every
-  manipulation phase. Version-1 contracts keep rotation and gripper nominal in
-  both profiles, so the two MPPI variants differ only in which coordinates vary.
+* ``full_space``: the translation-only profile used by existing annotation artifacts.
+* ``full_arm``: all six continuous arm coordinates in each planning phase.
+
+All modes preserve the gripper coordinate.
 """
 
 from collections.abc import Mapping
@@ -20,12 +19,13 @@ from types import MappingProxyType
 import numpy as np
 
 from phase_mppi.phases.contracts import (
-    ACTION_NAMES, ControllerSpec, Phase, PhaseStatus, content_hash,
+    ACTION_NAMES, ARM_COORDINATES, ControllerSpec, Phase, PhaseStatus, content_hash,
 )
 
 TRANSLATIONS = ("dx", "dy", "dz")
 PROTECTED = frozenset(("drot_x", "drot_y", "drot_z", "gripper"))
-MODES = {"reduced": "phase_coordinates", "full_space": "full_space_coordinates"}
+CONFIG_MODES = {"reduced": "phase_coordinates", "full_space": "full_space_coordinates"}
+MODES = (*CONFIG_MODES, "full_arm")
 NONPLANNING = frozenset((Phase.START, Phase.PRE_EXTRACT, Phase.RECOVER, Phase.DONE))
 
 
@@ -64,15 +64,21 @@ def controller_from(source):
 def _coordinates(table, label):
     if not isinstance(table, Mapping) or set(table) != {p.value for p in Phase}:
         raise ValueError(f"{label} must document every phase exactly once")
+    full_arm = label == "full_arm"
+    allowed = set(ARM_COORDINATES if full_arm else TRANSLATIONS)
     result = {}
     for phase, names in table.items():
         names = tuple(names)
         if len(names) != len(set(names)) or any(not isinstance(n, str) for n in names):
             raise ValueError(f"{label}[{phase}] must list unique coordinate names")
-        if not set(names) <= set(TRANSLATIONS):
-            raise ValueError(f"{label}[{phase}]: version 1 perturbs named translations only")
-        if Phase(phase) in NONPLANNING and names:
+        nonplanning = Phase(phase) in NONPLANNING
+        if nonplanning and names:
             raise ValueError(f"{label}[{phase}] is a nonplanning phase and must stay empty")
+        if full_arm and not nonplanning:
+            if set(names) != allowed:
+                raise ValueError(f"{label}[{phase}] requires all six named arm coordinates")
+        elif not set(names) <= allowed:
+            raise ValueError(f"{label}[{phase}]: version 1 perturbs named translations only")
         result[phase] = names
     return MappingProxyType(result)
 
@@ -99,10 +105,13 @@ class MaskPolicy:
             raise ValueError(f"mask mode must be one of {sorted(MODES)}")
         if config.get("kind") != "masks":
             raise ValueError("mask policy requires the masks component configuration")
+        if mode == "full_arm":
+            return cls(mode, {p.value: () if p in NONPLANNING else ARM_COORDINATES for p in Phase},
+                       content_hash({"mode": mode, "coordinates": ARM_COORDINATES, "config": config}))
         parameters = config["parameters"]
-        if MODES[mode] not in parameters:
-            raise ValueError(f"masks config lacks {MODES[mode]}")
-        return cls(mode, parameters[MODES[mode]]["value"],
+        if CONFIG_MODES[mode] not in parameters:
+            raise ValueError(f"masks config lacks {CONFIG_MODES[mode]}")
+        return cls(mode, parameters[CONFIG_MODES[mode]]["value"],
                    content_hash({"mode": mode, "config": config}))
 
     def coordinates(self, phase):

@@ -22,7 +22,8 @@ from phase_mppi.phases import AlignmentResult, FSM, PhaseDecision, Pose
 def inputs(index=0, *, phase="MOVE_ABOVE", mask=(1, 1, 0, 0, 0, 0, 0),
            previous=None, status="verified", horizon=5, order=None, ee_z=1.25, task_id=0,
            hold_phases=(), segment_stop=10, grip_command=1.0, dz_command=0.0, guard_metrics=None,
-           missing_segment=False, live_gripper=None, ee_xy=(0, 0), tail_grip_command=None):
+           missing_segment=False, live_gripper=None, ee_xy=(0, 0), tail_grip_command=None,
+           controller_bounds=None):
     from phase_mppi.common.contracts import CaseKey
 
     obs = observation(index, order=order, case=CaseKey(task_id, 0, 0),
@@ -30,6 +31,9 @@ def inputs(index=0, *, phase="MOVE_ABOVE", mask=(1, 1, 0, 0, 0, 0, 0),
         gripper_command=live_gripper,
         object_poses_wxyz={"bowl": (0.1, 0, 0.925, 1, 0, 0, 0),
                            "plate": (-0.2, 0.1, 0.905, 1, 0, 0, 0)})
+    if controller_bounds is not None:
+        low, high = controller_bounds
+        obs = replace(obs, controller=replace(obs.controller, low=low, high=high))
     action = {"dx": 0.1, "dz": dz_command, "gripper": grip_command}
     actions = [[action.get(name, 0.0) for name in obs.controller.order] for _ in range(10)]
     # The action just beyond the segment deliberately switches the gripper.
@@ -38,7 +42,7 @@ def inputs(index=0, *, phase="MOVE_ABOVE", mask=(1, 1, 0, 0, 0, 0, 0),
             action[obs.controller.order.index("gripper")] = -grip_command
     if tail_grip_command is not None:
         actions[segment_stop - 1][obs.controller.order.index("gripper")] = tail_grip_command
-    ref = replace(reference(status=status, controller=obs.controller, case=obs.case), actions=actions)
+    ref = replace(reference(status=status, case=obs.case), controller=obs.controller, actions=actions)
 
     def advance(state, memory):
         return PhaseDecision(phase=phase, status="running", reason="synthetic test",
@@ -214,6 +218,49 @@ def test_bounds_and_permuted_controller_names_are_respected():
     assert report["clipping_fraction"] > .9
     assert action[0] == 1 and np.all(backend.batches[0][:, :, 0] == 1)
     assert report["active_coordinates"] == ["dy", "dx"]
+
+
+@pytest.mark.parametrize(("phase_name", "gripper"), [("GRASP", 1), ("RELEASE", -1)])
+def test_full_space_samples_six_named_arm_axes_and_preserves_gripper(phase_name, gripper):
+    order = ("gripper", "drot_z", "dy", "dx", "drot_x", "dz", "drot_y")
+    low = (-1, -.3, -.8, -.5, -.2, -.6, -.4)
+    high = (1, .2, .5, .9, .4, .2, .3)
+    state, ref, phase, height_map = inputs(phase=phase_name, order=order, mask=(0,)*7,
+        grip_command=gripper, controller_bounds=(low, high))
+    phase = replace(phase, action_mask=(0, 1, 1, 1, 1, 1, 1))
+    backend = Predictor()
+    config = MPPIConfig(samples=16, noise_std=(1, 2, 3, 4, 5, 6))
+    action, report = MPPI(backend, config, full_space=True).act(state, ref, phase, height_map)
+    candidates = backend.batches[0]
+    assert np.all(candidates >= low) and np.all(candidates <= high)
+    assert np.all(action >= low) and np.all(action <= high)
+    assert np.all(np.ptp(candidates[:, :, 1:], axis=0) > 0)
+    np.testing.assert_array_equal(candidates[:, :, 0], gripper)
+    assert action[0] == gripper
+    assert report["active_coordinates"] == list(order[1:])
+    assert report["noise_variances"] == [36, 4, 1, 16, 9, 25]
+    assert report["status"] == "optimized"
+
+
+def test_full_space_and_adaptive_share_phase_prior_and_descent_limit():
+    state, ref, phase, height_map = inputs(phase="APPROACH", mask=(1, 0, 1, 0, 0, 0, 0),
+        ee_xy=(0, .1), dz_command=-.6, grip_command=-1,
+        guard_metrics=dict(grasp_xy_error_m=.20, grasp_xy_limit_m=.025))
+    full_phase = replace(phase, action_mask=(1, 1, 1, 1, 1, 1, 0))
+    adaptive, full = Predictor(), Predictor()
+    config = MPPIConfig(samples=8, horizon=3, noise_std=(.2,)*6)
+    adaptive_action, adaptive_report = MPPI(adaptive, config).act(state, ref, phase, height_map)
+    full_action, full_report = MPPI(full, config, full_space=True).act(
+        state, ref, full_phase, height_map, prior_mask=phase.action_mask)
+    np.testing.assert_array_equal(adaptive.batches[0][0], full.batches[0][0])
+    assert adaptive_report["config_sha256"] == full_report["config_sha256"]
+    assert np.all(full.batches[0][:, :, 2] >= 0) and full_action[2] >= 0 and adaptive_action[2] >= 0
+    assert len(adaptive_report["active_coordinates"]) == 2
+    assert len(full_report["active_coordinates"]) == 6
+    with pytest.raises(ValueError, match="all six arm coordinates"):
+        MPPI(full, config, full_space=True).act(state, ref, phase, height_map)
+    with pytest.raises(ValueError, match="preserves nominal rotation"):
+        MPPI(adaptive, config).act(state, ref, full_phase, height_map)
 
 
 def test_one_candidate_and_zero_mask_keep_nominal_without_inventing_noise():
@@ -486,6 +533,44 @@ def test_config_has_validated_phase_budgets_and_rejects_bad_covariance():
                    dict(reference_hold_phases=("RETREAT",)), dict(reference_hold_phases="PLACE")):
         with pytest.raises(ValueError):
             MPPIConfig(**kwargs)
+
+
+def test_six_axis_phase_noise_inherits_rotations_and_requires_positive_full_space_variance():
+    base = load_config()
+    config = replace(base, noise_std=(*base.noise_std, .1, .2, .3))
+    assert config.for_phase("PLACE").noise_std == (.35, .35, .2, .1, .2, .3)
+    config.validate_full_space()
+    tuned = with_run_settings(config, tuning=dict(noise={"dy": .55},
+        phases={"MOVE_ABOVE": {"noise": {"dx": .45}}}))
+    assert tuned.for_phase("MOVE_ABOVE").noise_std == (.45, .55, .25, .1, .2, .3)
+    assert tuned.for_phase("APPROACH").noise_std == (.25, .55, .25, .1, .2, .3)
+    with pytest.raises(ValueError, match="six positive"):
+        MPPI(Predictor(), base, full_space=True)
+    with pytest.raises(ValueError, match="six positive.*MOVE_ABOVE"):
+        with_run_settings(config, tuning=dict(phase="MOVE_ABOVE", noise={"dx": 0})).validate_full_space()
+
+
+def test_six_axis_costs_include_rotation_scaled_by_its_bounds_and_require_orientation():
+    low, high = np.full(7, -1.), np.full(7, 1.)
+    low[4], high[4] = -.5, .5
+    state, ref, phase, height_map = inputs(controller_bounds=(low, high))
+    nominal = np.array(ref.actions[:2])
+    actions = np.broadcast_to(nominal, (2, 2, 7)).copy()
+    actions[1, :, 4] = .5
+    actions[1, :, 6] = -1
+    xyz = np.broadcast_to(state.ee_pose.xyz, (2, 2, 3))
+    batch = RolloutBatch(xyz, "surrogate", ee_quat_xyzw=state.ee_pose.quat_xyzw)
+    legacy = MPPIConfig(costs=CostWeights(goal=0, clearance=0, smoothness=1, nominal=1))
+    paired = replace(legacy, noise_std=(.25,)*6)
+    legacy_cost, _, _ = trajectory_costs(batch, actions, nominal, nominal[0], phase, height_map, legacy)
+    paired_cost, terms, _ = trajectory_costs(batch, actions, nominal, nominal[0], phase, height_map, paired)
+    np.testing.assert_array_equal(legacy_cost, [0, 0])
+    np.testing.assert_array_equal(terms["nominal"], [0, 1])
+    np.testing.assert_array_equal(terms["smoothness"], [0, .5])
+    np.testing.assert_array_equal(paired_cost, [0, 1.5])
+    with pytest.raises(ValueError, match="require rollout EE orientation"):
+        trajectory_costs(replace(batch, ee_quat_xyzw=None), actions, nominal, nominal[0],
+                         phase, height_map, paired)
 
 
 def test_clearance_cost_uses_real_obstacles_and_reject_policy_is_independent_of_weight():

@@ -65,6 +65,16 @@ def test_full_space_differs_only_by_extra_translations(reduced, full):
     assert full.mask("RECOVER", spec()) == (0,)*7
 
 
+def test_full_arm_uses_six_axes_in_controller_order(config, full):
+    policy = MaskPolicy.from_config(config.components["masks"], "full_arm")
+    order = ("gripper", "drot_z", "dy", "dx", "drot_x", "dz", "drot_y")
+    for phase in Phase:
+        expected = ((0,)*7 if phase in (Phase.START, Phase.PRE_EXTRACT, Phase.RECOVER, Phase.DONE)
+                    else (0, 1, 1, 1, 1, 1, 1))
+        assert policy.mask(phase, spec(order)) == expected
+    assert policy.version != full.version
+
+
 def test_permuted_controller_order_masks_named_axes_not_indices(reduced):
     order = ("gripper", "drot_z", "dy", "dx", "drot_x", "dz", "drot_y")
     # LIFT perturbs dz, which sits at index 5 here.

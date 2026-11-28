@@ -6,10 +6,12 @@ from pathlib import Path
 
 import numpy as np
 
-from phase_mppi.phases.contracts import REFERENCE_HOLD_PHASES, Phase, content_hash, finite, freeze
+from phase_mppi.phases.contracts import (
+    ARM_COORDINATES, REFERENCE_HOLD_PHASES, Phase, content_hash, finite, freeze,
+)
 
 TUNABLE_PHASES = ("MOVE_ABOVE", "APPROACH", "LIFT", "TRANSPORT", "PLACE", "RETREAT")
-NOISE_AXES = ("dx", "dy", "dz")
+NOISE_AXES = ARM_COORDINATES[:3]
 
 
 @dataclass(frozen=True)
@@ -34,7 +36,7 @@ class MPPIConfig:
     samples: int = 64
     horizon: int = 12
     temperature: float = 1.0
-    noise_std: tuple = (0.25, 0.25, 0.25)  # semantic dx, dy, dz; covariance = diag(std**2)
+    noise_std: tuple = (0.25, 0.25, 0.25)  # In ARM_COORDINATES order; covariance = diag(std**2).
     goal_axes: tuple = ("x", "y", "z")
     seed: int = 0
     reference_hold_phases: tuple[str, ...] = ()
@@ -57,8 +59,8 @@ class MPPIConfig:
                 or self.temperature <= 0):
             raise ValueError("temperature must be finite and positive")
         sigma = np.asarray(self.noise_std, dtype=float)
-        if sigma.shape != (3,) or not np.all(np.isfinite(sigma)) or np.any(sigma < 0):
-            raise ValueError("noise_std requires three nonnegative finite dx/dy/dz scales")
+        if sigma.shape not in ((3,), (6,)) or not np.all(np.isfinite(sigma)) or np.any(sigma < 0):
+            raise ValueError("noise_std requires three or six nonnegative finite OSC scales")
         axes = tuple(self.goal_axes)
         if not axes or len(set(axes)) != len(axes) or not set(axes) <= {"x", "y", "z"}:
             raise ValueError("goal_axes must be a nonempty subset of x/y/z")
@@ -77,11 +79,31 @@ class MPPIConfig:
             Phase(phase)
             if not set(values) <= allowed:
                 raise ValueError("phase overrides may change only K/H/temperature/noise/goal axes")
-            replace(self, **values, phase_overrides={})
+            replace(self, **self._phase_settings(values), phase_overrides={})
         object.__setattr__(self, "phase_overrides", overrides)
 
+    def _phase_settings(self, overrides):
+        noise = overrides.get("noise_std")
+        if isinstance(noise, tuple) and len(noise) != len(self.noise_std):
+            if len(self.noise_std) == 6 and len(noise) == 3:
+                return {**overrides, "noise_std": (*noise, *self.noise_std[3:])}
+            raise ValueError("phase noise_std must preserve the base covariance dimension")
+        return overrides
+
     def for_phase(self, phase):
-        return replace(self, **self.phase_overrides.get(Phase(phase).value, {}), phase_overrides={})
+        settings = self._phase_settings(self.phase_overrides.get(Phase(phase).value, {}))
+        return replace(self, **settings, phase_overrides={})
+
+    @property
+    def action_axes(self):
+        return ARM_COORDINATES[:len(self.noise_std)]
+
+    def validate_full_space(self):
+        if len(self.noise_std) != len(ARM_COORDINATES) or any(scale <= 0 for scale in self.noise_std):
+            raise ValueError("full-space MPPI requires six positive noise_std scales")
+        for phase in self.phase_overrides:
+            if any(scale <= 0 for scale in self.for_phase(phase).noise_std):
+                raise ValueError(f"full-space MPPI requires six positive noise_std scales in {phase}")
 
     @property
     def sha256(self):
@@ -105,6 +127,11 @@ def _tuning_number(value, label):
         return finite(value, label)
     except OverflowError as error:
         raise ValueError(f"{label} must be finite.") from error
+
+
+def _tune_translations(scales, noise):
+    translation_scales = tuple(noise.get(axis, value) for axis, value in zip(NOISE_AXES, scales))
+    return (*translation_scales, *scales[3:])
 
 
 def with_run_settings(config, *, samples=None, horizon=None, tuning=None):
@@ -151,8 +178,8 @@ def with_run_settings(config, *, samples=None, horizon=None, tuning=None):
     if scope is not None:
         settings = phase_overrides.setdefault(scope, {})
         if noise:
-            motion["noise_std"] = tuple(noise.get(axis, default) for axis, default in
-                                        zip(NOISE_AXES, config.for_phase(scope).noise_std))
+            motion["noise_std"] = _tune_translations(
+                settings.get("noise_std", config.noise_std[:3]), noise)
         settings.update(motion)
     else:
         global_settings.update(motion)
@@ -160,9 +187,7 @@ def with_run_settings(config, *, samples=None, horizon=None, tuning=None):
             for name in motion:
                 settings.pop(name, None)
             if noise and "noise_std" in settings:
-                settings["noise_std"] = tuple(noise.get(axis, value) for axis, value in
-                                              zip(NOISE_AXES, settings["noise_std"]))
+                settings["noise_std"] = _tune_translations(settings["noise_std"], noise)
         if noise:
-            global_settings["noise_std"] = tuple(noise.get(axis, value) for axis, value in
-                                                 zip(NOISE_AXES, config.noise_std))
+            global_settings["noise_std"] = _tune_translations(config.noise_std, noise)
     return replace(config, phase_overrides=phase_overrides, **global_settings)

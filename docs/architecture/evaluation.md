@@ -53,7 +53,8 @@ A method only chooses actions; it never resets or steps the live environment.
 | --- | --- | --- |
 | `nominal_replay` | Implemented, runs locally | Executes the recorded nominal actions of the same task/init/seed open loop. Only strictly replay-verified references (26 of 30); `unavailable` and, by default, `provisional` references are `skipped`. On a shifted scene it is the "ignore the shift" baseline |
 | `fresh_vla` | Implemented, needs the OFT policy (GPU, Colab) | Queries `policy.predict_action_chunk` every 8 actions, as the nominal collector does. Tested locally with the recorded chunks standing in for the model |
-| `phase_adaptive_mppi` | Implemented, runs locally | Uses the real phase provider, current height map and private `LiberoRollouts` predictions; reports K/H, candidates, simulator control steps and planning/map/FSM time. A full-dimensional baseline is separate future work |
+| `phase_adaptive_mppi` | Implemented, runs locally | Uses the phase-specific arm mask, current height map and private simulator rollouts. Reports K/H, candidates, simulated control steps and planning/map/FSM time |
+| `full_space_mppi` | Implemented, runs locally | Uses the same driver and counters with six continuous arm coordinates available during planning. Both methods keep the gripper on the shared schedule |
 
 The candidate-rollout adapter passes the strict isolation tests on a shifted scene
 (`tests/test_evaluation_live.py`): preflight, order-reversed candidates equal to

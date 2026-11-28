@@ -150,6 +150,40 @@ def test_invalid_or_gripper_rotation_masks_never_reach_consumers(mask):
         FSM(components(mask=lambda o, d: mask), "f"*64).update(observation(), None, reference())
 
 
+def test_full_arm_requires_opt_in_and_respects_planning_veto(provider_config):
+    production = build_components(provider_config, mode="full_arm")
+    obs = observation(order=("gripper", "drot_z", "dy", "dx", "drot_x", "dz", "drot_y"))
+    ref = reference(controller=obs.controller)
+
+    def advance(state, memory):
+        return PhaseDecision(phase="MOVE_ABOVE", status="running", target_pose=state.ee_pose,
+                             reason="running" if not memory else "guard_veto",
+                             planning_allowed=not memory)
+
+    fixture = components(advance=advance, mask=production.mask)
+    default = FSM(fixture, provider_config.sha256)
+    with pytest.raises(ValueError, match="rotation"):
+        default.update(obs, None, ref)
+
+    fsm = FSM(fixture, provider_config.sha256, full_arm=True)
+    output = fsm.update(obs, None, ref)
+    assert output.planning_allowed
+    assert output.action_mask == (0, 1, 1, 1, 1, 1, 1)
+    with pytest.raises(ValueError, match="explicitly reset"):
+        default.update(obs, output, ref)
+
+    paused = fsm.update(replace(obs, state_index=1, time_s=0.05), output, ref)
+    assert not paused.planning_allowed and paused.planning_reason == "guard_veto"
+    assert paused.action_mask == (0,)*7
+    assert paused.alignment.cursor == output.alignment.cursor
+
+
+def test_full_arm_rejects_gripper_perturbations():
+    fsm = FSM(components(mask=lambda o, d: (1,)*7), "f"*64, full_arm=True)
+    with pytest.raises(ValueError, match="preserve the gripper"):
+        fsm.update(observation(), None, reference())
+
+
 def test_no_grasp_cannot_appear_as_transport_and_native_success_is_not_invented():
     def missed_grasp(obs, memory):
         return PhaseDecision(phase="TRANSPORT", status="running", reason="bad provider",

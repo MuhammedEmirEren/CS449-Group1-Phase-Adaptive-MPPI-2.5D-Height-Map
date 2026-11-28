@@ -145,8 +145,11 @@ Recovery, a phase change or reset clears alignment
 normally. The adapter serializes all core memory, including trusted held-pose
 history, so decoding cannot create a new grasp anchor.
 
-Active masks are checked by semantic name and must preserve rotation/gripper in
-version 1. Same-phase reference segments cannot change or move the cursor
+Active masks are checked by semantic name and always preserve the gripper.
+The phase-adaptive mode also preserves rotation. The six-axis comparator uses
+`build_components(mode="full_arm")` with `FSM(..., full_arm=True)` so all six
+arm coordinates can vary when the same guards permit planning. Same-phase
+reference segments cannot change or move the cursor
 backward. The actual reference horizon stops at its phase boundary. The service
 does not modify cached actions or apply noise: downstream candidate construction
 uses `reference + mask * noise`. Freeze this live output over the initial short

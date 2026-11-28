@@ -43,6 +43,7 @@ MPPI_SOURCES = tuple(str(p.relative_to(REPO).as_posix()) for pattern in (
     "src/phase_mppi/controllers/*.py", "src/phase_mppi/phases/*.py", "src/phase_mppi/heightmaps/*.py",
 ) for p in sorted(REPO.glob(pattern))) + ("src/phase_mppi/evaluation/mppi_method.py",
                                         "third_party/legacy_adapters/task0_trial/state.py")
+MPPI_METHODS = ("phase_adaptive_mppi", "full_space_mppi")
 
 
 def build_methods(names, config, args):
@@ -57,10 +58,11 @@ def build_methods(names, config, args):
             module, function = args.policy_factory.split(":")
             policy, identity = getattr(importlib.import_module(module), function)()
             methods.append(FreshVLA(policy, identity))
-        elif name == "phase_adaptive_mppi":
-            from phase_mppi.evaluation.mppi_method import PhaseAdaptiveMPPI
+        elif name in MPPI_METHODS:
+            from phase_mppi.evaluation.mppi_method import FullSpaceMPPI, PhaseAdaptiveMPPI
 
-            methods.append(PhaseAdaptiveMPPI(config.nominal_run_id, config_path=args.mppi_config,
+            method = FullSpaceMPPI if name == "full_space_mppi" else PhaseAdaptiveMPPI
+            methods.append(method(config.nominal_run_id, config_path=args.mppi_config,
                 allow_provisional=args.allow_provisional or config.allow_provisional_references,
                 rollout_workers=args.rollout_workers, camera_free_worker=args.camera_free_worker,
                 reuse_forward=args.reuse_forward, reuse_snapshot_decoding=args.reuse_snapshot_decoding,
@@ -81,8 +83,9 @@ def main(argv=None):
                         help="'eligible' for verified, supported, valid shifts; 'all', 'valid', 'nominal' or IDs")
     parser.add_argument("--list-cases", action="store_true", help="print the exact case list and exit")
     parser.add_argument("--methods", nargs="+", default=["nominal_replay"],
-                        choices=["nominal_replay", "fresh_vla", "phase_adaptive_mppi"])
-    parser.add_argument("--mppi-config", type=Path, help="optional phase-adaptive MPPI settings")
+                        choices=("nominal_replay", "fresh_vla", *MPPI_METHODS))
+    parser.add_argument("--mppi-config", type=Path,
+                        help="shared MPPI settings; full_space_mppi requires six positive noise scales")
     parser.add_argument("--rollout-workers", type=int, choices=range(1, MAX_CPU_WORKERS + 1),
                         default=1, help="private CPU simulators for MPPI rollouts")
     parser.add_argument("--camera-free-worker", action="store_true",
@@ -119,6 +122,8 @@ def main(argv=None):
         raise SystemExit("no manifest case matches the selection")
     if len(set(args.methods)) != len(args.methods):
         parser.error("each method may be selected only once")
+    if "full_space_mppi" in args.methods and args.mppi_config is None:
+        parser.error("full_space_mppi requires --mppi-config with six positive noise scales")
     if args.no_rgb and (args.videos or "fresh_vla" in args.methods):
         parser.error("--no-rgb requires state-only methods and no live videos")
 
@@ -133,9 +138,12 @@ def main(argv=None):
             raise
         return env
 
-    methods = build_methods(args.methods, config, args)
+    try:
+        methods = build_methods(args.methods, config, args)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
     args.output.mkdir(parents=True)
-    sources = SOURCES + (MPPI_SOURCES if "phase_adaptive_mppi" in args.methods else ())
+    sources = SOURCES + (MPPI_SOURCES if any(name in MPPI_METHODS for name in args.methods) else ())
     if "fresh_vla" in args.methods:
         sources += ("src/phase_mppi/vla/benchmark.py", "configs/vla/model.json",
                     "third_party/legacy_adapters/robometer_mppi/openvla/client.py",

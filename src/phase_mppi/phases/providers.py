@@ -167,6 +167,7 @@ def build_components(config, *, allow_provisional=False, mode="reduced", referen
     enriched observation with ``project_observation`` and may provide validated
     nominal RecordedObservations in ``reference_sources``. Caches contain source
     data/derived reference segments only; live memory stays in each returned output.
+    ``mode="full_arm"`` enables all six continuous arm coordinates in planning phases.
     """
     from phase_mppi.phases.masks import MaskPolicy
 

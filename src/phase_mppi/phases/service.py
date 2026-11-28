@@ -16,14 +16,20 @@ PROTECTED_COORDINATES = frozenset(("drot_x", "drot_y", "drot_z", "gripper"))
 class FSM:
     """Stateless facade. Pass the last output; pass None after every episode reset."""
 
-    def __init__(self, components, config_hash, *, allow_provisional=False, reference_hold_phases=()):
+    def __init__(self, components, config_hash, *, allow_provisional=False, reference_hold_phases=(),
+                 full_arm=False):
         if not isinstance(components, PhaseComponents) or not isinstance(allow_provisional, bool):
             raise ValueError("FSM requires PhaseComponents and explicit provisional policy")
+        if not isinstance(full_arm, bool):
+            raise ValueError("full_arm must be an explicit boolean policy")
         self.reference_hold_phases = frozenset(Phase(phase) for phase in reference_hold_phases)
         if not self.reference_hold_phases <= REFERENCE_HOLD_PHASES:
             raise ValueError("reference hold is unsupported for this phase")
         self.components = components
         self.config_hash = sha256_identity(config_hash, "config_hash")
+        self.full_arm = full_arm
+        if full_arm:
+            self.config_hash = content_hash((self.config_hash, "full_arm"))
         self.allow_provisional = allow_provisional
 
     @staticmethod
@@ -118,9 +124,12 @@ class FSM:
             mask_seconds = perf_counter() - tick
             if any(value not in (0, 1) for value in proposed_mask):
                 raise ValueError("mask must be binary")
-            if any(proposed_mask[i] for i, name in enumerate(observation.controller.order)
-                   if name in PROTECTED_COORDINATES):
-                raise ValueError("version 1 mask must preserve nominal rotation and gripper")
+            order = observation.controller.order
+            if proposed_mask[order.index("gripper")]:
+                raise ValueError("action mask must preserve the gripper")
+            if not self.full_arm and any(proposed_mask[i] for i, name in enumerate(order)
+                                         if name in PROTECTED_COORDINATES):
+                raise ValueError("translation-only mask must preserve nominal rotation and gripper")
             reference_finished = (reason == "reference_segment_unavailable" or
                                   (reason == "reference_horizon_exhausted" and aligned.reason == "segment_exhausted"
                                    and aligned.cursor == aligned.segment[1]))

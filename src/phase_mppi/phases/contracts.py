@@ -13,7 +13,8 @@ from typing import Callable
 from phase_mppi.common.contracts import CaseKey
 
 SCHEMA_VERSION = 1
-ACTION_NAMES = frozenset(("dx", "dy", "dz", "drot_x", "drot_y", "drot_z", "gripper"))
+ARM_COORDINATES = ("dx", "dy", "dz", "drot_x", "drot_y", "drot_z")
+ACTION_NAMES = frozenset((*ARM_COORDINATES, "gripper"))
 
 
 class Phase(str, Enum):

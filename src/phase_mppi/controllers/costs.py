@@ -16,6 +16,8 @@ def trajectory_costs(rollouts, actions, nominal, previous_action, phase_output, 
     k, h = actions.shape[:2]
     if rollouts.ee_xyz.shape[:2] != (k, h):
         raise ValueError("backend candidate count/horizon does not match the action batch")
+    if len(config.action_axes) == 6 and rollouts.ee_quat_xyzw is None:
+        raise ValueError("six-axis MPPI costs require rollout EE orientation (ee_quat_xyzw)")
     terms = {name: np.full(k, np.inf) for name in ("goal", "clearance", "smoothness", "nominal")}
     valid = rollouts.finite_candidates()
     ids = np.flatnonzero(valid)
@@ -54,12 +56,12 @@ def trajectory_costs(rollouts, actions, nominal, previous_action, phase_output, 
                                     * features.weight / lengths / config.costs.clearance_scale_m**2)
         valid[ids] &= np.isfinite(terms["clearance"][ids])
         order = phase_output.observation.controller.order
-        arm = [order.index(name) for name in ("dx", "dy", "dz")]
+        arm = [order.index(name) for name in config.action_axes]
         low = np.asarray(phase_output.observation.controller.low)[arm]
         high = np.asarray(phase_output.observation.controller.high)[arm]
         scale = (high - low) / 2
         selected = actions[ids][:, :, arm]
-        before = np.broadcast_to(np.asarray(previous_action)[arm], (len(ids), 1, 3))
+        before = np.broadcast_to(np.asarray(previous_action)[arm], (len(ids), 1, len(arm)))
         change = np.diff(np.concatenate((before, selected), axis=1), axis=1) / scale
         deviation = (selected - nominal[:, arm]) / scale
         terms["smoothness"][ids] = (np.sum(change**2, axis=-1) * used).sum(1) / lengths

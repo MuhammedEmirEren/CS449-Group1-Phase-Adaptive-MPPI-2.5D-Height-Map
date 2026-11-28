@@ -5,6 +5,7 @@ Skipped without the robotics runtime or the Git LFS nominal trajectories.
 
 import os
 import sys
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -135,6 +136,31 @@ def test_candidate_rollouts_leave_the_live_episode_unchanged(env):
         np.testing.assert_allclose(batch.ee_xyz[2], executed, atol=1e-7, rtol=0)
     finally:
         worker.close()
+
+
+def test_full_space_and_adaptive_share_a_shifted_reset_but_sample_different_axes(manifest):
+    from phase_mppi.controllers.simulator import disable_candidate_cameras
+    from phase_mppi.evaluation.mppi_method import FullSpaceMPPI, PhaseAdaptiveMPPI
+
+    def open_state_only(task):
+        environment = open_task_env(task, CONFIG.nominal_run_id)
+        environment._require_single_env()._ensure_env()
+        disable_candidate_cameras(environment)
+        return environment
+
+    case = CaseKey(0, 0, 0, "coordinated_layout/x+0.10")
+    settings = dict(config_path=REPO / "configs/mppi/six-axis-k32-h5.json",
+                    samples=4, horizon=2, camera_free_worker=True)
+    methods = [cls(CONFIG.nominal_run_id, **settings) for cls in (PhaseAdaptiveMPPI, FullSpaceMPPI)]
+    adaptive, full = evaluate(methods, [case], manifest,
+                              config=replace(CONFIG, episode_cap=1),
+                              open_env=open_state_only)
+    assert adaptive["reset_hash"] == full["reset_hash"] and full["reset_hash"] is not None
+    assert adaptive["method_case"] == full["method_case"]
+    assert adaptive["steps"] == full["steps"] == 1
+    assert all(row["counters"]["simulated_steps"] > 0 for row in (adaptive, full))
+    assert adaptive["planning"]["sampled_coordinates"] == ["dx", "dy"]
+    assert full["planning"]["sampled_coordinates"] == ["dx", "dy", "dz", "drot_x", "drot_y", "drot_z"]
 
 
 def test_snapshot_decoding_matches_camera_free_stock_rollouts():

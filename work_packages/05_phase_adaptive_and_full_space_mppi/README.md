@@ -1,6 +1,6 @@
 # 05 - Phase-adaptive and full-space MPPI
 
-**Owners:** Emir, Ata, Sude. **Status:** phase-adaptive core implemented; native validation and full-space controller pending.
+**Owners:** Emir, Ata, Sude. Both controllers are available through the evaluator.
 Read [package E](../../docs/sources/05_phase-adaptive_and_full-space_mppi.pdf).
 
 The phase-adaptive core is implemented in `src/phase_mppi/controllers/`, with
@@ -8,8 +8,9 @@ configuration, normalized goal/map/control costs, residual warm starts and a
 separate native-simulator backend gated by per-reset isolation preflight.
 Read [the walkthrough](../../docs/setup/mppi.md) and
 [validation record](../../docs/reports/mppi/acceptance.md).
-The remaining phase provider supplies the previously agreed PhaseOutput. The
-full-dimensional controller and paired live benchmarks below remain pending.
+The live phase provider supplies PhaseOutput. The [timing pilot](../../docs/setup/benchmark_runs.md#six-axis-mppi-timing-on-510-cm-shifts)
+compares both controllers with the same sample count and horizon. The suite-wide
+and matched-wall-time comparisons remain open.
 
 ## Implement here
 

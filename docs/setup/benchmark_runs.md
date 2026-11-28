@@ -34,6 +34,62 @@ validity and reset repeatability before any policy runs.
    combined ledger, and matched examples after the local run finishes. The
    selected shifts are also available in the **Trajectory** tab for single runs.
 
+## Six-axis MPPI timing on 5–10 cm shifts
+
+Run from the checkout in Ubuntu with the pinned simulator. This pilot compares
+phase-adaptive search with `full_space_mppi`, which can perturb all three arm
+translations and all three rotations during planning. Both use the same phase
+targets, gripper schedule, six-axis action costs, seed, 32 samples, five-step
+horizon and eight CPU workers. The configuration inherits the published
+K32/H5 translation scales and uses 0.25 for each rotation in normalized OSC
+action units. Its three-value phase overrides apply to translation.
+
+```bash
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+bash scripts/run_local_libero.sh scripts/evaluate_cases.py \
+  --methods phase_adaptive_mppi full_space_mppi --mppi-config configs/mppi/six-axis-k32-h5.json \
+  --tasks 0 --inits 0 --seed 0 --variants nominal coordinated_layout/y+0.05 coordinated_layout/y+0.10 \
+  --rollout-workers 8 --camera-free-worker --no-rgb --output outputs/benchmarks/six-axis-pilot
+```
+
+Use a fresh output directory for each run. In `ledger.csv`, compare
+`total_s`, `planning_s`, executed steps, candidates and simulated steps
+alongside native success and the stop reason. Check the paired reset hashes
+in `ledger.jsonl`. Match the two shifted cases by task, init, seed and
+variant to the `fresh_vla` rows of the [published ledger](../../data/evaluation/libero-spatial-108/ledger.csv).
+Its `total_s` and `inference_s` were measured on Colab.
+
+To run the same fixed settings over the published 108 shifted cases, use
+the following from the same shell. It selects the exact variants for each
+task and init from the archived ledger and enables the provisional reference
+only for Task 5, init 2.
+
+```bash
+python3 - <<'PY'
+import csv
+import subprocess
+from collections import defaultdict
+from pathlib import Path
+
+groups = defaultdict(set)
+with Path("data/evaluation/libero-spatial-108/ledger.csv").open() as stream:
+    for row in csv.DictReader(stream):
+        if row["method"] == "fresh_vla":
+            key = (row["task_id"], row["init_state_idx"], row["seed"])
+            groups[key].add(row["variant_id"])
+assert sum(map(len, groups.values())) == 108
+for (task, init, seed), variants in sorted(groups.items()):
+    output = f"outputs/benchmarks/six-axis-108/task{task}-init{init}-seed{seed}"
+    provisional = ["--allow-provisional"] if (task, init, seed) == ("5", "2", "0") else []
+    subprocess.run(["bash", "scripts/run_local_libero.sh", "scripts/evaluate_cases.py",
+                    "--methods", "phase_adaptive_mppi", "full_space_mppi",
+                    "--mppi-config", "configs/mppi/six-axis-k32-h5.json",
+                    "--tasks", task, "--inits", init, "--seed", seed, "--variants", *sorted(variants),
+                    "--rollout-workers", "8", "--camera-free-worker", "--no-rgb",
+                    *provisional, "--output", output], check=True)
+PY
+```
+
 ## Init 0 campaign
 
 Evaluate init 0 and seed 0 across all ten tasks. The shared `--variants eligible`

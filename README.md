@@ -184,8 +184,8 @@ The [core controller](src/phase_mppi/controllers/README.md) implements masked
 Gaussian sampling, normalized task/map costs, stable weighted updates and
 one-action receding-horizon corrections. The local evaluator connects it to the
 live phase, alignment, mask and height-map providers. Candidate predictions run
-in a separate LIBERO simulator after an isolation preflight. Full-dimensional
-MPPI and completed benchmark results remain future work.
+in a separate LIBERO simulator after an isolation preflight. The evaluator also
+supports a [six-axis MPPI timing comparison](docs/setup/benchmark_runs.md#six-axis-mppi-timing-on-510-cm-shifts).
 
 Read [the walkthrough](docs/setup/mppi.md) or open
 [the small diagnostic notebook](notebooks/05_phase_adaptive_mppi.ipynb). With the

@@ -4,6 +4,7 @@ The trial loop runs against small fakes here; tests/test_evaluation_live.py runs
 the real simulator.
 """
 
+import importlib.util
 import json
 import shutil
 from types import SimpleNamespace
@@ -23,6 +24,7 @@ from phase_mppi.evaluation.methods import Decision, FreshVLA, MethodSkip, Nomina
 CONFIG = load_evaluation_config()
 MANIFEST_DIR = REPO / CONFIG.variant_manifest
 NOMINAL_RUN = REPO / "data/nominal" / CONFIG.nominal_run_id
+SIX_AXIS_CONFIG = REPO / "configs/mppi/six-axis-k32-h5.json"
 
 
 def lfs_ready(path):
@@ -442,3 +444,41 @@ def test_evaluate_runs_every_method_on_every_case_and_checks_the_variant_config(
     with pytest.raises(ValueError, match="unique"):
         runner.evaluate([a, a], cases, manifest, config=config, variant_config=variant_config,
                         open_env=lambda task: env_class())
+
+
+def test_cli_registers_full_space_with_explicit_shared_settings(tmp_path, monkeypatch, capsys):
+    spec = importlib.util.spec_from_file_location("evaluate_cases", REPO / "scripts/evaluate_cases.py")
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+    output = tmp_path / "paired"
+    args = ["--tasks", "0", "--inits", "0", "--variants", "coordinated_layout/x+0.10",
+            "--methods", "phase_adaptive_mppi", "full_space_mppi", "--no-rgb",
+            "--camera-free-worker", "--rollout-workers", "2", "--output", str(output)]
+
+    def evaluate(methods, cases, manifest, **options):
+        assert len(cases) == 1
+        assert [method.full_space for method in methods] == [False, True]
+        for method in methods:
+            yield record(method=method.name, variant=cases[0].variant_id)
+
+    monkeypatch.setattr(cli, "iter_evaluate", evaluate)
+    for config_args in ([], ["--mppi-config", str(REPO / "configs/mppi/core.json")]):
+        with pytest.raises(SystemExit) as error:
+            cli.main([*args, *config_args])
+        assert error.value.code == 2
+        assert "six" in capsys.readouterr().err
+        assert not output.exists()
+
+    assert cli.main([*args, "--mppi-config", str(SIX_AXIS_CONFIG)]) == 0
+    identity = json.loads((output / "run.json").read_text())
+    methods = identity["methods"]
+    adaptive, full = methods["phase_adaptive_mppi"], methods["full_space_mppi"]
+    assert (adaptive["mask_mode"], full["mask_mode"]) == ("reduced", "full_arm")
+    assert len(full["noise_std"]) == 6
+    assert {k: v for k, v in adaptive.items() if k not in {"name", "mask_mode"}} == {
+        k: v for k, v in full.items() if k not in {"name", "mask_mode"}
+    }
+    assert "src/phase_mppi/controllers/mppi.py" in identity["runtime"]["source_sha256"]
+    assert [item["method"] for item in read_jsonl(output / "ledger.jsonl")] == list(methods)
+    summary = json.loads((output / "summary.json").read_text())
+    assert summary["paired"][0]["paired_cases"] == 1
