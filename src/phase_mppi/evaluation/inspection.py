@@ -12,11 +12,13 @@ import numpy as np
 from phase_mppi.evaluation.ledger import REPO, VariantManifest, load_evaluation_config
 from phase_mppi.evaluation.methods import NominalReplay
 from phase_mppi.evaluation.mppi_method import PhaseAdaptiveMPPI
+from phase_mppi.evaluation.selective_method import SelectivePhaseAdaptiveMPPI
 from phase_mppi.evaluation.runner import open_task_env, run_trial
 from phase_mppi.evaluation.traces import TrialTrace
 from phase_mppi.phases.contracts import plain
 
-METHODS = {"replay": ("replay",), "mppi": ("mppi",), "compare": ("replay", "mppi")}
+METHODS = {"replay": ("replay",), "mppi": ("mppi",), "compare": ("replay", "mppi"),
+           "selective": ("selective",)}
 STOP_REQUEST = ".stop-request"
 
 
@@ -79,7 +81,9 @@ class Capture:
             recorded_horizon=output.alignment.usable_horizon,
             target_xyz=output.target_pose.xyz if output.target_pose else None,
             guard_metrics=plain(output.decision.guard_metrics))
-        self.current_map = height_map
+        if "selective" in report:
+            self.latest_plan["selective"] = report["selective"]
+        self.current_map = height_map if report.get("selective", {}).get("map_current", True) else None
 
     def frame(self, env, observation, step, decision, success):
         self.observation = observation
@@ -95,9 +99,13 @@ class Capture:
                 self.maps[f"phase-{step:03d}"] = self.current_map
         if decision is not None:
             self.phases[-1]["last"] = step
+            if plan and "selective" in plan:
+                self.phases[-1]["selective"] = plan["selective"]
+                self.phases[-1]["has_map"] = f"phase-{self.phases[-1]['first']:03d}" in self.maps
             self.steps.append(dict(step=step, phase=phase, action=np.asarray(decision.action).tolist(),
                                    reason=decision.reason, success=success, plan=plan))
-        if step == 0 or transition or success or step % 5 == 0:
+        activation = plan and plan.get("selective", {}).get("activation_step") == step - 1
+        if step == 0 or transition or activation or success or step % 5 == 0:
             self.progress(step, phase, self.phases, plan)
 
         if not self.deferred_video:
@@ -206,7 +214,7 @@ def render_replay(env, capture, variant_config, tolerance):
 def inspect_case(case, directory, *, mode="compare", allow_provisional=False, limit=None, config_path=None,
                  samples=None, horizon=None, rollout_workers=1, camera_free_worker=False, tuning=None,
                  defer_video=False, reuse_snapshot_decoding=False, cache_table_layer=False,
-                 evaluation_config_path=None):
+                 evaluation_config_path=None, gate_config_path=None):
     """Run one case. Preserve the shared runner's reset and native-success checks."""
     from phase_mppi.environment.variants import load_variant_config
     from phase_mppi.evaluation.inspection_plots import render_plots
@@ -250,16 +258,20 @@ def inspect_case(case, directory, *, mode="compare", allow_provisional=False, li
                 update(method=name, step=0, phase=None, phases=[], current_plan=None)
                 path = directory / name
                 path.mkdir()
-                defer = defer_video and name == "mppi"
-                capture = Capture(path, "MPPI" if name == "mppi" else "Nominal VLA replay", case, progress,
+                defer = defer_video and name != "replay"
+                labels = dict(mppi="MPPI", replay="Nominal VLA replay", selective="Selective MPPI")
+                capture = Capture(path, labels[name], case, progress,
                                   deferred_video=defer)
-                if name == "mppi":
-                    method = PhaseAdaptiveMPPI(config.nominal_run_id, config_path=config_path,
+                if name != "replay":
+                    cls, options = PhaseAdaptiveMPPI, {}
+                    if name == "selective":
+                        cls, options = SelectivePhaseAdaptiveMPPI, {"gate_config_path": gate_config_path}
+                    method = cls(config.nominal_run_id, config_path=config_path,
                                                allow_provisional=allow_provisional, on_plan=capture.plan,
                                                samples=samples, horizon=horizon, rollout_workers=rollout_workers,
                                                camera_free_worker=camera_free_worker or defer, tuning=tuning,
                                                reuse_snapshot_decoding=reuse_snapshot_decoding,
-                                               cache_table_layer=cache_table_layer)
+                                               cache_table_layer=cache_table_layer, **options)
                     update(mppi_parameters=dict(samples=method.config.samples, horizon=method.config.horizon,
                                                 rollout_workers=rollout_workers, tuning=tuning or {},
                                                 reuse_snapshot_decoding=reuse_snapshot_decoding,

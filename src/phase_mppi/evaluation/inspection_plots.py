@@ -6,7 +6,8 @@ import numpy as np
 
 PHASE_COLORS = dict(MOVE_ABOVE="#008275", APPROACH="#336bd5", GRASP="#9250ae", LIFT="#05769c",
                     TRANSPORT="#bd681e", PLACE="#b62e58", RELEASE="#506128", RETREAT="#777787")
-METHOD_COLORS = dict(replay="#79589d", mppi="#007d69")
+METHOD_COLORS = dict(replay="#79589d", mppi="#007d69", selective="#007d69")
+METHOD_LABELS = dict(replay="Nominal VLA replay", mppi="MPPI", selective="Selective MPPI")
 
 
 def _trace(path):
@@ -73,7 +74,7 @@ def render_plots(directory, maps):
         for key, height_map in views.items():
             height_map.save(output / key)
         trace = tracks[name]
-        phases = timelines[name]["phases"] if name == "mppi" else []
+        phases = timelines[name]["phases"] if name != "replay" else []
         fig, axes = plt.subplots(1, 2, figsize=(16, 5.5), layout="constrained")
         for key, ax in zip(("start", "final"), axes):
             _plot_map(fig, ax, views[key], "Start of selected scene" if key == "start" else "Final scene",
@@ -96,12 +97,13 @@ def render_plots(directory, maps):
         seconds = trace["time_s"] - trace["time_s"][0]
         for i, ax in enumerate(axes):
             ax.plot(seconds, trace["ee_xyz"][:, i], color=METHOD_COLORS[name],
-                    label="MPPI" if name == "mppi" else "Nominal VLA replay")
+                    label=METHOD_LABELS[name])
             ax.set_ylabel(f"{'XYZ'[i]} (m)")
             ax.grid(alpha=.25)
-    if tracks.get("mppi") is not None:
-        times = tracks["mppi"]["time_s"] - tracks["mppi"]["time_s"][0]
-        for phase in timelines["mppi"]["phases"]:
+    planned_method = "mppi" if tracks.get("mppi") is not None else "selective"
+    if tracks.get(planned_method) is not None:
+        times = tracks[planned_method]["time_s"] - tracks[planned_method]["time_s"][0]
+        for phase in timelines[planned_method]["phases"]:
             for ax in axes:
                 ax.axvspan(times[phase["first"]-1], times[phase["last"]],
                            color=PHASE_COLORS.get(phase["phase"], "#61796e"), alpha=.12)
@@ -111,7 +113,7 @@ def render_plots(directory, maps):
     _save(fig, directory / "trajectory.png", plt)
     plots["trajectory"] = "trajectory.png"
 
-    planned = [step for step in timelines.get("mppi", {}).get("steps", ()) if step["plan"]]
+    planned = [step for step in timelines.get(planned_method, {}).get("steps", ()) if step["plan"]]
     if planned:
         fig, axes = plt.subplots(3, 1, figsize=(10, 7), sharex=True, layout="constrained")
         steps = [s["step"] for s in planned]

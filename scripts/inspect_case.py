@@ -527,6 +527,7 @@ def main(argv=None):
     parser.add_argument("--mode", choices=METHODS, default="compare")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--mppi-config", type=Path)
+    parser.add_argument("--gate-config", type=Path, help="detector settings for --mode selective")
     parser.add_argument("--evaluation-config", type=Path, help="case manifest protocol for one CLI recording")
     parser.add_argument("--mppi-tuning", type=json.loads, help="JSON overrides for temperature, noise, seed, and costs")
     parser.add_argument("--defer-video", action="store_true", help="render MPPI video after planning")
@@ -544,6 +545,8 @@ def main(argv=None):
     parser.add_argument("--existing-output", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     output = args.output.resolve()
+    if args.gate_config is not None and (args.task is None or args.mode != "selective"):
+        parser.error("--gate-config requires --task and --mode selective")
     if args.task is not None:
         if args.limit is not None and args.limit < 1:
             parser.error("--limit must be positive")
@@ -567,7 +570,8 @@ def main(argv=None):
                      rollout_workers=args.rollout_workers, camera_free_worker=args.camera_free_worker,
                      tuning=args.mppi_tuning, defer_video=args.defer_video,
                      reuse_snapshot_decoding=args.reuse_snapshot_decoding,
-                     cache_table_layer=args.cache_table_layer, evaluation_config_path=args.evaluation_config)
+                     cache_table_layer=args.cache_table_layer, evaluation_config_path=args.evaluation_config,
+                     gate_config_path=args.gate_config)
         return
     if (args.samples is not None or args.horizon is not None or args.mppi_tuning is not None
             or args.rollout_workers != 1 or args.defer_video or args.evaluation_config is not None):

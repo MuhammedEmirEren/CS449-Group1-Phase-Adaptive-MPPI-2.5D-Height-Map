@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
-const methodNames = {replay: "Nominal VLA replay", mppi: "Phase-adaptive MPPI"};
+const methodNames = {replay: "Nominal VLA replay", mppi: "Phase-adaptive MPPI",
+  selective: "Selective Phase-Adaptive MPPI"};
 const displayWords = (value) => String(value ?? "").replaceAll("_", " ");
 const activeStates = ["queued", "running", "stopping", "rendering"];
 const noiseAxes = ["dx", "dy", "dz"];
@@ -80,7 +81,7 @@ function updateCase(event) {
   $("run").disabled = activeStates.includes(latest?.state) || !choice || choice.status !== "valid" ||
     !["verified", "provisional"].includes(choice.reference) ||
     (choice.reference === "provisional" && !$("provisional").checked) ||
-    (!choice.supported && $("mode").value === "mppi");
+    (!choice.supported && ["mppi", "selective"].includes($("mode").value));
 }
 
 function artifact(name) {
@@ -115,10 +116,10 @@ function resultCards() {
     if (result.method_case?.validation_status) {
       card.append(node("p", `Reference: ${result.method_case.validation_status}`));
     }
-    if (method === "mppi" && latest.mppi_config) {
+    if (method !== "replay" && latest.mppi_config) {
       card.append(node("p", `Settings: ${latest.mppi_config.split(/[\\/]/).at(-1)}`));
     }
-    if (method === "mppi" && latest.mppi_parameters) {
+    if (method !== "replay" && latest.mppi_parameters) {
       const {samples, horizon, rollout_workers: workers} = latest.mppi_parameters;
       card.append(node("p", `K=${samples} · H=${horizon} · ${workers === 1 ? "Serial CPU" : `${workers} parallel CPU workers`}`));
       const tuning = latest.mppi_parameters.tuning;
@@ -152,6 +153,12 @@ function resultCards() {
       ["Reset match", result.reset_match],
       ["Wall time (s)", result.timings_s?.total?.toFixed(2)],
       ["Planning time (s)", result.timings_s?.planning?.toFixed(2)],
+      ...(result.selective ? [
+        ["Detector time (s)", result.selective.detection_s.toFixed(2)],
+        ["Phases using MPPI", `${result.selective.activated_phases} / ${result.selective.eligible_phases}`],
+        ["Reference-only steps", result.selective.reference_steps],
+        ["MPPI steps", result.selective.mppi_steps],
+      ] : []),
       ["Video replay and encoding (s)", result.video_render_s?.toFixed(2)],
       ["Candidate sequences", result.counters?.candidates],
       ["Predicted control steps", result.counters?.simulated_steps],
@@ -186,6 +193,15 @@ function vector(values) {
 
 function planningRows(plan) {
   const result = [];
+  if (plan?.selective) {
+    const gate = plan.selective;
+    result.push(["Control mode", gate.mode === "MPPI_ACTIVE" ? "MPPI active" :
+      gate.mode === "REFERENCE_ONLY" ? "Reference only" : "Guarded phase action"]);
+    if (gate.activation_step !== null) {
+      result.push(["MPPI activated at step", gate.activation_step + 1],
+        ["Activation reason", gate.reasons.map(displayWords).join(", ")]);
+    }
+  }
   const metrics = plan?.guard_metrics ?? {};
   const comparison = (value, limit) => `${(100 * value).toFixed(1)} / ${(100 * limit).toFixed(1)} cm`;
   if (plan?.phase === "MOVE_ABOVE" && Number.isFinite(metrics.move_above_xy_limit_m)) {
@@ -247,11 +263,11 @@ function selectStep(step, seek = true) {
   ]);
   details.append(log);
   const map = $("phase-map");
-  const hasMap = selectedMethod === "mppi" && phase && timeline.steps[phase.first - 1]?.plan &&
-    ["done", "stopped"].includes(latest.state);
+  const hasMap = phase && (selectedMethod === "mppi" ? timeline.steps[phase.first - 1]?.plan :
+    selectedMethod === "selective" && phase.has_map) && ["done", "stopped"].includes(latest.state);
   $("phase-map-panel").hidden = !hasMap;
   if (hasMap) {
-    const src = artifact(`mppi/phase-${String(phase.first).padStart(3, "0")}.png`);
+    const src = artifact(`${selectedMethod}/phase-${String(phase.first).padStart(3, "0")}.png`);
     if (map.getAttribute("src") !== src) map.src = src;
   }
   if (seek && videos[selectedMethod]) videos[selectedMethod].currentTime = step / timeline.fps;
@@ -278,7 +294,15 @@ function phasePanel() {
     button.dataset.first = phase.first;
     button.disabled = !timeline;
     button.append(node("small", `Steps ${phase.first}–${phase.last}`));
-    button.addEventListener("click", () => selectStep(phase.first));
+    const gate = phase.selective;
+    const activation = gate?.activation_step;
+    if (gate) {
+      const detail = activation != null ? `MPPI from step ${activation + 1}` :
+        gate.mode === "REFERENCE_ONLY" ? "Reference only" : "Guarded phase action";
+      button.append(node("small", detail));
+      if (gate.reasons.length) button.title = gate.reasons.map(displayWords).join(", ");
+    }
+    button.addEventListener("click", () => selectStep(activation == null ? phase.first : activation + 1));
     return button;
   }));
   $("step-controls").hidden = !timeline?.steps.length;
@@ -321,7 +345,8 @@ function addVideo(name, timeline) {
 function showPlots(plots) {
   const names = {trajectory: "End-effector motion", planning: "MPPI planner diagnostics",
     geometry: "Live grasp and placement measurements",
-    mppi_map: "MPPI before-and-after height maps", replay_map: "Replay before-and-after height maps"};
+    mppi_map: "MPPI before-and-after height maps", replay_map: "Replay before-and-after height maps",
+    selective_map: "Selective MPPI before-and-after height maps"};
   $("plots").replaceChildren();
   for (const [key, path] of Object.entries(plots ?? {})) {
     const section = node("article", undefined, "plot");
@@ -377,6 +402,7 @@ async function refresh(version) {
     }
   }
   if (status.plots?.mppi_map) targets.push(["Final MPPI height map NPZ", "mppi/final.npz"]);
+  if (status.plots?.selective_map) targets.push(["Final selective MPPI height map NPZ", "selective/final.npz"]);
   linksFor($("downloads"), targets);
   phasePanel();
   if (["done", "stopped"].includes(status.state)) showPlots(status.plots);
