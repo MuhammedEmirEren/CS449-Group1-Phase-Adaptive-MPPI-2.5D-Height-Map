@@ -163,6 +163,60 @@ def test_full_space_and_adaptive_share_a_shifted_reset_but_sample_different_axes
     assert full["planning"]["sampled_coordinates"] == ["dx", "dy", "dz", "drot_x", "drot_y", "drot_z"]
 
 
+def test_reference_probe_matches_native_anchor_and_preserves_live_state(env):
+    from phase_mppi.controllers.simulator import LiberoRollouts, ProbeContacts
+
+    worker = open_task_env(0, CONFIG.nominal_run_id)
+    try:
+        case = CaseKey(0, 0, 0)
+        reset_case(worker, case)
+        _, world, _ = reset_case(env, case)
+        backend = LiberoRollouts(env, worker)
+        actions = np.load(TRAJECTORY)["actions"][:3]
+        backend.preflight(world, actions)
+        before = snapshot_hash(env)[0], snapshot_hash(worker)[0]
+        contacts = ProbeContacts(frozenset(), frozenset(), (frozenset(), frozenset()),
+                                 frozenset(), frozenset(), False, 0.001)
+        probe = backend.probe_reference(world, actions, contacts)
+        anchor = backend(world, actions[None])
+        for name in ("ee_xyz", "ee_quat_xyzw", "gripper_qpos", "lengths", "failed"):
+            np.testing.assert_array_equal(getattr(probe, name), getattr(anchor, name))
+        assert not probe.probe_contact.any()
+        assert (snapshot_hash(env)[0], snapshot_hash(worker)[0]) == before
+    finally:
+        worker.close()
+
+
+def test_disabled_selective_mode_reproduces_existing_mppi(manifest, tmp_path):
+    import json
+    from dataclasses import replace
+
+    from phase_mppi.evaluation.mppi_method import PhaseAdaptiveMPPI
+    from phase_mppi.evaluation.selective_method import DEFAULT_GATE_CONFIG, SelectivePhaseAdaptiveMPPI
+
+    data = json.loads(DEFAULT_GATE_CONFIG.read_text(encoding="utf-8"))
+    data["enabled"] = False
+    path = tmp_path / "disabled.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    options = dict(samples=2, horizon=3, camera_free_worker=True)
+    baseline = PhaseAdaptiveMPPI(CONFIG.nominal_run_id, **options)
+    disabled = SelectivePhaseAdaptiveMPPI(CONFIG.nominal_run_id, gate_config_path=path,
+                                          profile_timing=True, **options)
+    # Start each comparison with an independently opened wrapper as well as a
+    # fixed case reset, so preceding trials cannot contribute sensor history.
+    config = replace(CONFIG, episode_cap=4)
+    [a] = evaluate([baseline], [CASES[0]], manifest, config=config)
+    [b] = evaluate([disabled], [CASES[0]], manifest, config=config)
+    assert a["end_reason"] == b["end_reason"] == "episode_cap"
+    assert compare_ledgers([a], [dict(b, method=a["method"])]) == []
+    assert a["counters"] == b["counters"] and a["planning"] == b["planning"]
+    assert "selective" not in b
+    profile = b["performance"]
+    assert profile["snapshot_parent_s"] > 0 and profile["worker_restore_elapsed_sum_s"] > 0
+    assert profile["candidate_cost_s"] > 0
+    assert profile["live_observation_s"] + profile["fsm_alignment_s"] == pytest.approx(b["timings_s"]["fsm"])
+
+
 def test_snapshot_decoding_matches_camera_free_stock_rollouts():
     from phase_mppi.controllers.simulator import LiberoRollouts, disable_candidate_cameras
 

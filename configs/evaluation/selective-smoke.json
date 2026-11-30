@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"suite": "libero_spatial", "task_id": 0, "init_state_idx": 0, "seed": 0, "variant_id": "nominal"},
+    {"suite": "libero_spatial", "task_id": 7, "init_state_idx": 0, "seed": 0, "variant_id": "goal_only/x+0.05"},
+    {"suite": "libero_spatial", "task_id": 0, "init_state_idx": 0, "seed": 0, "variant_id": "coordinated_layout/x+0.10"},
+    {"suite": "libero_spatial", "task_id": 3, "init_state_idx": 0, "seed": 0, "variant_id": "object_only/x+0.05"},
+    {"suite": "libero_spatial", "task_id": 5, "init_state_idx": 2, "seed": 0, "variant_id": "object_only/x+0.10"}
+  ]
+}

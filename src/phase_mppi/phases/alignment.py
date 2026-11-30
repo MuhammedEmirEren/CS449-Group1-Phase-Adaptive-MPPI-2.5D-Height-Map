@@ -331,3 +331,10 @@ def reference_window(nominal_ref, alignment, horizon):
     window = np.array(nominal_ref.actions[alignment.cursor:alignment.cursor + length], dtype=float)
     window.setflags(write=False)
     return window
+
+
+def guard_recorded_gripper(actions, order, command):
+    """Keep a mutable recorded prefix in the live motion phase's gripper mode."""
+    if command is not None:
+        commands = actions[:, order.index("gripper")]
+        commands[commands * command < 0] = command

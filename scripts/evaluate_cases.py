@@ -25,7 +25,7 @@ if sys.platform == "darwin":
     os.environ.setdefault("MUJOCO_GL", "cgl")
 
 from phase_mppi.evaluation.ledger import (  # noqa: E402
-    VariantManifest, check_record, compare_ledgers, evaluation_cases, finite, load_evaluation_config, paired,
+    VariantManifest, case_key, check_record, compare_ledgers, evaluation_cases, finite, load_evaluation_config, paired,
     read_jsonl, summarize, write_csv,
 )
 from phase_mppi.evaluation.methods import FreshVLA, NominalReplay  # noqa: E402
@@ -33,6 +33,7 @@ from phase_mppi.evaluation.runner import (  # noqa: E402
     iter_evaluate, method_identities, open_task_env, runtime_identity,
 )
 from phase_mppi.controllers.simulator import MAX_CPU_WORKERS, disable_candidate_cameras  # noqa: E402
+from phase_mppi.evaluation.selective_method import SELECTIVE_METHOD  # noqa: E402
 
 SOURCES = ("src/phase_mppi/evaluation/ledger.py", "src/phase_mppi/evaluation/methods.py",
            "src/phase_mppi/evaluation/runner.py", "src/phase_mppi/environment/cases.py",
@@ -43,7 +44,7 @@ MPPI_SOURCES = tuple(str(p.relative_to(REPO).as_posix()) for pattern in (
     "src/phase_mppi/controllers/*.py", "src/phase_mppi/phases/*.py", "src/phase_mppi/heightmaps/*.py",
 ) for p in sorted(REPO.glob(pattern))) + ("src/phase_mppi/evaluation/mppi_method.py",
                                         "third_party/legacy_adapters/task0_trial/state.py")
-MPPI_METHODS = ("phase_adaptive_mppi", "full_space_mppi")
+MPPI_METHODS = ("phase_adaptive_mppi", "full_space_mppi", SELECTIVE_METHOD)
 
 
 def build_methods(names, config, args):
@@ -60,16 +61,33 @@ def build_methods(names, config, args):
             methods.append(FreshVLA(policy, identity))
         elif name in MPPI_METHODS:
             from phase_mppi.evaluation.mppi_method import FullSpaceMPPI, PhaseAdaptiveMPPI
+            from phase_mppi.evaluation.selective_method import SelectivePhaseAdaptiveMPPI
 
-            method = FullSpaceMPPI if name == "full_space_mppi" else PhaseAdaptiveMPPI
-            methods.append(method(config.nominal_run_id, config_path=args.mppi_config,
+            cls, options = PhaseAdaptiveMPPI, {}
+            if name == SELECTIVE_METHOD:
+                cls, options = SelectivePhaseAdaptiveMPPI, {"gate_config_path": args.gate_config}
+            elif name == "full_space_mppi":
+                cls = FullSpaceMPPI
+            else:
+                options["record_planning_calls"] = SELECTIVE_METHOD in names
+            methods.append(cls(config.nominal_run_id, config_path=args.mppi_config,
                 allow_provisional=args.allow_provisional or config.allow_provisional_references,
                 rollout_workers=args.rollout_workers, camera_free_worker=args.camera_free_worker,
                 reuse_forward=args.reuse_forward, reuse_snapshot_decoding=args.reuse_snapshot_decoding,
-                cache_table_layer=args.cache_table_layer))
+                cache_table_layer=args.cache_table_layer,
+                profile_timing=getattr(args, "profile_mppi", False), **options))
         else:
             raise SystemExit(f"unknown method {name!r}")
     return methods
+
+
+def explicit_cases(path):
+    if path.suffix == ".jsonl":
+        # Published ledgers can contain several methods for the same case.
+        rows = read_jsonl(path)
+        return list({case_key(row["case"]): row["case"] for row in rows}.values())
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data["cases"] if isinstance(data, dict) else data
 
 
 def main(argv=None):
@@ -82,10 +100,14 @@ def main(argv=None):
     parser.add_argument("--variants", nargs="*", default=["all"],
                         help="'eligible' for verified, supported, valid shifts; 'all', 'valid', 'nominal' or IDs")
     parser.add_argument("--list-cases", action="store_true", help="print the exact case list and exit")
+    parser.add_argument("--case-list", type=Path, help="exact cases from JSON or a JSONL ledger")
     parser.add_argument("--methods", nargs="+", default=["nominal_replay"],
                         choices=("nominal_replay", "fresh_vla", *MPPI_METHODS))
     parser.add_argument("--mppi-config", type=Path,
                         help="shared MPPI settings; full_space_mppi requires six positive noise scales")
+    parser.add_argument("--gate-config", type=Path, help="separate selective MPPI detector settings")
+    parser.add_argument("--profile-mppi", action="store_true",
+                        help="record timing breakdowns for the selected MPPI methods")
     parser.add_argument("--rollout-workers", type=int, choices=range(1, MAX_CPU_WORKERS + 1),
                         default=1, help="private CPU simulators for MPPI rollouts")
     parser.add_argument("--camera-free-worker", action="store_true",
@@ -108,9 +130,13 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, default=REPO / "outputs/evaluation" /
                         datetime.now().strftime("%Y%m%dT%H%M%S"))
     args = parser.parse_args(argv)
+    if args.gate_config and SELECTIVE_METHOD not in args.methods:
+        parser.error("--gate-config requires selective_phase_adaptive_mppi")
     config = load_evaluation_config(args.config)
     manifest = VariantManifest(config.variant_manifest)
     selection = dict(tasks=args.tasks, inits=args.inits, seed=args.seed, variants=args.variants)
+    if args.case_list:
+        selection["explicit_cases"] = explicit_cases(args.case_list)
     cases = evaluation_cases(manifest, config, selection)
     case_keys = [case.to_dict() for case in cases]
     if args.list_cases:
@@ -144,6 +170,9 @@ def main(argv=None):
         parser.error(str(error))
     args.output.mkdir(parents=True)
     sources = SOURCES + (MPPI_SOURCES if any(name in MPPI_METHODS for name in args.methods) else ())
+    if SELECTIVE_METHOD in args.methods:
+        sources += tuple(f"src/phase_mppi/evaluation/{file}.py" for file in (
+            "adaptation_gate", "selective_method", "selective_analysis", "transition_readiness"))
     if "fresh_vla" in args.methods:
         sources += ("src/phase_mppi/vla/benchmark.py", "configs/vla/model.json",
                     "third_party/legacy_adapters/robometer_mppi/openvla/client.py",
@@ -153,6 +182,8 @@ def main(argv=None):
                     selection=dict(selection, cases=len(cases), case_keys=case_keys),
                     artifacts=dict(traces=bool(args.traces), videos=bool(args.videos), live_rgb=not args.no_rgb),
                     started_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    if args.profile_mppi:
+        identity["artifacts"]["profile_mppi"] = True
     (args.output / "run.json").write_text(json.dumps(identity, indent=2) + "\n", encoding="utf-8")
     with (args.output / "ledger.jsonl").open("w", encoding="utf-8", newline="\n") as stream:
         for record in iter_evaluate(methods, cases, manifest, config=config,
@@ -172,6 +203,10 @@ def main(argv=None):
                            itertools.combinations([m.name for m in methods], 2)],
                    finished_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                    ledger_sha256=hashlib.sha256((args.output / "ledger.jsonl").read_bytes()).hexdigest())
+    if {"phase_adaptive_mppi", SELECTIVE_METHOD} <= set(args.methods):
+        from phase_mppi.evaluation.selective_analysis import summarize_selective
+
+        summary["selective_comparison"] = summarize_selective(records)
     failed = [r for r in records if r["status"] in ("setup_error", "runtime_error")]
     if args.compare:
         differences = compare_ledgers(read_jsonl(args.compare), records)

@@ -135,6 +135,12 @@ class VariantManifest:
 
 def evaluation_cases(manifest, config, selection):
     """Resolve the same evaluation order for the runner and comparison."""
+    if "explicit_cases" in selection:
+        cases = [CaseKey(**case) for case in selection["explicit_cases"]]
+        keys = [case_key(case) for case in cases]
+        if len(set(keys)) != len(keys) or any(key not in manifest.rows for key in keys):
+            raise ValueError("explicit cases must be unique and belong to the frozen manifest")
+        return cases
     variants = selection["variants"]
     mode = variants[0] if len(variants) == 1 else None
     cases = manifest.cases(tasks=set(selection["tasks"]), inits=set(selection["inits"]),

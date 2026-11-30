@@ -1,6 +1,7 @@
 """Shared live evaluator for phase-adaptive and full-space MPPI."""
 
 import hashlib
+from collections import Counter
 from dataclasses import replace
 from time import perf_counter
 
@@ -114,7 +115,8 @@ class PhaseAdaptiveMPPI(NominalReplay):
 
     def __init__(self, run_id, *, config_path=None, allow_provisional=False, on_plan=None,
                  samples=None, horizon=None, rollout_workers=1, camera_free_worker=False, tuning=None,
-                 reuse_forward=True, reuse_snapshot_decoding=False, cache_table_layer=False):
+                 reuse_forward=True, reuse_snapshot_decoding=False, cache_table_layer=False,
+                 record_planning_calls=False, profile_timing=False):
         from phase_mppi.phases.configuration import load_configuration
 
         self.config = with_run_settings(load_config(config_path), samples=samples, horizon=horizon, tuning=tuning)
@@ -128,6 +130,8 @@ class PhaseAdaptiveMPPI(NominalReplay):
         self.reuse_forward = reuse_forward
         self.reuse_snapshot_decoding = reuse_snapshot_decoding
         self.cache_table_layer = cache_table_layer
+        self.record_planning_calls = record_planning_calls
+        self.profile_timing = profile_timing
         self.phase_config = load_configuration(REPO / "configs/phases")
         self.mask_mode = "full_arm" if self.full_space else "reduced"
         self.prior_mask_policy = (MaskPolicy.from_config(self.phase_config.components["masks"])
@@ -218,21 +222,90 @@ class PhaseAdaptiveMPPI(NominalReplay):
                 reuse_snapshot_decoding=self.reuse_snapshot_decoding)
         self.controller = MPPI(self.backend, self.config, allow_provisional=self.allow_provisional,
                                full_space=self.full_space)
+        self.performance = Counter() if self.profile_timing else None
+        if self.profile_timing:
+            self.rollout_timing = self.backend.timing = Counter()
         self.preflight = None
+        self.planning_calls = 0
         self.reference_hold_actions = {}
         self.sampled_coordinates = []
 
+    def _pickup_action(self):
+        return recorded_pickup_action(self.phase, self.reference) if self.allow_provisional else None
+
+    def _before_plan(self, state, timings, planning):
+        return None
+
+    def _refresh_map(self, state):
+        from phase_mppi.heightmaps import build_map, refresh_map
+
+        self.height_map = (build_map(self.world.scene, self.task, table_cache=self._table_cache)
+                           if self.height_map is None else refresh_map(
+                               self.height_map, self.world.scene, self.task,
+                               table_cache=self._table_cache)[0])
+
+    def _ensure_preflight(self, state):
+        if self.preflight is not None:
+            return {}
+        aligned = self.phase.alignment
+        if aligned.segment is None:
+            command = self.reference.hold_gripper_command(self.phase.phase, None,
+                                                          live_command=state.gripper_command)
+            neutral = _gripper_action(state, command)
+            if neutral is None:
+                raise ValueError("Controller bounds do not permit a neutral reference.")
+            prefix = [neutral]
+        else:
+            start = min(aligned.cursor, aligned.segment[1] - 1)
+            prefix = self.reference.actions[start:min(start + 3, aligned.segment[1])]
+        tick = perf_counter() if self.profile_timing else 0.0
+        self.preflight = self.backend.preflight(state, prefix)
+        if self.profile_timing:
+            self.performance["preflight_wall_s"] += perf_counter() - tick
+        return {"candidates": self.preflight["candidate_sequences"],
+                "simulated_steps": self.preflight["simulator_steps"]}
+
+    def _plan(self, state):
+        prior_mask = (self.prior_mask_policy(state, self.phase.decision)
+                      if self.prior_mask_policy is not None else None)
+        return self.controller.act(state, self.reference, self.phase, self.height_map,
+                                   previous_action=self.last_action, prior_mask=prior_mask)
+
+    def _emit_plan(self, report):
+        if self.profile_timing:
+            self.performance["candidate_cost_s"] += report.get("candidate_cost_s", 0.0)
+        if self.record_planning_calls and report.get("candidate_sequences", 0):
+            self.planning_calls += 1
+        if self.on_plan is not None:
+            self.on_plan(self.phase, self.height_map, report)
+
+    def trial_diagnostics(self, record):
+        diagnostics = {}
+        if self.record_planning_calls:
+            diagnostics["mppi_planning_calls"] = self.planning_calls
+        if self.profile_timing:
+            diagnostics["performance"] = {**self.performance, **self.rollout_timing}
+        return diagnostics
+
+    def _advance(self, action, state):
+        self.index += 1
+        self.last_action, self.last_time = action, state.time_s
+
     def act(self, env, obs):
         from phase_mppi.environment.cases import read_world_state
-        from phase_mppi.heightmaps import build_map, refresh_map
 
         tick = perf_counter()
         if self.index:
             self.world = read_world_state(env, obs, self.world.case, self.world.reset_hash)
         state = self.observer.observe(env, self.world, self.index, self.last_action, self.last_time)
+        if self.profile_timing:
+            observed = perf_counter()
         self.phase = self.fsm.update(state, self.phase, self.reference)
         phase = self.phase.phase.value
         timings = {"fsm": perf_counter() - tick}
+        if self.profile_timing:
+            self.performance["live_observation_s"] += observed - tick
+            self.performance["fsm_alignment_s"] += timings["fsm"] - (observed - tick)
         aligned = self.phase.alignment
         settings = self.config.for_phase(self.phase.phase)
         planning = dict(backend="mujoco", rollout_workers=self.rollout_workers, mask_mode=self.mask_mode,
@@ -243,7 +316,7 @@ class PhaseAdaptiveMPPI(NominalReplay):
                         active_coordinates=[], noise_variances=[],
                         sampled_coordinates=self.sampled_coordinates,
                         reference_hold_actions=self.reference_hold_actions.copy())
-        pickup = recorded_pickup_action(self.phase, self.reference) if self.allow_provisional else None
+        pickup = self._pickup_action()
         if pickup is not None or not self.phase.planning_allowed:
             reason = self.phase.planning_reason
             if reason in ("fallback_required", "failed", "unsupported", "invalid_input"):
@@ -259,45 +332,24 @@ class PhaseAdaptiveMPPI(NominalReplay):
                     if action is not None:
                         reason = mode
             if action is not None:
-                self.index += 1
-                self.last_action, self.last_time = action, state.time_s
+                self._advance(action, state)
                 planning["reference_mode"] = mode
-            if self.on_plan is not None:
-                self.on_plan(self.phase, self.height_map, dict(
-                    status="hold" if action is not None else "stopped", reason=reason,
-                    samples=0, horizon=0, effective_sample_size=0,
-                    active_coordinates=[], noise_variances=[],
-                    reference_mode=mode if action is not None else "recorded"))
+            self._emit_plan(dict(status="hold" if action is not None else "stopped", reason=reason,
+                                 samples=0, horizon=0, effective_sample_size=0,
+                                 active_coordinates=[], noise_variances=[],
+                                 reference_mode=mode if action is not None else "recorded"))
             return Decision(action, reason, timings_s=timings, phase=phase, planning=planning)
+        decision = self._before_plan(state, timings, planning)
+        if decision is not None:
+            return decision
         tick = perf_counter()
-        self.height_map = (build_map(self.world.scene, self.task, table_cache=self._table_cache)
-                           if self.height_map is None else refresh_map(
-                               self.height_map, self.world.scene, self.task,
-                               table_cache=self._table_cache)[0])
-        timings["map"] = perf_counter() - tick
-        counters = {}
+        self._refresh_map(state)
+        timings["map"] = timings.get("map", 0.0) + (perf_counter() - tick)
         tick = perf_counter()
-        if self.preflight is None:
-            if aligned.segment is None:
-                command = self.reference.hold_gripper_command(self.phase.phase, None,
-                                                              live_command=state.gripper_command)
-                neutral = _gripper_action(state, command)
-                if neutral is None:
-                    raise ValueError("Controller bounds do not permit a neutral reference.")
-                prefix = [neutral]
-            else:
-                start = min(aligned.cursor, aligned.segment[1] - 1)
-                prefix = self.reference.actions[start:min(start + 3, aligned.segment[1])]
-            self.preflight = self.backend.preflight(state, prefix)
-            counters = {"candidates": self.preflight["candidate_sequences"],
-                        "simulated_steps": self.preflight["simulator_steps"]}
-        prior_mask = (self.prior_mask_policy(state, self.phase.decision)
-                      if self.prior_mask_policy is not None else None)
-        action, report = self.controller.act(state, self.reference, self.phase, self.height_map,
-                                             previous_action=self.last_action, prior_mask=prior_mask)
+        counters = self._ensure_preflight(state)
+        action, report = self._plan(state)
         timings["planning"] = perf_counter() - tick
-        if self.on_plan is not None:
-            self.on_plan(self.phase, self.height_map, report)
+        self._emit_plan(report)
         counters["candidates"] = counters.get("candidates", 0) + report["candidate_sequences"]
         counters["simulated_steps"] = counters.get("simulated_steps", 0) + report["simulator_steps"]
         active_coordinates = report["active_coordinates"]
@@ -321,8 +373,7 @@ class PhaseAdaptiveMPPI(NominalReplay):
             count = self.reference_hold_actions.get(phase, 0) + 1
             self.reference_hold_actions[phase] = count
             planning["reference_hold_actions"][phase] = count
-        self.index += 1
-        self.last_action, self.last_time = action, state.time_s
+        self._advance(action, state)
         return Decision(action, report["reason"], timings, counters, phase, planning)
 
     def finish(self):

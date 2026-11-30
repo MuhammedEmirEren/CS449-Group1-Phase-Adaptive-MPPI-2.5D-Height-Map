@@ -113,7 +113,7 @@ def run_trial(env, method, case, row, config, variant_config=None, video_path=No
     except Exception as error:
         return done("setup_error", "reset_failed", f"{type(error).__name__}: {error}")
     status, reason, error_text, video = None, None, None, None
-    trace = None
+    trace = record_execution = trial_diagnostics = None
     try:
         if video_path is not None:
             import imageio.v2 as imageio
@@ -122,6 +122,8 @@ def run_trial(env, method, case, row, config, variant_config=None, video_path=No
             video = imageio.get_writer(str(video_path), fps=env.config.fps,
                                        macro_block_size=None)
         method.start(env, case, world, obs)
+        record_execution = getattr(method, "record_execution", None)
+        trial_diagnostics = getattr(method, "trial_diagnostics", None)
         base = _base(env)
         if trace_path is not None:
             from phase_mppi.evaluation.traces import TrialTrace
@@ -153,6 +155,8 @@ def run_trial(env, method, case, row, config, variant_config=None, video_path=No
             obs, _, terminated, truncated, info = env.step(action)
             timings["simulation"] += perf_counter() - tick
             record["steps"] += 1
+            if record_execution is not None:
+                record_execution()
             if video is not None:
                 video.append_data(env.agent_frame(obs))
             success = bool(base._check_success())
@@ -188,7 +192,10 @@ def run_trial(env, method, case, row, config, variant_config=None, video_path=No
         finally:
             record["final_state_hash"] = snapshot_hash(env)[0]
             timings["total"] = perf_counter() - started
-    return done(status, reason, error_text)
+    result = done(status, reason, error_text)
+    if trial_diagnostics is not None:
+        result.update(trial_diagnostics(result) or {})
+    return result
 
 
 def iter_evaluate(methods, cases, manifest, *, config=None, variant_config=None,

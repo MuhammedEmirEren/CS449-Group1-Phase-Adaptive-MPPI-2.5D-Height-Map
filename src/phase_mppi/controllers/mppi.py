@@ -10,6 +10,7 @@ from phase_mppi.controllers.costs import trajectory_costs
 from phase_mppi.controllers.rollouts import RolloutBatch
 from phase_mppi.heightmaps import HeightMap
 from phase_mppi.phases import NominalReference, PhaseObservation, PhaseOutput, PhaseStatus
+from phase_mppi.phases.alignment import guard_recorded_gripper
 from phase_mppi.phases.contracts import content_hash, nominal_case
 from phase_mppi.phases.guards import descent_alignment
 from phase_mppi.phases.masks import validate_mask
@@ -75,7 +76,8 @@ class MPPI:
         self._cache = (None if action is None else action.copy(), deepcopy(diagnostics))
         return action, diagnostics
 
-    def act(self, state, nominal_ref, phase_output, height_map, *, previous_action=None, prior_mask=None):
+    def act(self, state, nominal_ref, phase_output, height_map, *, previous_action=None,
+            prior_mask=None, reference_prediction=None):
         """Return ``(action_or_None, diagnostics)`` using the portable phase contract.
 
         None means do not step: completion, recovery, unsupported operation or no
@@ -173,11 +175,7 @@ class MPPI:
         grip = state.controller.order.index("gripper")
         if n_recorded:
             nominal[:n_recorded] = nominal_ref.actions[aligned.cursor:aligned.cursor+n_recorded]
-            if motion_gripper is not None:
-                # An offline segment can include the first close or open action.
-                # Keep the gripper in the live motion phase until the FSM advances.
-                commands = nominal[:n_recorded, grip]
-                commands[commands * motion_gripper < 0] = motion_gripper
+            guard_recorded_gripper(nominal[:n_recorded], state.controller.order, motion_gripper)
         if n_recorded < h:
             # The prior halts relative translation and rotation. Carry the last same-phase
             # gripper command rather than borrowing a close/open from the next phase.
@@ -267,12 +265,25 @@ class MPPI:
                                              if config.samples > 2 else 0.0)
         candidates.setflags(write=False)
         tick = perf_counter()
+        reused_steps = reused_candidates = 0
         try:
-            rollouts = self.rollout(state, candidates)
+            # Only an exact, same-live-state probe can stand in for the MPPI prior.
+            if (reference_prediction is not None and reference_prediction[0] is state
+                    and np.array_equal(reference_prediction[1], candidates[0])):
+                anchor = reference_prediction[2]
+                rollouts = (RolloutBatch.join((anchor, self.rollout(state, candidates[1:])))
+                            if len(candidates) > 1 else anchor)
+                reused_candidates, reused_steps = 1, int(anchor.lengths[0])
+            else:
+                rollouts = self.rollout(state, candidates)
             if not isinstance(rollouts, RolloutBatch):
                 raise ValueError("rollout backend must return RolloutBatch")
+            profile = getattr(self.rollout, "timing", None) is not None
+            cost_tick = perf_counter() if profile else 0.0
             costs, terms, exact_required = trajectory_costs(
                 rollouts, candidates, nominal, previous, phase_output, height_map, config)
+            if profile:
+                diagnostics["candidate_cost_s"] = perf_counter() - cost_tick
         except Exception:
             self._clear_warm_start()
             raise  # Backend/schema errors are visible; they are not task failures.
@@ -286,10 +297,13 @@ class MPPI:
         terms["importance"] = correction
         scores = costs + correction
         weights = softmin_weights(scores, config.temperature)
-        diagnostics.update(samples=config.samples, candidate_sequences=config.samples,
-            backend=rollouts.backend, simulator_steps=(int(rollouts.lengths.sum())
+        if reused_candidates:
+            diagnostics["reused_reference_anchor"] = True
+        diagnostics.update(samples=config.samples, candidate_sequences=config.samples - reused_candidates,
+            backend=rollouts.backend, simulator_steps=(int(rollouts.lengths.sum()) - reused_steps
                 if rollouts.backend == "mujoco" else 0),
-            surrogate_steps=(int(rollouts.lengths.sum()) if rollouts.backend == "surrogate" else 0),
+            surrogate_steps=(int(rollouts.lengths.sum()) - reused_steps
+                             if rollouts.backend == "surrogate" else 0),
             costs=_json_numbers(costs), scores=_json_numbers(scores), weights=weights.tolist(),
             cost_terms={name: _json_numbers(value) for name, value in terms.items()},
             exact_check_required=exact_required.tolist(), valid_candidates=int(np.isfinite(scores).sum()),

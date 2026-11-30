@@ -24,6 +24,10 @@ class RolloutBatch:
     lengths: np.ndarray | None = None
     failed: np.ndarray | None = None
     exact_collision_checked: np.ndarray | None = None
+    probe_contact: np.ndarray | None = None
+    probe_possession: np.ndarray | None = None
+    probe_success: np.ndarray | None = None
+    worker_elapsed_s: tuple = ()
 
     def __post_init__(self):
         xyz = np.asarray(self.ee_xyz, dtype=float)
@@ -48,10 +52,30 @@ class RolloutBatch:
             if value.shape != (k,) or value.dtype.kind != "b":
                 raise ValueError(f"{name} must be a K-element boolean array")
             arrays[name] = value
+        for name in ("probe_contact", "probe_possession", "probe_success"):
+            value = getattr(self, name)
+            if value is not None:
+                value = np.asarray(value)
+                if value.shape != (k, h) or value.dtype.kind != "b":
+                    raise ValueError(f"{name} must be a (K,H) boolean array")
+                arrays[name] = value
         for name, value in arrays.items():
             value = np.array(value, copy=True)
             value.setflags(write=False)
             object.__setattr__(self, name, value)
+
+    @classmethod
+    def join(cls, batches):
+        """Combine ordered predictions, keeping evidence present in every chunk."""
+        names = ("ee_xyz", "ee_quat_xyzw", "gripper_qpos", "lengths", "failed",
+                 "exact_collision_checked", "probe_contact", "probe_possession", "probe_success")
+        arrays = {}
+        for name in names:
+            chunks = [getattr(batch, name) for batch in batches]
+            if all(chunk is not None for chunk in chunks):
+                arrays[name] = np.concatenate(chunks)
+        elapsed = tuple(item for batch in batches for item in batch.worker_elapsed_s)
+        return cls(backend=batches[0].backend, worker_elapsed_s=elapsed, **arrays)
 
     def finite_candidates(self):
         valid = (self.lengths > 0) & ~self.failed

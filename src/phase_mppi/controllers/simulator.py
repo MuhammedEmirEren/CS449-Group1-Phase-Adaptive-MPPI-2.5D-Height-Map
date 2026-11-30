@@ -3,9 +3,11 @@
 import random
 from concurrent.futures import ProcessPoolExecutor
 from copy import deepcopy
+from dataclasses import dataclass
 from functools import partial
 from multiprocessing import get_context
 from multiprocessing.util import Finalize
+from time import perf_counter
 
 import numpy as np
 
@@ -16,6 +18,37 @@ from phase_mppi.phases.contracts import content_hash
 
 MAX_CPU_WORKERS = 8
 _process_worker = None
+
+
+@dataclass(frozen=True)
+class ProbeContacts:
+    """Geom IDs from the matched live model, used only by a reference probe."""
+    robot: frozenset
+    bowl: frozenset
+    fingers: tuple
+    ignored: frozenset
+    allowed: frozenset
+    carrying: bool
+    min_penetration: float
+
+    def read(self, data):
+        fingers = [False, False]
+        unexpected = False
+        moving = self.robot | (self.bowl if self.carrying else frozenset())
+        for index in range(data.ncon):
+            contact = data.contact[index]
+            a, b = sorted((int(contact.geom1), int(contact.geom2)))
+            if a in self.bowl or b in self.bowl:
+                other = b if a in self.bowl else a
+                for i, group in enumerate(self.fingers):
+                    fingers[i] |= other in group
+            if ((a in moving or b in moving)
+                    and not (a in self.robot and b in self.robot)
+                    and a not in self.ignored and b not in self.ignored
+                    and (a, b) not in self.allowed
+                    and contact.dist < -self.min_penetration):
+                unexpected = True
+        return unexpected, all(fingers)
 
 
 def _capture(env):
@@ -49,15 +82,22 @@ def disable_candidate_cameras(env):
 
 
 def _predict_on_worker(worker, live, sequences, robot, rng, tolerance, check_snapshots,
-                       reuse_forward=True, reuse_snapshot_decoding=False):
+                       reuse_forward=True, reuse_snapshot_decoding=False, probe=None, profile=False):
     """Evaluate a candidate batch using a full restore before each trajectory."""
+    tick = perf_counter() if profile else 0.0
     worker_snapshot = _capture(worker)
+    capture_s = perf_counter() - tick if profile else 0.0
+    restore_s = steps_s = 0.0
     if worker_snapshot.runtime_state is None:
         raise RuntimeError("full controller/sensor snapshots are required for rollouts")
     previous_rng = random.getstate(), deepcopy(np.random.get_state())
     k, h = sequences.shape[:2]
     xyz, quat, qpos = np.empty((k, h, 3)), np.empty((k, h, 4)), np.empty((k, h, 2))
     lengths, failed, snapshots = np.zeros(k, dtype=int), np.zeros(k, dtype=bool), []
+    evidence = {} if probe is None else {
+        key: np.zeros((k, h), dtype=bool)
+        for key in ("probe_contact", "probe_possession", "probe_success")}
+    data = None if probe is None else worker._get_robosuite_environment().sim.data
     try:
         step_candidate = candidate_step(worker) if reuse_forward else worker.step
         if reuse_snapshot_decoding and not worker._require_single_env().camera_name:
@@ -66,13 +106,17 @@ def _predict_on_worker(worker, live, sequences, robot, rng, tolerance, check_sna
         else:
             restore_candidate = partial(_restore, snapshot=live, tolerance=tolerance)
         for index, sequence in enumerate(sequences):
+            tick = perf_counter() if profile else 0.0
             restored = restore_candidate(worker)["robot_state"]
+            if profile:
+                restore_s += perf_counter() - tick
             np.testing.assert_allclose(restored["eef"]["pos"], robot[0], atol=tolerance, rtol=0)
             np.testing.assert_allclose(restored["eef"]["quat"], robot[1], atol=tolerance, rtol=0)
             if robot[2] is not None:
                 np.testing.assert_allclose(restored["gripper"]["qpos"], robot[2], atol=tolerance, rtol=0)
             random.setstate(rng[0])
             np.random.set_state(deepcopy(rng[1]))
+            tick = perf_counter() if profile else 0.0
             for step, action in enumerate(sequence):
                 obs, _, terminated, truncated, info = step_candidate(action.copy())
                 predicted = obs["robot_state"]
@@ -82,21 +126,36 @@ def _predict_on_worker(worker, live, sequences, robot, rng, tolerance, check_sna
                 lengths[index] += 1
                 if "is_success" not in info:
                     raise RuntimeError("native LIBERO success is missing from rollout step")
+                if probe is not None:
+                    contact, possession = probe.read(data)
+                    evidence["probe_contact"][index, step] = contact
+                    evidence["probe_possession"][index, step] = possession
+                    evidence["probe_success"][index, step] = info["is_success"]
                 if terminated or truncated or info["is_success"]:
                     failed[index] = bool((terminated or truncated) and not info["is_success"])
                     xyz[index, step+1:] = xyz[index, step]
                     quat[index, step+1:] = quat[index, step]
                     qpos[index, step+1:] = qpos[index, step]
                     break
+            if profile:
+                steps_s += perf_counter() - tick
             if check_snapshots:
+                tick = perf_counter() if profile else 0.0
                 snapshots.append(_fingerprint(_capture(worker)))
+                if profile:
+                    capture_s += perf_counter() - tick
     finally:
         try:
+            tick = perf_counter() if profile else 0.0
             _restore(worker, worker_snapshot, tolerance)
+            if profile:
+                restore_s += perf_counter() - tick
         finally:
             random.setstate(previous_rng[0])
             np.random.set_state(previous_rng[1])
-    return RolloutBatch(xyz, "mujoco", quat, qpos, lengths, failed), snapshots
+    elapsed = ((capture_s, restore_s, steps_s),) if profile else ()
+    return RolloutBatch(xyz, "mujoco", quat, qpos, lengths, failed,
+                        worker_elapsed_s=elapsed, **evidence), snapshots
 
 
 def _open_process_worker(config, controller, init_state_idx, seed, camera_free):
@@ -126,6 +185,7 @@ class _NativeRollouts:
             raise ValueError("rollout isolation tolerance must be positive and at most 1e-7")
         self.live, self.tolerance = live_env, tolerance
         self._validated_episode = None
+        self.timing = None
 
     def _episode(self, state):
         if (state.case.task_id != self.live.config.task_id or state.case.suite != self.live.config.suite
@@ -164,7 +224,12 @@ class _NativeRollouts:
             raise RuntimeError("run LiberoRollouts.preflight for this episode/reset first")
         return self._predict(state, sequences)[0]
 
-    def _predict(self, state, sequences, *, check_snapshots=False):
+    def probe_reference(self, state, actions, contacts):
+        if self._validated_episode != self._episode(state):
+            raise RuntimeError("run LiberoRollouts.preflight for this episode/reset first")
+        return self._predict(state, np.asarray(actions)[None], probe=contacts)[0]
+
+    def _predict(self, state, sequences, *, check_snapshots=False, probe=None):
         self._episode(state)
         sequences = np.asarray(sequences, dtype=float)
         low, high = np.array(state.controller.low), np.array(state.controller.high)
@@ -172,21 +237,39 @@ class _NativeRollouts:
                 or not np.all(np.isfinite(sequences))
                 or np.any(sequences < low) or np.any(sequences > high)):
             raise ValueError("simulator candidates must have shape (K,H,7) within action bounds")
+        tick = perf_counter() if self.timing is not None else 0.0
         rng = random.getstate(), deepcopy(np.random.get_state())
         live = _capture(self.live)
         if live.runtime_state is None:
             raise RuntimeError("full controller/sensor snapshots are required for rollouts")
         before = _fingerprint(live)
+        if self.timing is not None:
+            self.timing["snapshot_parent_s"] += perf_counter() - tick
         robot = state.ee_pose.xyz, state.ee_pose.quat_xyzw, state.gripper_qpos
         try:
-            return self._roll_batch(live, sequences, robot, rng, check_snapshots)
+            tick = perf_counter() if self.timing is not None else 0.0
+            if probe is not None:
+                result = self._roll_batch(live, sequences, robot, rng, check_snapshots, probe=probe)
+            else:
+                result = self._roll_batch(live, sequences, robot, rng, check_snapshots)
+            if self.timing is not None:
+                self.timing["worker_batch_wall_s"] += perf_counter() - tick
+                for capture, restore, steps in result[0].worker_elapsed_s:
+                    self.timing["worker_capture_elapsed_sum_s"] += capture
+                    self.timing["worker_restore_elapsed_sum_s"] += restore
+                    self.timing["worker_steps_elapsed_sum_s"] += steps
+            return result
         except Exception:
             self._validated_episode = None
             raise
         finally:
+            tick = perf_counter() if self.timing is not None else 0.0
             random.setstate(rng[0])
             np.random.set_state(rng[1])
-            if _fingerprint(_capture(self.live)) != before:
+            after = _fingerprint(_capture(self.live))
+            if self.timing is not None:
+                self.timing["snapshot_parent_s"] += perf_counter() - tick
+            if after != before:
                 self._validated_episode = None
                 raise RuntimeError("candidate evaluation changed the live simulator or host RNG")
 
@@ -206,9 +289,10 @@ class LiberoRollouts(_NativeRollouts):
         self.reuse_forward = reuse_forward
         self.reuse_snapshot_decoding = reuse_snapshot_decoding
 
-    def _roll_batch(self, live, sequences, robot, rng, check_snapshots):
+    def _roll_batch(self, live, sequences, robot, rng, check_snapshots, *, probe=None):
         return _predict_on_worker(self.worker, live, sequences, robot, rng, self.tolerance,
-                                  check_snapshots, self.reuse_forward, self.reuse_snapshot_decoding)
+                                  check_snapshots, self.reuse_forward, self.reuse_snapshot_decoding,
+                                  probe, self.timing is not None)
 
 
 class ParallelLiberoRollouts(_NativeRollouts):
@@ -226,14 +310,12 @@ class ParallelLiberoRollouts(_NativeRollouts):
             max_workers=workers, mp_context=get_context("spawn"), initializer=_open_process_worker,
             initargs=(live_env.config, _spec(live_env), case.init_state_idx, case.seed, camera_free))
 
-    def _roll_batch(self, live, sequences, robot, rng, check_snapshots):
+    def _roll_batch(self, live, sequences, robot, rng, check_snapshots, *, probe=None):
         chunks = np.array_split(sequences, min(self.workers, len(sequences)))
         tasks = ((live, chunk, robot, rng, self.tolerance, check_snapshots, self.reuse_forward,
-                  self.reuse_snapshot_decoding) for chunk in chunks)
+                  self.reuse_snapshot_decoding, probe, self.timing is not None) for chunk in chunks)
         batches, fingerprints = zip(*self.pool.map(_predict_in_process, tasks))
-        arrays = {name: np.concatenate([getattr(batch, name) for batch in batches]) for name in (
-            "ee_xyz", "ee_quat_xyzw", "gripper_qpos", "lengths", "failed", "exact_collision_checked")}
-        return RolloutBatch(backend="mujoco", **arrays), [item for group in fingerprints for item in group]
+        return RolloutBatch.join(batches), [item for group in fingerprints for item in group]
 
     def close(self):
         self.pool.shutdown(cancel_futures=True)
