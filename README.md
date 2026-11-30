@@ -180,6 +180,10 @@ The inspector's **15–20 cm evaluation** tab uses the separate
 The shared evaluator can collect local nominal replay and phase-adaptive MPPI,
 then pair their case results with the fresh VLA runs from Colab.
 
+The separate [Selective Phase-Adaptive MPPI experiment](docs/setup/selective_mppi.md)
+monitors guarded reference replay and activates MPPI only in phases where the
+live detector requests adaptation.
+
 The [core controller](src/phase_mppi/controllers/README.md) implements masked
 Gaussian sampling, normalized task/map costs, stable weighted updates and
 one-action receding-horizon corrections. The local evaluator connects it to the
