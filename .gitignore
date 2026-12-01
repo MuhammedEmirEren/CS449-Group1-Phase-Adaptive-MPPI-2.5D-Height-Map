@@ -17,6 +17,10 @@ data/nominal/*
 outputs/**
 !outputs/**/
 !outputs/**/README.md
+data/evaluation/libero-spatial-108-selective/**/*.tmp
+data/evaluation/libero-spatial-108-selective/**/*.pending.mp4
+data/evaluation/libero-spatial-108-selective/**/video_errors.json
+data/evaluation/libero-spatial-108-selective/**/*.log
 *.pt
 *.pth
 *.safetensors

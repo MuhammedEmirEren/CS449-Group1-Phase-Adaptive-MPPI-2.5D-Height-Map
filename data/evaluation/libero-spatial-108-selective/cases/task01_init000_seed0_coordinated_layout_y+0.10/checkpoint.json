@@ -1,0 +1,13 @@
+{
+  "finished_utc": "2026-12-01T15:27:09+00:00",
+  "initial_state_arrays_match": true,
+  "original_reset_hash": "bac332937b74137f6fcb6f31832591565e96901093b140c447786542776812a2",
+  "reset_hash_equal": true,
+  "sha256": {
+    "ledger.jsonl": "903d02673b2f5a3cfd5020f2a7e6f097eca6d4e99b784b01ed112e4242c1dadc",
+    "run.json": "67a0662989d01109a8df42dd0346c725be1d9977702c643c89379cf249b4515d",
+    "summary.json": "80c04d2278204c0fb318e6c07585b3554145983c039b4e9eb8864fbb1c6a31f7",
+    "traces/selective_phase_adaptive_mppi/task01_init000_seed0_coordinated_layout_y+0.10.npz": "8d46890ba020a2edae77e7c16991f71de63ac9d22b46d30197d3ef1f8a962958"
+  },
+  "tolerance": 1e-07
+}

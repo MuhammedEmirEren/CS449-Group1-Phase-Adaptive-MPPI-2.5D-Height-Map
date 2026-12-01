@@ -24,6 +24,7 @@ from evaluation_campaign import (  # noqa: E402
     FINAL_COMPARISON, GROUPS, LARGE_SHIFT_CONFIG, LARGE_SHIFT_GROUPS, RERUN_GROUP,
     EvaluationCampaign, LargeShiftCampaign,
 )
+from selective_evaluation_campaign import SelectiveEvaluationCampaign  # noqa: E402
 from phase_mppi.common.contracts import CaseKey  # noqa: E402
 from phase_mppi.controllers.config import TUNABLE_PHASES, load_config, with_run_settings  # noqa: E402
 from phase_mppi.controllers.simulator import MAX_CPU_WORKERS  # noqa: E402
@@ -36,7 +37,7 @@ from phase_mppi.phases.contracts import plain  # noqa: E402
 WEB = Path(__file__).with_name("inspector")
 RUN_ID = re.compile(r"\d{8}-\d{6}-[a-f0-9]{8}")
 ACTIVE_STATES = {"queued", "running", "rendering", "stopping"}
-EVALUATION_GROUP = "|".join(map(re.escape, (*GROUPS, RERUN_GROUP, *LARGE_SHIFT_GROUPS)))
+EVALUATION_GROUP = "|".join(map(re.escape, (*GROUPS, RERUN_GROUP, *LARGE_SHIFT_GROUPS, "selective")))
 
 
 def catalog(large_shifts=None):
@@ -76,6 +77,7 @@ class InspectorServer(ThreadingHTTPServer):
         self.active = None
         self.evaluation = EvaluationCampaign()
         self.large_shifts = LargeShiftCampaign()
+        self.selective = SelectiveEvaluationCampaign()
         self.evaluation_worker = None
         self.worker_campaign = None
         self.evaluation_clip = None
@@ -174,24 +176,31 @@ class InspectorServer(ThreadingHTTPServer):
             return self.evaluation
         if name == "large-shifts":
             return self.large_shifts
+        if name == "selective":
+            return self.selective
         raise ValueError("Unknown evaluation campaign.")
 
     def case_campaign(self, group):
+        if group == "selective":
+            return self.selective
         return self.large_shifts if group in LARGE_SHIFT_GROUPS else self.evaluation
 
     def worker_active(self):
         return self.evaluation_worker is not None and self.evaluation_worker.poll() is None
 
     def evaluation_active(self):
-        return self.worker_active() or self.evaluation.running() or self.large_shifts.running()
+        return self.worker_active() or any(campaign.running() for campaign in (
+            self.evaluation, self.large_shifts, self.selective))
 
     def evaluation_status(self, name="standard"):
         campaign = self.campaign(name)
-        other = self.evaluation if campaign is self.large_shifts else self.large_shifts
+        others = [other for other in (self.evaluation, self.large_shifts, self.selective)
+                  if other is not campaign]
         snapshot = campaign.status()
         if self.worker_active() and self.worker_campaign is campaign and snapshot["can_run"]:
             snapshot.update(state="running", can_run=False)
-        if (self.worker_active() and self.worker_campaign is other) or other.running():
+        if ((self.worker_active() and self.worker_campaign in others)
+                or any(other.running() for other in others)):
             snapshot.update(can_run=False, other_active=True)
         clip = self.evaluation_clip
         if clip is not None:
@@ -246,7 +255,11 @@ class InspectorServer(ThreadingHTTPServer):
                               if group.get("input_error")), "The evaluation is already complete.")
                 raise RuntimeError(error)
             campaign.pause_path.unlink(missing_ok=True)
-            command = [sys.executable, "-u", str(Path(__file__).with_name("evaluation_campaign.py"))]
+            campaign.control.mkdir(parents=True, exist_ok=True)
+            script = "selective_evaluation_campaign.py" if campaign is self.selective else "evaluation_campaign.py"
+            command = [sys.executable, "-u", str(Path(__file__).with_name(script))]
+            if campaign is self.selective:
+                command.append("--run")
             if campaign is self.large_shifts:
                 command.append("--large-shifts")
             with (campaign.control / "worker.log").open("ab") as log:
@@ -394,14 +407,16 @@ class InspectorHandler(BaseHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path)
         if path in ("/", "/app.js", "/evaluation.js", "/style.css"):
             self._file(WEB / (path[1:] or "index.html"))
-        elif path in ("/api/evaluation", "/api/evaluation/large-shifts"):
-            self._json(self.server.evaluation_status("large-shifts" if path.endswith("/large-shifts") else "standard"))
-        elif path in ("/api/evaluation/log", "/api/evaluation/large-shifts/log"):
-            campaign = self.server.large_shifts if path.endswith("/large-shifts/log") else self.server.evaluation
+        elif path in ("/api/evaluation", "/api/evaluation/large-shifts", "/api/evaluation/selective"):
+            name = path.rsplit("/", 1)[-1] if path != "/api/evaluation" else "standard"
+            self._json(self.server.evaluation_status(name))
+        elif path in ("/api/evaluation/log", "/api/evaluation/large-shifts/log", "/api/evaluation/selective/log"):
+            name = path.split("/")[-2] if path != "/api/evaluation/log" else "standard"
+            campaign = self.server.campaign(name)
             self._file(campaign.log_path)
         elif case := re.fullmatch(
                 rf"/api/evaluation/case/({EVALUATION_GROUP})/([a-zA-Z0-9_+.-]+)"
-                r"(?:/(fresh_vla|nominal_replay|phase_adaptive_mppi)/(trace|video))?", path):
+                r"(?:/(fresh_vla|nominal_replay|phase_adaptive_mppi|selective_phase_adaptive_mppi)/(trace|video))?", path):
             group, name, method, kind = case.groups()
             campaign = self.server.case_campaign(group)
             try:
@@ -416,7 +431,10 @@ class InspectorHandler(BaseHTTPRequestHandler):
         elif artifact := re.fullmatch(
                 rf"/api/evaluation/({EVALUATION_GROUP})/(comparison\.json|ledger\.csv|examples\.json)", path):
             campaign = self.server.case_campaign(artifact[1])
-            self._file(campaign.results_folder(artifact[1]) / "comparison" / artifact[2])
+            directory = campaign.results_folder(artifact[1])
+            if campaign is not self.server.selective:
+                directory /= "comparison"
+            self._file(directory / artifact[2])
         elif artifact := re.fullmatch(r"/api/evaluation/init0/final/(comparison\.json|ledger\.csv|examples\.json)", path):
             self._file(self.server.evaluation.results_folder("init0") / FINAL_COMPARISON / artifact[1])
         elif path == "/api/catalog":

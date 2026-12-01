@@ -103,6 +103,29 @@ Copy each completed, timestamped run folder from a teammate's
 recording under **Recent runs**. Use this path for viewing recordings and
 run new cases through WSL.
 
+## Run the 5–10 cm selective evaluation
+
+Open **5–10 cm · Selective MPPI** to run the readiness-based selective controller
+on the original 108 shifted cases. **Run evaluation** starts the remaining cases;
+**Pause evaluation** finishes and saves the current case. Use **Continue evaluation**
+to resume. Each case uses its archived MPPI configuration, initial state and seed,
+including the original provisional Task 5 cases and tuned Task 7 settings.
+
+The tab compares the new selective result with the saved nominal replay, fresh
+OpenVLA-OFT and phase-adaptive MPPI results. Select a case to inspect its outcome,
+runtime, phase sequence, selective activation details, trajectory trace and saved
+video when available. Previous timings are historical measurements from a different
+run and host; their difference does not isolate the effect of selective planning.
+
+Completed results are stored in `data/evaluation/libero-spatial-108-selective/`.
+On Windows, use a short checkout path such as `C:\src\robotics`. If Git reports
+`Filename too long` in an existing checkout, use `git -c core.longpaths=true pull --ff-only`.
+Keep that directory and the existing `data/evaluation/libero-spatial-108/` dataset
+when sharing the checkout. Viewing saved results needs only the portable Python
+environment above; it does not start a simulator or rerun a case. Starting new
+trials requires the simulator environment, so Windows users launch the inspector
+through WSL. Use the distribution name reported by `wsl -l -v`.
+
 ## Run and review a case
 
 1. Choose a task, initial state, seed, and variant. A variant is one frozen scene change.

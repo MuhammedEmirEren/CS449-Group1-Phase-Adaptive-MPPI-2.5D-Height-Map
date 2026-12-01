@@ -1,0 +1,146 @@
+{
+  "failure": [
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 0,
+      "variant_id": "object_only/y-0.05"
+    }
+  ],
+  "success": [
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 0,
+      "variant_id": "coordinated_layout/x+0.10"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 0,
+      "variant_id": "coordinated_layout/x-0.10"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 0,
+      "variant_id": "coordinated_layout/y+0.05"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 0,
+      "variant_id": "coordinated_layout/y+0.10"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 0,
+      "variant_id": "coordinated_layout/y-0.10"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 0,
+      "variant_id": "goal_only/x+0.10"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 0,
+      "variant_id": "goal_only/y+0.10"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 0,
+      "variant_id": "goal_only/y-0.05"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 1,
+      "variant_id": "coordinated_layout/x+0.10"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 1,
+      "variant_id": "coordinated_layout/x-0.05"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 1,
+      "variant_id": "coordinated_layout/x-0.10"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 1,
+      "variant_id": "coordinated_layout/y+0.10"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 1,
+      "variant_id": "coordinated_layout/y-0.05"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 1,
+      "variant_id": "goal_only/x+0.10"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 1,
+      "variant_id": "goal_only/x-0.10"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 1,
+      "variant_id": "goal_only/y+0.10"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 1,
+      "variant_id": "object_only/x+0.10"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 1,
+      "variant_id": "object_only/x-0.10"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 1,
+      "variant_id": "object_only/y+0.05"
+    }
+  ]
+}

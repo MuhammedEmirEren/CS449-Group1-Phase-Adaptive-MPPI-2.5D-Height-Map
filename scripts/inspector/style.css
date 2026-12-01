@@ -10,7 +10,7 @@ header small{font-size:.8rem;color:#bbd6c7}
 .mark span{position:absolute;display:block;background:#a0e2bf;width:28px;height:1px;left:5px;top:17px;transform:rotate(-34deg)}
 .mark span:nth-child(2){top:23px}.mark span:nth-child(3){top:29px}
 .local{margin-left:auto;font:500 .77rem "IBM Plex Mono",monospace;border:1px solid #64877a;padding:5px 10px;border-radius:20px}
-.workspace-tabs{display:flex;gap:18px;padding:0 clamp(16px,3vw,44px);border-bottom:1px solid var(--line);background:#fff}
+.workspace-tabs{display:flex;flex-wrap:wrap;gap:0 18px;padding:0 clamp(16px,3vw,44px);border-bottom:1px solid var(--line);background:#fff}
 .workspace-tabs a{padding:9px 2px;border-bottom:2px solid transparent;text-decoration:none;color:var(--muted);font-size:.9rem;font-weight:650}
 .workspace-tabs a[aria-current]{border-color:var(--green);color:var(--green)}
 .evaluation-subtitle,.evaluation-run p{margin-top:5px;color:var(--muted)}
@@ -48,6 +48,7 @@ header small{font-size:.8rem;color:#bbd6c7}
 .evaluation-chart canvas{display:block;width:100%;height:auto}
 .evaluation-phases{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:5px}
 .evaluation-phases li{display:flex;gap:5px;border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.evaluation-activation{display:grid;gap:7px;padding-left:20px;font-size:.84rem}
 @media(max-width:900px){.evaluation-layout{grid-template-columns:1fr}.evaluation-detail{position:static;max-height:none;grid-row:1}}
 .shell{display:grid;grid-template-columns:minmax(250px,315px) minmax(0,1fr);min-height:calc(100vh - 74px)}
 .sidebar{border-right:1px solid var(--line);background:#eef2e9;padding:31px clamp(16px,2.5vw,31px)}

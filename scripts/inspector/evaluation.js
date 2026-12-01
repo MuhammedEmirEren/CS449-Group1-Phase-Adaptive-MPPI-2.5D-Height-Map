@@ -8,15 +8,23 @@ let evaluationDetailsKey;
 let evaluationActive = false;
 let evaluationClip;
 const task7RerunGroup = "task7-rerun-k32-h5";
-const expandedEvaluationTasks = new Set(["task5/5", "init0/9", `${task7RerunGroup}/7`]);
+const expandedEvaluationTasks = new Set(["task5/5", "init0/9", `${task7RerunGroup}/7`, "selective/0"]);
 const evaluationMethods = [
   ["fresh_vla", "Fresh OpenVLA-OFT"],
   ["nominal_replay", "Nominal replay"],
   ["phase_adaptive_mppi", "Phase-adaptive MPPI"],
 ];
+const selectiveEvaluationMethods = [
+  ["selective_phase_adaptive_mppi", "Selective phase-adaptive MPPI"],
+  ...evaluationMethods,
+];
+
+function methodsFor(group) {
+  return group === "selective" ? selectiveEvaluationMethods : evaluationMethods;
+}
 
 function evaluationUrl(workspace) {
-  return workspace === "large-shifts" ? "/api/evaluation/large-shifts" : "/api/evaluation";
+  return ["large-shifts", "selective"].includes(workspace) ? `/api/evaluation/${workspace}` : "/api/evaluation";
 }
 
 function caseUrl(group, id) {
@@ -39,10 +47,10 @@ function updateEvaluationSelection() {
 
 function showWorkspace() {
   const hash = location.hash.slice(1);
-  const selected = ["evaluation", "large-shifts"].includes(hash) ? hash : "trajectory";
+  const selected = ["evaluation", "large-shifts", "selective"].includes(hash) ? hash : "trajectory";
   $("trajectory-workspace").hidden = selected !== "trajectory";
   evaluationView.hidden = selected === "trajectory";
-  for (const name of ["trajectory", "evaluation", "large-shifts"]) {
+  for (const name of ["trajectory", "evaluation", "large-shifts", "selective"]) {
     const tab = $(`${name}-tab`);
     if (name === selected) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
@@ -51,13 +59,18 @@ function showWorkspace() {
   if (selected !== evaluationWorkspace) {
     evaluationWorkspace = selected;
     evaluationSelection = evaluationGroupsKey = evaluationDetailsKey = undefined;
-    $("evaluation-title").textContent = selected === "large-shifts" ? "15–20 cm evaluation" : "Evaluation";
+    $("evaluation-title").textContent = selected === "selective" ? "5–10 cm · Selective MPPI"
+      : selected === "large-shifts" ? "15–20 cm evaluation" : "Evaluation";
+    $("evaluation-subtitle").textContent = selected === "selective"
+      ? "The original 108 shifted cases with the selective controller, compared with saved baseline results."
+      : "Fresh OpenVLA-OFT, nominal replay, and phase-adaptive MPPI";
     $("evaluation-groups").replaceChildren();
     $("evaluation-detail").replaceChildren(node("h2", "Case details"),
       node("p", "Select a variant to inspect its matched results and traces."));
     $("evaluation-state").textContent = "Loading";
     $("evaluation-current").textContent = "";
     $("evaluation-error").textContent = "";
+    $("evaluation-run-note").hidden = true;
     $("evaluation-progress").value = 0;
     $("evaluation-start").disabled = true;
     $("evaluation-pause").hidden = $("evaluation-log").hidden = true;
@@ -80,19 +93,37 @@ function withDeferredCases(group, deferred) {
 function evaluationGroup(group) {
   const section = node("section", undefined, "panel evaluation-group");
   const heading = node("div", undefined, "panel-title");
-  heading.append(node("h2", group.label), node("span", `${group.local}/${group.total} local cases`, "chip"));
+  heading.append(node("h2", group.label), node("span", `${group.local}/${group.total} ${group.id === "selective" ? "scored" : "local cases"}`, "chip"));
   section.append(heading);
+  if (group.id === "selective") {
+    section.append(node("p", "Run or resume the selective controller on the same scenes, starting states, and per-case MPPI settings. Saved results and traces can be opened without running the simulator."));
+    if (group.videos != null) {
+      section.append(node("p", `${group.videos}/${group.total} verified videos saved. Video replay is excluded from benchmark runtime.`));
+    }
+    const matched = group.comparison?.selective_comparison?.paired_completed;
+    if (matched?.pairs) {
+      const results = node("div", undefined, "evaluation-results");
+      for (const [label, method] of [["Selective MPPI", matched.selective], ["Historical MPPI", matched.baseline]]) {
+        const item = node("div");
+        item.append(node("strong", `${method.successes}/${matched.pairs} succeeded`),
+                    node("span", `${label} · Median ${method.runtime_s.median.toFixed(1)} s`));
+        results.append(item);
+      }
+      section.append(node("p", "Matched cases. Historical timings came from a different computer."), results);
+    }
+  }
   if (group.input_error) {
     section.append(node("p", group.input_error, "error"));
     if (!group.tasks) return section;
   }
   if (group.fresh_success != null) {
     const results = node("div", undefined, "evaluation-results");
-    for (const [label, value] of [
+    const values = [
       ["Fresh OFT successes", group.fresh_success],
       ["Fresh OFT failures", group.fresh_failure],
-      ["Failure clips saved", `${group.fresh_videos}/${group.fresh_failure}`],
-    ]) {
+    ];
+    if (group.fresh_videos != null) values.push(["Failure clips saved", `${group.fresh_videos}/${group.fresh_failure}`]);
+    for (const [label, value] of values) {
       const item = node("div");
       item.append(node("strong", value), node("span", label));
       results.append(item);
@@ -121,10 +152,16 @@ function evaluationGroup(group) {
       const button = node("button", undefined, "evaluation-case");
       button.type = "button";
       button.dataset.evaluationCase = caseUrl(group.id, entry.id);
-      button.append(node("span", multipleInits ? `${entry.variant} · Init ${entry.init}` : entry.variant),
-                    node("span", `OFT ${entry.fresh}`, `evaluation-outcome ${entry.fresh}`),
-                    entry.mppi ? node("span", `MPPI ${entry.mppi}`, `evaluation-outcome ${entry.mppi}`)
-                      : node("span", entry.saved ? "Local saved" : entry.deferred ? "Local deferred" : "Local pending"));
+      button.append(node("span", multipleInits ? `${entry.variant} · Init ${entry.init}` : entry.variant));
+      if (group.id === "selective") {
+        const outcome = entry.selective ?? "pending";
+        button.append(node("span", `Baseline ${entry.mppi ?? "pending"}`, `evaluation-outcome ${entry.mppi ?? "pending"}`),
+                      node("span", `Selective ${outcome}`, `evaluation-outcome ${outcome}`));
+      } else {
+        button.append(node("span", `OFT ${entry.fresh}`, `evaluation-outcome ${entry.fresh}`),
+                      entry.mppi ? node("span", `MPPI ${entry.mppi}`, `evaluation-outcome ${entry.mppi}`)
+                        : node("span", entry.saved ? "Local saved" : entry.deferred ? "Local deferred" : "Local pending"));
+      }
       button.addEventListener("click", () => selectEvaluationCase(group.id, entry));
       cases.append(button);
     }
@@ -136,19 +173,22 @@ function evaluationGroup(group) {
       section.append(node("p", "Final matched comparison includes the Task 7 rerun at K=32, H=5."));
     }
     const scores = node("ul", undefined, "evaluation-tasks");
-    for (const [method, label] of evaluationMethods) {
+    for (const [method, label] of methodsFor(group.id)) {
+      if (group.id === "selective" && method === "selective_phase_adaptive_mppi") continue;
       const pooled = group.comparison.methods[method]?.pooled;
       if (!pooled) continue;
       const item = node("li");
       item.append(node("span", label), node("strong", `${pooled.successes}/${pooled.valid_completed}`));
       scores.append(item);
     }
+    if (group.id === "selective") section.append(node("p", "Historical results across all 108 cases"));
     section.append(scores);
     const links = node("div", undefined, "links");
     const reportPath = `/api/evaluation/${group.id}${group.includes_task7_rerun ? "/final" : ""}`;
-    for (const [name, label] of [["comparison.json", "Comparison report"],
-                                 ["ledger.csv", "Combined ledger"],
-                                 ["examples.json", "Matched examples"]]) {
+    const reports = group.id === "selective"
+      ? [["comparison.json", "Comparison report"], ["ledger.csv", "Combined ledger"]]
+      : [["comparison.json", "Comparison report"], ["ledger.csv", "Combined ledger"], ["examples.json", "Matched examples"]];
+    for (const [name, label] of reports) {
       const link = node("a", label);
       link.href = `${reportPath}/${name}`;
       link.target = "_blank";
@@ -210,7 +250,7 @@ function traceChart(points) {
   return figure;
 }
 
-function caseMethod(label, row, url, clip) {
+function caseMethod(label, row, url, clip, canRender = true) {
   const card = node("article", undefined, "evaluation-method");
   const title = node("div", undefined, "evaluation-method-title");
   title.append(node("h3", label));
@@ -224,8 +264,42 @@ function caseMethod(label, row, url, clip) {
   if (row.reason) summary.push(row.reason.replaceAll("_", " "));
   if (row.failure_phase) summary.push(row.failure_phase.replaceAll("_", " "));
   card.append(node("p", summary.join(" · ")));
+  if (row.timings_s) {
+    const timing = [];
+    if (Number.isFinite(row.timings_s.total)) timing.push(`Wall time ${row.timings_s.total.toFixed(2)} s`);
+    if (Number.isFinite(row.timings_s.planning)) timing.push(`Planning ${row.timings_s.planning.toFixed(2)} s`);
+    if (timing.length) card.append(node("p", timing.join(" · ")));
+  }
   if (row.error) card.append(node("p", row.error, "error"));
-  if (row.trace?.phases.length) {
+  if (row.selective) {
+    const gate = row.selective;
+    rows(card, [
+      ["Phases using MPPI", `${gate.activated_phases} / ${gate.eligible_phases}`],
+      ["Reference-only steps", gate.reference_steps],
+      ["MPPI steps", gate.mppi_steps],
+      ["Detector time (s)", gate.detection_s?.toFixed(3)],
+    ]);
+    if (gate.phases?.length) {
+      const diagnostics = node("details");
+      diagnostics.append(node("summary", "Phase activation details"));
+      const list = node("ol", undefined, "evaluation-activation");
+      for (const phase of gate.phases) {
+        const activated = phase.activation_step != null;
+        const label = phase.phase.replaceAll("_", " ");
+        const state = activated ? `MPPI from step ${phase.activation_step + 1}`
+          : phase.eligible ? "Reference only" : "No sampled planning";
+        const item = node("li");
+        item.append(node("strong", `${label} · ${state}`));
+        if (phase.activation_reasons?.length) {
+          item.append(node("p", phase.activation_reasons.map(reason => reason.replaceAll("_", " ")).join(" · ")));
+        }
+        list.append(item);
+      }
+      diagnostics.append(list);
+      card.append(diagnostics);
+    }
+  }
+  if (row.trace?.phases?.length) {
     const phases = node("ol", undefined, "evaluation-phases");
     for (const phase of row.trace.phases) {
       const item = node("li");
@@ -249,7 +323,7 @@ function caseMethod(label, row, url, clip) {
     link.href = `${url}/trace`;
     link.download = `${row.method}.npz`;
     card.append(link);
-    if (!row.has_video && row.method !== "fresh_vla" && ["success", "failure"].includes(row.status)) {
+    if (canRender && row.can_render_video !== false && !row.has_video && row.method !== "fresh_vla" && ["success", "failure"].includes(row.status)) {
       const rendering = clip?.state === "rendering";
       const blocked = evaluationActive || evaluationClip?.state === "rendering";
       const text = rendering ? "Rendering clip…" : evaluationActive ? "Pause evaluation to render" : "Render clip";
@@ -293,10 +367,17 @@ async function refreshCaseDetails() {
     const {task_id, init_state_idx, seed, variant_id} = detail.case;
     const task = `Task ${task_id}${selection.group === task7RerunGroup ? " rerun" : ""}`;
     panel.replaceChildren(node("h2", variant_id),
-                          node("p", `${task} · Init ${init_state_idx} · Seed ${seed}`),
-                          ...evaluationMethods.map(([method, label]) => caseMethod(
+                          node("p", `${task} · Init ${init_state_idx} · Seed ${seed}`));
+    if (selection.group === "selective") {
+      if (detail.settings) {
+        const {samples, horizon, workers} = detail.settings;
+        panel.append(node("p", `Shared MPPI settings · K=${samples} · H=${horizon} · ${workers} rollout workers`));
+      }
+      panel.append(node("p", "Historical timings came from a different computer."));
+    }
+    panel.append(...methodsFor(selection.group).map(([method, label]) => caseMethod(
                             label, detail.methods[method], `${url}/${method}`,
-                            clip?.method === method ? clip : undefined)));
+                            clip?.method === method ? clip : undefined, selection.group !== "selective")));
   } catch (error) {
     if (selection === evaluationSelection) {
       evaluationDetailsKey = undefined;
@@ -327,14 +408,20 @@ async function refreshEvaluation() {
     const groupLabel = group?.label ?? (state.group === task7RerunGroup ? "Task 7 rerun" : "");
     const budget = state.mppi_budget;
     const settings = budget && group?.id !== task7RerunGroup ? ` · K=${budget.samples}, H=${budget.horizon}` : "";
+    const stage = state.stage === "rendering" ? " · Verifying saved video"
+      : `${settings} · ${state.rollout_workers} rollout workers`;
+    const videoCount = workspace === "selective"
+      ? ` · ${groups.reduce((sum, item) => sum + (item.videos ?? 0), 0)}/${total} verified videos` : "";
     $("evaluation-current").textContent = active && state.current
-      ? `${groupLabel} · Case ${state.index}/${state.total} · ${state.current}${settings} · ${state.rollout_workers} rollout workers`
-      : `${completed}/${total} local cases saved${workspace === "large-shifts" ? settings : ""}${state.other_active ? " · Another evaluation is running" : ""}`;
+      ? `${groupLabel} · Case ${state.index}/${state.total} · ${state.current}${stage}`
+      : `${completed}/${total} local cases saved${videoCount}${workspace === "large-shifts" ? settings : ""}${state.other_active ? " · Another evaluation is running" : ""}`;
     $("evaluation-progress").max = total || 1;
     $("evaluation-progress").value = completed;
-    $("evaluation-start").textContent = state.state === "ready" && !completed
-      ? "Run evaluation" : "Continue evaluation";
+    $("evaluation-start").textContent = state.state === "complete" ? "Evaluation complete"
+      : !completed ? "Run evaluation" : "Continue evaluation";
     $("evaluation-start").disabled = evaluationAction || !state.can_run;
+    $("evaluation-run-note").textContent = state.run_unavailable_reason ?? "";
+    $("evaluation-run-note").hidden = !state.run_unavailable_reason;
     $("evaluation-pause").hidden = !active;
     $("evaluation-pause").disabled = evaluationAction || state.state === "pausing";
     $("evaluation-log").hidden = !state.has_log;
@@ -362,7 +449,7 @@ async function refreshEvaluation() {
 
 async function changeEvaluation(action) {
   const workspace = evaluationWorkspace;
-  const campaign = workspace === "large-shifts" ? "large-shifts" : "standard";
+  const campaign = ["large-shifts", "selective"].includes(workspace) ? workspace : "standard";
   evaluationAction = true;
   $("evaluation-start").disabled = $("evaluation-pause").disabled = true;
   try {
