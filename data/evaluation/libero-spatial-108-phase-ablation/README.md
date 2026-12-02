@@ -15,3 +15,7 @@ state/action trace, and WSL memory and swap snapshots. Files under
 `batches/` list the case ordinals and SHA-256 hashes for each checkpoint
 batch. A finished run includes a paired `comparison.json` and a combined
 `ledger.csv`. Paired comparisons require identical live reset hashes.
+
+The no-reference archive also includes the per-attempt evaluator logs under
+each case's `logs/` directory. Files under `reference-free/checkpoints/`
+record the saved progress and the next case when the worker was paused.

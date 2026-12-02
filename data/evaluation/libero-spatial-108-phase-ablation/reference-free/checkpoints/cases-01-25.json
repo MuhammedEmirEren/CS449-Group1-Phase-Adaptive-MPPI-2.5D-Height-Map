@@ -1,0 +1,27 @@
+{
+  "state": "paused",
+  "completed_cases": 25,
+  "planned_cases": 45,
+  "next_case": 26,
+  "successes": 0,
+  "median_wall_time_s": 153.45543702699797,
+  "paired_warm_start": {
+    "identical_resets": 25,
+    "warm_start_successes": 20,
+    "reference_free_successes": 0
+  },
+  "failures": [
+    {
+      "phase": "GRASP",
+      "reason": "live_gripper_guard",
+      "count": 6
+    },
+    {
+      "phase": "RECOVER",
+      "reason": "phase_stalled",
+      "count": 19
+    }
+  ],
+  "case_plan_sha256": "a2b31c0e121b81733a3cd3258d296a95d8cce378280e85f4ffb20202091dcb83",
+  "evaluation_source_sha256": "557a5cf6477988c5ded3e5911855ea8b6265e35b313bfcc04f055f5c74c6454e"
+}
