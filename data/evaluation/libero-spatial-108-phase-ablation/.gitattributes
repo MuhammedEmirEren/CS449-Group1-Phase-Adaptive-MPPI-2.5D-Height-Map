@@ -1,0 +1,2 @@
+# Preserve the evaluator's CRLF CSV bytes for checksum verification.
+*.csv -text !eol
