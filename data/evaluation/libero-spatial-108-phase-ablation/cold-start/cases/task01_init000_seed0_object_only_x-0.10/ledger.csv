@@ -1,0 +1,2 @@
+method,task_id,init_state_idx,seed,variant_id,family,axis,shift_m,status,reason,official_success,steps,end_reason,failure_phase,reset_match,reset_s,inference_s,fsm_s,map_s,planning_s,simulation_s,total_s,candidates,simulated_steps,fallbacks,violations
+phase_adaptive_cold_start,1,0,0,object_only/x-0.10,object_only,x,-0.1,success,,True,161,success,,poses,0.359295,0.0,2.673674,16.372063,146.923202,2.997113,171.653198,4580,22883,0,0
