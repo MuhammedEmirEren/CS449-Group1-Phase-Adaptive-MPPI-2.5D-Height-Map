@@ -1,0 +1,168 @@
+{
+  "case_count": 45,
+  "case_plan": "data/manifests/variants/shift-15-20cm/cases.json",
+  "completed_cases": 15,
+  "controller_config": "data/evaluation/libero-spatial-108/configs/remaining-k32-h5.json",
+  "controller_config_sha256": "5187b1b59edfe2ad0cf09e092487ed115a8fd8cc7923594b2bd2705123b0fc9b",
+  "ledger_sha256": "7dbae74848012effbc04ccc5f1d64c19330896fe9a073707d0646c4f30ccca7b",
+  "manifest": {
+    "manifest_sha256": "5c404165ea63baea716cb813c2b5e945bf2d8dd5b76f12029cf7f721fd2013a6",
+    "name": "shift-15-20cm",
+    "variant_config_sha256": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5"
+  },
+  "methods": {
+    "phase_adaptive_mppi": {
+      "by_family": {
+        "coordinated_layout": {
+          "cases": 5,
+          "mean_steps": 125.8,
+          "status_counts": {
+            "failure": 2,
+            "success": 3
+          },
+          "success_rate": 0.6,
+          "successes": 3,
+          "valid_completed": 5
+        },
+        "goal_only": {
+          "cases": 9,
+          "mean_steps": 121.44444444444444,
+          "status_counts": {
+            "success": 9
+          },
+          "success_rate": 1.0,
+          "successes": 9,
+          "valid_completed": 9
+        },
+        "object_only": {
+          "cases": 1,
+          "mean_steps": 121.0,
+          "status_counts": {
+            "success": 1
+          },
+          "success_rate": 1.0,
+          "successes": 1,
+          "valid_completed": 1
+        }
+      },
+      "by_shift": {
+        "0.15": {
+          "cases": 8,
+          "mean_steps": 116.625,
+          "status_counts": {
+            "failure": 1,
+            "success": 7
+          },
+          "success_rate": 0.875,
+          "successes": 7,
+          "valid_completed": 8
+        },
+        "0.16": {
+          "cases": 1,
+          "mean_steps": 106.0,
+          "status_counts": {
+            "success": 1
+          },
+          "success_rate": 1.0,
+          "successes": 1,
+          "valid_completed": 1
+        },
+        "0.19": {
+          "cases": 1,
+          "mean_steps": 125.0,
+          "status_counts": {
+            "success": 1
+          },
+          "success_rate": 1.0,
+          "successes": 1,
+          "valid_completed": 1
+        },
+        "0.20": {
+          "cases": 5,
+          "mean_steps": 135.8,
+          "status_counts": {
+            "failure": 1,
+            "success": 4
+          },
+          "success_rate": 0.8,
+          "successes": 4,
+          "valid_completed": 5
+        }
+      },
+      "by_task": {
+        "task00": {
+          "cases": 5,
+          "mean_steps": 120.4,
+          "status_counts": {
+            "failure": 2,
+            "success": 3
+          },
+          "success_rate": 0.6,
+          "successes": 3,
+          "valid_completed": 5
+        },
+        "task01": {
+          "cases": 5,
+          "mean_steps": 133.4,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
+        },
+        "task02": {
+          "cases": 5,
+          "mean_steps": 114.8,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
+        }
+      },
+      "counters": {
+        "candidates": 50332,
+        "fallbacks": 0,
+        "simulated_steps": 250998,
+        "violations": 0
+      },
+      "pooled": {
+        "cases": 15,
+        "mean_steps": 122.86666666666666,
+        "status_counts": {
+          "failure": 2,
+          "success": 13
+        },
+        "success_rate": 0.8666666666666667,
+        "successes": 13,
+        "task_weighted_success_rate": 0.8666666666666667,
+        "tasks_with_completed_cases": 3,
+        "valid_completed": 15
+      },
+      "reasons": {},
+      "timings_s": {
+        "fsm": 28.813955539006614,
+        "inference": 0.0,
+        "map": 175.47295829199658,
+        "planning": 1107.3031166230016,
+        "reset": 5.4353418170000225,
+        "simulation": 26.374748115002717,
+        "total": 1386.4667707300002
+      },
+      "weighting": {
+        "success_rate": "every valid completed case equally",
+        "task_weighted_success_rate": "every task with a completed case equally"
+      }
+    }
+  },
+  "mppi_budget": {
+    "horizon": 5,
+    "samples": 32,
+    "workers": 8
+  },
+  "protocol": "configs/evaluation/shift-15-20cm.json",
+  "saved_videos": 15,
+  "updated_utc": "2026-12-02T13:53:40.649567+00:00"
+}

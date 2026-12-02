@@ -130,8 +130,12 @@ function fullSpaceScores(group, scores) {
 function evaluationGroup(group) {
   const section = node("section", undefined, "panel evaluation-group");
   const heading = node("div", undefined, "panel-title");
-  heading.append(node("h2", group.label), node("span", `${group.local}/${group.total} ${group.id === "selective" ? "scored" : "local cases"}`, "chip"));
+  heading.append(node("h2", group.label), node("span", `${group.local}/${group.total} ${group.id === "selective" || group.archive_only ? "scored" : "local cases"}`, "chip"));
   section.append(heading);
+  if (group.archive_only) {
+    const result = group.scores?.phase_adaptive_mppi?.pooled;
+    section.append(node("p", `${result?.successes ?? 0}/${result?.valid_completed ?? 0} completed cases succeeded · ${group.videos}/${group.total} videos saved.`));
+  }
   if (group.id === "selective") {
     section.append(node("p", "Run or resume the selective controller on the same scenes, starting states, and per-case MPPI settings. Saved results and traces can be opened without running the simulator."));
     if (group.videos != null) {
@@ -202,6 +206,9 @@ function evaluationGroup(group) {
         const outcome = entry.selective ?? "pending";
         button.append(node("span", `Baseline ${entry.mppi ?? "pending"}`, `evaluation-outcome ${entry.mppi ?? "pending"}`),
                       node("span", `Selective ${outcome}`, `evaluation-outcome ${outcome}`));
+      } else if (group.archive_only) {
+        button.append(node("span", "Saved benchmark"),
+                      node("span", `MPPI ${entry.mppi}`, `evaluation-outcome ${entry.mppi}`));
       } else {
         button.append(node("span", `OFT ${entry.fresh}`, `evaluation-outcome ${entry.fresh}`));
         if (fullSpace) button.append(node("span", `Adaptive ${entry.adaptive}`, `evaluation-outcome ${entry.adaptive}`));
@@ -307,6 +314,10 @@ function caseMethod(label, row, url, clip, canRender = true) {
   title.append(node("span", result.replaceAll("_", " "), `evaluation-outcome ${result}`));
   card.append(title);
   if (!row) return card;
+  if (row.status === "unavailable") {
+    if (row.reason) card.append(node("p", row.reason));
+    return card;
+  }
 
   if (row.provenance) card.append(node("p", row.provenance));
   const summary = [`${row.steps} steps`];
@@ -454,6 +465,11 @@ async function refreshEvaluation() {
     const state = await request(evaluationUrl(workspace));
     if (workspace !== evaluationWorkspace) return;
     const groups = state.groups.map(group => withDeferredCases(group, state.deferred_cases?.[group.id]));
+    if (workspace === "large-shifts") {
+      $("evaluation-subtitle").textContent = state.archive_only
+        ? "Original phase-adaptive MPPI on the frozen 45 cases with 15–20 cm shifts"
+        : "Fresh OpenVLA-OFT, nominal replay, and phase-adaptive MPPI";
+    }
     const completed = groups.reduce((sum, group) => sum + group.local, 0);
     const total = groups.reduce((sum, group) => sum + group.total, 0);
     const active = ["running", "pausing"].includes(state.state);
@@ -463,6 +479,7 @@ async function refreshEvaluation() {
       ready: "Ready", running: "Running", pausing: "Finishing current case",
       paused: "Paused", interrupted: "Interrupted", error: "Needs attention",
       complete: "Complete",
+      saved: "Saved results",
     })[state.state] ?? state.state;
     const group = groups.find(item => item.id === state.group);
     const groupLabel = group?.label ?? (state.group === task7RerunGroup ? "Task 7 rerun" : "");
@@ -477,7 +494,8 @@ async function refreshEvaluation() {
       : `${completed}/${total} local cases saved${videoCount}${workspace !== "evaluation" ? settings : ""}${state.other_active ? " · Another evaluation is running" : ""}`;
     $("evaluation-progress").max = total || 1;
     $("evaluation-progress").value = completed;
-    $("evaluation-start").textContent = state.state === "complete" ? "Evaluation complete"
+    $("evaluation-start").textContent = state.archive_only ? "Saved benchmark"
+      : state.state === "complete" ? "Evaluation complete"
       : !completed ? "Run evaluation" : "Continue evaluation";
     $("evaluation-start").disabled = evaluationAction || !state.can_run;
     $("evaluation-run-note").textContent = state.run_unavailable_reason ?? "";

@@ -571,8 +571,9 @@ class EvaluationCampaign:
 
 
 class LargeShiftCampaign(EvaluationCampaign):
-    def __init__(self, root=LARGE_SHIFT_ROOT):
+    def __init__(self, root=LARGE_SHIFT_ROOT, *, archive=None):
         super().__init__(root, protocol_path=LARGE_SHIFT_CONFIG, run_name="fixed-k32-h5")
+        self.archive = archive or REPO / "data/evaluation/libero-spatial-45-large-shifts"
         self.config_path = REPO / "data/evaluation/libero-spatial-108/configs/remaining-k32-h5.json"
         self.plan = read_json(LARGE_SHIFT_PLAN)
         expected = [case.to_dict() for case in evaluation_cases(
@@ -586,8 +587,86 @@ class LargeShiftCampaign(EvaluationCampaign):
         return self.root
 
     def case_list(self, group):
+        self.folder(group)
         provisional = self.allows_provisional(group)
         return [case for case in self.plan["cases"] if (case["task_id"] == 5) == provisional]
+
+    def archived_only(self):
+        return ((self.archive / "cases").is_dir()
+                and not (self.root / "fresh_vla/vla_failures.json").is_file())
+
+    def archived_case(self, group, name):
+        case = next((case for case in self.case_list(group) if stem(case) == name), None)
+        if case is None:
+            raise FileNotFoundError(name)
+        folder = self.archive / "cases" / name
+        row = None
+        if (folder / "summary.json").is_file():
+            row, = self.read_shard(folder, [case], ("phase_adaptive_mppi",))
+        return case, folder, row
+
+    def archive_status(self):
+        groups = []
+        for group, label in LARGE_SHIFT_GROUPS.items():
+            cases = self.case_list(group)
+            info = dict(id=group, label=label, total=len(cases), local=0, videos=0,
+                        tasks=[], archive_only=True)
+            rows = []
+            try:
+                for task in sorted({case["task_id"] for case in cases}):
+                    entries = []
+                    for case in (case for case in cases if case["task_id"] == task):
+                        name = stem(case)
+                        _, folder, row = self.archived_case(group, name)
+                        entries.append(dict(id=name, variant=case["variant_id"],
+                                            init=case["init_state_idx"], saved=row is not None,
+                                            fresh="unavailable", mppi=row["status"] if row else "pending",
+                                            provisional=self.allows_provisional(group)))
+                        if row is not None:
+                            rows.append(row)
+                            info["videos"] += self.has_video(
+                                folder / "videos/phase_adaptive_mppi" / f"{name}.mp4")
+                    count = sum(entry["saved"] for entry in entries)
+                    info["local"] += count
+                    info["tasks"].append(dict(id=task, total=len(entries), local=count, cases=entries))
+                info["scores"] = summarize(rows)
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                info["input_error"] = str(error)
+            groups.append(info)
+        finished = all(group["local"] == group["total"] and not group.get("input_error")
+                       for group in groups)
+        return dict(state="complete" if finished else "saved", groups=groups,
+                    can_run=False, has_log=False, archive_only=True,
+                    run_unavailable_reason="Viewing saved phase-adaptive MPPI results. "
+                        "Fresh OpenVLA-OFT and nominal replay were not run in this archive.")
+
+    def case_details(self, group, name):
+        if not self.archived_only():
+            return super().case_details(group, name)
+        case, folder, row = self.archived_case(group, name)
+        methods = {method: dict(method=method, status="unavailable", can_render_video=False,
+                               reason="This method was not run in the saved benchmark.")
+                   for method in ("fresh_vla", "nominal_replay")}
+        if row is not None:
+            trace = folder / "traces/phase_adaptive_mppi" / f"{name}.npz"
+            video = folder / "videos/phase_adaptive_mppi" / f"{name}.mp4"
+            methods["phase_adaptive_mppi"] = dict(case_method_details(row, trace, video),
+                provenance="Saved 45-case large-shift benchmark", can_render_video=False)
+        return dict(case=case, methods=methods, archive_only=True)
+
+    def case_artifact(self, group, name, method, kind):
+        if not self.archived_only():
+            return super().case_artifact(group, name, method, kind)
+        _, folder, row = self.archived_case(group, name)
+        if row is None or method != "phase_adaptive_mppi" or kind not in ("trace", "video"):
+            raise FileNotFoundError(name)
+        subdir, suffix = ("traces", "npz") if kind == "trace" else ("videos", "mp4")
+        return folder / subdir / method / f"{name}.{suffix}"
+
+    def video_source(self, group, name, method):
+        if self.archived_only():
+            raise ValueError("Open the saved video included with this benchmark case.")
+        return super().video_source(group, name, method)
 
     def inputs(self, group):
         folder = self.folder(group)
@@ -599,6 +678,8 @@ class LargeShiftCampaign(EvaluationCampaign):
         return self.fresh_inputs(folder, self.case_list(group), shared=True)
 
     def status(self):
+        if self.archived_only():
+            return self.archive_status()
         active = self.running()
         state = read_json(self.state_path) if self.state_path.is_file() else {"state": "ready"}
         if active:

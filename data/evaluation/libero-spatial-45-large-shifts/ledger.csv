@@ -1,0 +1,16 @@
+method,task_id,init_state_idx,seed,variant_id,family,axis,shift_m,status,reason,official_success,steps,end_reason,failure_phase,reset_match,reset_s,inference_s,fsm_s,map_s,planning_s,simulation_s,total_s,candidates,simulated_steps,fallbacks,violations
+phase_adaptive_mppi,0,0,0,coordinated_layout/x-0.15,coordinated_layout,x,-0.15,failure,possession_lost,False,82,method_stopped,RECOVER,hash,0.395568,0.0,1.278332,8.135639,52.797285,1.149155,66.525047,2212,11052,0,0
+phase_adaptive_mppi,0,0,0,coordinated_layout/x-0.20,coordinated_layout,x,-0.2,failure,reference_horizon_exhausted,False,120,method_stopped,RELEASE,hash,0.367259,0.0,1.80151,11.304835,70.437075,1.659255,87.585717,3300,16492,0,0
+phase_adaptive_mppi,0,0,0,coordinated_layout/y+0.15,coordinated_layout,y,0.15,success,,True,123,success,,hash,0.324752,0.0,1.805855,11.428876,69.927511,1.6923,87.581472,3332,16652,0,0
+phase_adaptive_mppi,0,0,0,coordinated_layout/y+0.20,coordinated_layout,y,0.2,success,,True,155,success,,hash,0.3238,0.0,2.217438,14.239825,87.10161,2.073038,108.137775,4356,21771,0,0
+phase_adaptive_mppi,0,0,0,goal_only/x+0.15,goal_only,x,0.15,success,,True,122,success,,hash,0.340194,0.0,1.832655,11.197712,68.983865,1.629493,86.280487,3268,16326,0,0
+phase_adaptive_mppi,1,0,0,coordinated_layout/x-0.20,coordinated_layout,x,-0.2,success,,True,149,success,,hash,0.329139,0.0,2.234397,14.042742,84.028066,2.037555,105.435899,4132,20622,0,0
+phase_adaptive_mppi,1,0,0,goal_only/x+0.15,goal_only,x,0.15,success,,True,136,success,,hash,0.364497,0.0,2.09095,12.771195,78.697693,1.924768,98.368429,3844,19051,0,0
+phase_adaptive_mppi,1,0,0,goal_only/y+0.15,goal_only,y,0.15,success,,True,131,success,,hash,0.342331,0.0,2.005599,12.632861,76.509391,1.909529,95.64063,3652,18244,0,0
+phase_adaptive_mppi,1,0,0,goal_only/y+0.20,goal_only,y,0.2,success,,True,130,success,,hash,0.31785,0.0,2.086345,13.010667,76.933156,2.007611,96.696846,3588,17890,0,0
+phase_adaptive_mppi,1,0,0,object_only/x+0.15,object_only,x,0.15,success,,True,121,success,,hash,0.32308,0.0,1.862986,12.180965,70.878532,1.624522,89.106488,3364,16720,0,0
+phase_adaptive_mppi,2,0,0,goal_only/x-0.15,goal_only,x,-0.15,success,,True,104,success,,hash,0.332669,0.0,1.653139,9.176329,63.14928,1.440544,78.439412,2820,14042,0,0
+phase_adaptive_mppi,2,0,0,goal_only/x-0.16,goal_only,x,-0.16,success,,True,106,success,,hash,0.412096,0.0,1.744581,9.499116,69.258836,1.5371,84.735758,2820,14033,0,0
+phase_adaptive_mppi,2,0,0,goal_only/y+0.19,goal_only,y,0.19,success,,True,125,success,,hash,0.380794,0.0,1.978737,10.518387,72.328112,1.798939,89.630144,3268,16320,0,0
+phase_adaptive_mppi,2,0,0,goal_only/y+0.20,goal_only,y,0.2,success,,True,125,success,,hash,0.490088,0.0,2.188067,12.966146,87.374766,2.023966,113.942198,3300,16492,0,0
+phase_adaptive_mppi,2,1,0,goal_only/x+0.15,goal_only,x,0.15,success,,True,114,success,,hash,0.391225,0.0,2.033363,12.367663,78.897937,1.866971,98.360469,3076,15291,0,0
