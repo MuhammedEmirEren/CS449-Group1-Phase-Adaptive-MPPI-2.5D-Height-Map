@@ -32,6 +32,16 @@ header small{font-size:.8rem;color:#bbd6c7}
 .evaluation-cases{display:grid}
 .evaluation-case{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;text-align:left;align-items:center;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--paper);color:inherit;padding:8px 10px;font:inherit;font-size:.82rem}
 .evaluation-case span:first-child{overflow-wrap:anywhere}
+.evaluation-full-space .evaluation-case{grid-template-columns:minmax(0,1fr) auto auto auto}
+.evaluation-table-scroll{overflow-x:auto;margin-top:12px}
+.evaluation-cohorts{width:100%;border-collapse:collapse;font-size:.83rem}
+.evaluation-cohorts th,.evaluation-cohorts td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left}
+.evaluation-cohorts thead th{background:#f4f7f2;color:var(--muted);font-weight:650}
+.evaluation-cohorts tbody th{font-weight:600}
+.evaluation-cohorts td{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:480px){.evaluation-full-space .evaluation-case{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.evaluation-full-space .evaluation-case span:first-child{grid-column:1/-1}
+.evaluation-full-space .evaluation-case .evaluation-outcome{white-space:normal}}
 .evaluation-case span:last-child:not(.evaluation-outcome),.evaluation-detail p,.evaluation-phases{color:var(--muted);font-size:.84rem}
 .evaluation-case:hover,.evaluation-case[aria-pressed=true]{background:var(--light)}
 .evaluation-case:focus-visible{outline-offset:-2px}

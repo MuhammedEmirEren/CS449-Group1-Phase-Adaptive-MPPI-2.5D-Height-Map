@@ -2,11 +2,14 @@
 
 import argparse
 import hashlib
+import itertools
 import json
 import os
 import subprocess
 import sys
+from collections import Counter
 from contextlib import contextmanager
+from functools import cached_property
 from pathlib import Path
 from uuid import uuid4
 
@@ -23,7 +26,7 @@ from phase_mppi.controllers.config import load_config
 from phase_mppi.evaluation.inspection import save_json
 from phase_mppi.evaluation.ledger import (
     COMPLETED, VariantManifest, case_key, evaluation_cases, load_evaluation_config,
-    read_jsonl, write_csv, write_jsonl,
+    paired, read_jsonl, summarize, write_csv, write_jsonl,
 )
 
 REPO = Path(__file__).resolve().parents[1]
@@ -38,6 +41,12 @@ ROLLOUT_WORKERS = 8
 RUN_NAME = f"task5-rim-grasp-k{EVALUATION_SAMPLES}"
 GROUPS = {"task5": ("Task 5 · Init 2", 10), "init0": ("Init 0 benchmark", 111)}
 METHODS = ("nominal_replay", "phase_adaptive_mppi")
+FULL_SPACE_GROUP = "full-space"
+FULL_SPACE_ROOT = ROOT.with_name("full-space-hard-cases")
+FULL_SPACE_PLAN = REPO / "configs/evaluation/full-space-hard-cases.json"
+PUBLISHED_108 = REPO / "data/evaluation/libero-spatial-108"
+FULL_SPACE_CASES = 45
+FULL_SPACE_SUCCESSES = 15
 RERUN_GROUP = "task7-rerun-k32-h5"
 FINAL_COMPARISON = "comparison-with-task7-rerun"
 
@@ -75,7 +84,29 @@ def trace_summary(path):
             [int(step), round(float(error_mm[step]), 1)] for step in samples])
 
 
+def case_method_details(row, trace, video):
+    result = dict(row, has_trace=trace.is_file(), has_video=EvaluationCampaign.has_video(video))
+    if result["has_trace"]:
+        try:
+            result["trace"] = trace_summary(trace)
+        except (FileNotFoundError, ValueError):
+            result["has_trace"] = False
+    return result
+
+
+def partial_ledger(path):
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        return []
+    return list(map(json.loads, data.split(b"\n")[:-1]))
+
+
 class EvaluationCampaign:
+    local_methods = METHODS
+    worker_args = ()
+    worker_env = {}
+
     def __init__(self, root=ROOT, *, protocol_path=None, run_name=RUN_NAME):
         self.root = root
         self.protocol_path = protocol_path
@@ -91,7 +122,7 @@ class EvaluationCampaign:
         self.manifest = VariantManifest(self.protocol.variant_manifest)
 
     @staticmethod
-    def allows_provisional(group):
+    def allows_provisional(group, case=None):
         return group in ("task5", "large-shifts-task5")
 
     def folder(self, group):
@@ -341,29 +372,14 @@ class EvaluationCampaign:
         case, fresh, local = self._case_paths(group, name)
         methods = {}
         for method, folder in (("fresh_vla", fresh), *((method, local) for method in METHODS)):
-            ledger = folder / "ledger.jsonl"
-            if not ledger.is_file():
-                continue
             # A running evaluator flushes one line per finished method.
-            try:
-                data = ledger.read_bytes()
-            except FileNotFoundError:
-                continue  # The worker may have just published the completed shard.
-            lines = data.split(b"\n")[:-1]
-            row = next((row for row in map(json.loads, lines)
+            row = next((row for row in partial_ledger(folder / "ledger.jsonl")
                         if row["method"] == method and row["case"] == case), None)
             if row is None:
                 continue
             trace = folder / "traces" / method / f"{name}.npz"
             video = folder / "videos" / method / f"{name}.mp4"
-            trace_available = trace.is_file()
-            row.update(has_trace=trace_available, has_video=self.has_video(video))
-            if trace_available:
-                try:
-                    row["trace"] = trace_summary(trace)
-                except FileNotFoundError:
-                    row["has_trace"] = False
-            methods[method] = row
+            methods[method] = case_method_details(row, trace, video)
         return dict(case=case, methods=methods)
 
     def case_artifact(self, group, name, method, kind):
@@ -373,13 +389,13 @@ class EvaluationCampaign:
         return folder / subdir / method / f"{name}.{suffix}"
 
     def video_source(self, group, name, method):
-        if method not in METHODS:
+        if method not in self.local_methods:
             raise ValueError("Choose a saved local method.")
         case, _, _ = self._case_paths(group, name)
         folder = self.results_folder(group) / "local" / name
         if not (folder / "summary.json").is_file():
             raise ValueError("Wait for this case to finish saving.")
-        self.read_shard(folder, [case], METHODS)
+        self.read_shard(folder, [case], self.local_methods)
         if not (folder / "traces" / method / f"{name}.npz").is_file():
             raise FileNotFoundError("This case has no saved trace.")
         return folder
@@ -391,8 +407,10 @@ class EvaluationCampaign:
         config_id = load_config(config).sha256
 
         def read_result(path):
-            rows = self.read_shard(path, [case], METHODS)
-            if read_json(path / "run.json")["methods"]["phase_adaptive_mppi"]["controller_config_sha256"] != config_id:
+            rows = self.read_shard(path, [case], self.local_methods)
+            identities = read_json(path / "run.json")["methods"]
+            if any(identity["controller_config_sha256"] != config_id
+                   for method, identity in identities.items() if method != "nominal_replay"):
                 raise ValueError(f"{path.name}: saved MPPI settings differ from the case plan")
             return rows
 
@@ -415,16 +433,18 @@ class EvaluationCampaign:
             sys.executable, "-u", str(REPO / "scripts" / "evaluate_cases.py"),
             "--tasks", str(case["task_id"]), "--inits", str(case["init_state_idx"]),
             "--seed", str(case["seed"]), "--variants", case["variant_id"],
-            "--methods", *METHODS, "--mppi-config", str(config), "--traces",
+            "--methods", *self.local_methods, "--mppi-config", str(config), "--traces",
             "--rollout-workers", str(ROLLOUT_WORKERS), "--camera-free-worker", "--no-rgb",
             "--output", str(run),
         ]
         if self.protocol_path is not None:
             command.extend(["--config", str(self.protocol_path)])
-        if self.allows_provisional(group):
+        if self.allows_provisional(group, case):
             command.append("--allow-provisional")
+        command.extend(self.worker_args)
+        env = {**os.environ, **self.worker_env}
         with self.log_path.open("wb") as log:
-            result = subprocess.run(command, cwd=REPO, stdout=log, stderr=subprocess.STDOUT)
+            result = subprocess.run(command, cwd=REPO, env=env, stdout=log, stderr=subprocess.STDOUT)
         (attempt / "evaluation.log").write_bytes(self.log_path.read_bytes())
         if result.returncode:
             raise RuntimeError(f"{name}: evaluator exited with code {result.returncode}. See the evaluation log.")
@@ -621,11 +641,233 @@ class LargeShiftCampaign(EvaluationCampaign):
                 raise
 
 
+class FullSpaceCampaign(EvaluationCampaign):
+    local_methods = ("full_space_mppi",)
+    worker_args = ("--profile-mppi",)
+    worker_env = dict(OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
+
+    def __init__(self, root=FULL_SPACE_ROOT):
+        super().__init__(root, run_name="six-axis-k32-h5")
+        self.config_path = REPO / "configs/mppi/six-axis-k32-h5.json"
+
+    @staticmethod
+    def allows_provisional(group, case=None):
+        return case is not None and (case["task_id"], case["init_state_idx"], case["seed"]) == (5, 2, 0)
+
+    def folder(self, group):
+        if group != FULL_SPACE_GROUP:
+            raise ValueError("Unknown full-space evaluation group.")
+        return PUBLISHED_108
+
+    def case_list(self, group):
+        self.folder(group)
+        return read_json(FULL_SPACE_PLAN)["cases"]
+
+    @cached_property
+    def archived(self):
+        archive = self.folder(FULL_SPACE_GROUP)
+        ledger = archive / "ledger.jsonl"
+        digest = hashlib.sha256(ledger.read_bytes()).hexdigest()
+        if read_json(archive / "checksums.json")["ledger.jsonl"]["sha256"] != digest:
+            raise ValueError("Published 108-case ledger checksum differs.")
+        if read_json(archive / "summary.json")["manifest"] != self.manifest.identity():
+            raise ValueError("Published cases belong to a different manifest.")
+        cases = self.case_list(FULL_SPACE_GROUP)
+        keys = {case_key(case) for case in cases}
+        rows = read_jsonl(ledger)
+        fresh = [row for row in rows if row["method"] == "fresh_vla"]
+        failed = {case_key(row["case"]) for row in fresh if row["status"] == "failure"}
+        longest = sorted((row for row in fresh if row["status"] == "success"),
+                         key=lambda row: (-row["steps"], case_key(row["case"])))[:FULL_SPACE_SUCCESSES]
+        expected = failed | {case_key(row["case"]) for row in longest}
+        if len(cases) != FULL_SPACE_CASES or len(keys) != len(cases) or keys != expected:
+            raise ValueError("The full-space plan must include every fresh OFT failure and the 15 longest successes.")
+        archived = {stem(case): {} for case in cases}
+        for row in rows:
+            key = CaseKey(**row["case"])
+            if case_key(key) not in keys:
+                continue
+            case_rows = archived[stem(row["case"])]
+            if (row["method"] in case_rows or row["status"] not in COMPLETED
+                    or row["manifest_reset_hash"] != self.manifest.row(key)["reset_hash"]
+                    or row["episode_cap"] != self.protocol.episode_cap):
+                raise ValueError(f"{key}: incompatible archived trial.")
+            case_rows[row["method"]] = row
+        for name, methods in archived.items():
+            if set(methods) != {"fresh_vla", *METHODS}:
+                raise ValueError(f"{name}: expected exactly three published trials.")
+        return archived
+
+    def cohorts(self, rows):
+        failed = {case_key(methods["fresh_vla"]["case"]) for methods in self.archived.values()
+                  if methods["fresh_vla"]["status"] == "failure"}
+        return {
+            "fresh_failures": summarize([row for row in rows if case_key(row["case"]) in failed]),
+            "fresh_successes": summarize([row for row in rows if case_key(row["case"]) not in failed]),
+        }
+
+    def _archived_video(self, case, method, name):
+        if method == "fresh_vla":
+            source = ROOT / "task05_init002_provisional_10" if self.allows_provisional(FULL_SPACE_GROUP, case) else ROOT
+            candidates = [source / "fresh_vla" / f"task{case['task_id']:02d}",
+                          source / "fresh_vla" / "video_recovery" / f"task{case['task_id']:02d}"]
+        else:
+            local = self._archived_local(case, method, name)
+            candidates = [local] if local is not None else []
+        for folder in candidates:
+            video = folder / "videos" / method / f"{name}.mp4"
+            if self.has_video(video):
+                return video
+        return PUBLISHED_108 / "videos" / method / f"{name}.mp4"
+
+    def _archived_local(self, case, method, name):
+        root = ROOT / "evaluation_runs" / RUN_NAME
+        group = "task5" if self.allows_provisional(FULL_SPACE_GROUP, case) else "init0"
+        groups = (RERUN_GROUP, group) if case["task_id"] == 7 else (group,)
+        expected = self.archived[name][method]
+        for item in groups:
+            shard = root / item / "local" / name
+            if ((shard / "summary.json").is_file()
+                    and expected in partial_ledger(shard / "ledger.jsonl")
+                    and (shard / "traces" / method / f"{name}.npz").is_file()):
+                return shard
+        return None
+
+    def case_details(self, group, name):
+        case, _, local = self._case_paths(group, name)
+        methods = {}
+        for method, row in self.archived[name].items():
+            trace = PUBLISHED_108 / "traces" / method / f"{name}.npz"
+            video = self._archived_video(case, method, name)
+            methods[method] = dict(case_method_details(row, trace, video),
+                                   provenance="Published 108-case benchmark",
+                                   can_render_video=method in METHODS and self._archived_local(case, method, name) is not None)
+        for row in partial_ledger(local / "ledger.jsonl"):
+            method = row["method"]
+            trace = local / "traces" / method / f"{name}.npz"
+            video = local / "videos" / method / f"{name}.mp4"
+            methods[method] = dict(case_method_details(row, trace, video),
+                                   provenance="Local six-axis run", can_render_video=(local / "summary.json").is_file())
+        return dict(case=case, methods=methods)
+
+    def case_artifact(self, group, name, method, kind):
+        if method in self.local_methods:
+            return super().case_artifact(group, name, method, kind)
+        case, _, _ = self._case_paths(group, name)
+        if method not in self.archived[name]:
+            raise FileNotFoundError(method)
+        if kind == "video":
+            return self._archived_video(case, method, name)
+        return PUBLISHED_108 / "traces" / method / f"{name}.npz"
+
+    def video_source(self, group, name, method):
+        if method in self.local_methods:
+            return super().video_source(group, name, method)
+        case, _, _ = self._case_paths(group, name)
+        folder = self._archived_local(case, method, name) if method in METHODS else None
+        if folder is None:
+            raise FileNotFoundError("No matching local recording is available for this published result.")
+        self.read_shard(folder, [case], METHODS)
+        return folder
+
+    def status(self):
+        active = self.running()
+        state = read_json(self.state_path) if self.state_path.is_file() else {"state": "ready"}
+        if active:
+            state["state"] = "pausing" if self.pause_path.is_file() else "running"
+        elif state["state"] in ("running", "pausing"):
+            state["state"] = "interrupted"
+        group = FULL_SPACE_GROUP
+        label = "45 hard cases · 5–10 cm shifts"
+        try:
+            cases = self.case_list(group)
+            archive = self.archived
+            failed = [case for case in cases if archive[stem(case)]["fresh_vla"]["status"] == "failure"]
+            videos = sum(self.has_video(self._archived_video(case, "fresh_vla", stem(case))) for case in failed)
+            info = self.group_progress(group, label, cases, {case_key(case) for case in failed}, videos)
+            info["tasks"].reverse()
+            local = self.results_folder(group) / "local"
+            methods = []
+            for task in info["tasks"]:
+                for entry in task["cases"]:
+                    rows = archive[entry["id"]]
+                    entry["adaptive"] = rows["phase_adaptive_mppi"]["status"]
+                    entry["provisional"] = self.allows_provisional(group, rows["nominal_replay"]["case"])
+                    methods.extend(rows.values())
+                    if entry["saved"]:
+                        result, = partial_ledger(local / entry["id"] / "ledger.jsonl")
+                        entry["mppi"] = result["status"]
+                        methods.append(result)
+            info["scores"] = summarize(methods)
+            info["cohorts"] = self.cohorts(methods)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            info = dict(id=group, label=label, total=FULL_SPACE_CASES, local=0, input_error=str(error))
+        config = load_config(self.config_path)
+        state.update(groups=[info], rollout_workers=ROLLOUT_WORKERS, has_log=self.log_path.is_file(),
+                     mppi_budget=dict(samples=config.samples, horizon=config.horizon),
+                     can_run=not active and not info.get("input_error") and "comparison" not in info)
+        return state
+
+    def run(self):
+        with self.lock() as available:
+            if not available:
+                raise RuntimeError("The full-space evaluation worker is already running.")
+            try:
+                group = FULL_SPACE_GROUP
+                cases = self.case_list(group)
+                archive = self.archived
+                self.pin_local_sources()
+                if not self.run_cases(group, cases, {}, self.config_path, {}):
+                    return
+                folder = self.results_folder(group)
+                rows = []
+                for case in cases:
+                    name = stem(case)
+                    local, = self.read_shard(folder / "local" / name, [case], self.local_methods)
+                    published = archive[name]
+                    if local["manifest_reset_hash"] != published["fresh_vla"]["manifest_reset_hash"]:
+                        raise ValueError(f"{name}: local reset belongs to a different published case.")
+                    rows.extend((*published.values(), local))
+                methods = ("fresh_vla", *METHODS, *self.local_methods)
+                failures = {
+                    method: [
+                        dict(phase=phase, reason=reason, count=count) for (phase, reason), count in Counter(
+                            (row["failure_phase"], row["reason"]) for row in rows
+                            if row["method"] == method and row["status"] == "failure"
+                        ).most_common()
+                    ] for method in methods
+                }
+                report = dict(manifest=self.manifest.identity(), campaign=group, cases=cases,
+                              methods=summarize(rows), cohorts=self.cohorts(rows), failures=failures,
+                              paired=[paired(rows, a, b) for a, b in itertools.combinations(methods, 2)],
+                              timing_note="Published baselines were measured with their original settings "
+                                          "and runtimes. Local full-space MPPI uses K=32, H=5.")
+                destination = folder / "comparison"
+                if not destination.exists():
+                    staging = self.control / f"comparison-{uuid4().hex}"
+                    staging.mkdir()
+                    write_jsonl(staging / "ledger.jsonl", rows)
+                    write_csv(staging / "ledger.csv", rows)
+                    save_json(staging / "comparison.json", report)
+                    save_json(staging / "examples.json", video_examples(rows))
+                    staging.replace(destination)
+                save_json(self.state_path, dict(state="complete"))
+            except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
+                save_json(self.state_path, dict(state="error", error=str(error)))
+                raise
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path)
-    parser.add_argument("--large-shifts", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--large-shifts", action="store_true")
+    modes.add_argument("--full-space", action="store_true")
     args = parser.parse_args()
-    campaign = (LargeShiftCampaign(args.root or LARGE_SHIFT_ROOT) if args.large_shifts
-                else EvaluationCampaign(args.root or ROOT))
+    if args.full_space:
+        campaign = FullSpaceCampaign(args.root or FULL_SPACE_ROOT)
+    elif args.large_shifts:
+        campaign = LargeShiftCampaign(args.root or LARGE_SHIFT_ROOT)
+    else:
+        campaign = EvaluationCampaign(args.root or ROOT)
     campaign.run()

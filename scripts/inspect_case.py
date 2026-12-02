@@ -21,8 +21,8 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO / "src"), str(REPO / "third_party/legacy_adapters")]
 
 from evaluation_campaign import (  # noqa: E402
-    FINAL_COMPARISON, GROUPS, LARGE_SHIFT_CONFIG, LARGE_SHIFT_GROUPS, RERUN_GROUP,
-    EvaluationCampaign, LargeShiftCampaign,
+    FINAL_COMPARISON, FULL_SPACE_GROUP, GROUPS, LARGE_SHIFT_CONFIG, LARGE_SHIFT_GROUPS, RERUN_GROUP,
+    EvaluationCampaign, FullSpaceCampaign, LargeShiftCampaign,
 )
 from selective_evaluation_campaign import SelectiveEvaluationCampaign  # noqa: E402
 from phase_mppi.common.contracts import CaseKey  # noqa: E402
@@ -37,7 +37,8 @@ from phase_mppi.phases.contracts import plain  # noqa: E402
 WEB = Path(__file__).with_name("inspector")
 RUN_ID = re.compile(r"\d{8}-\d{6}-[a-f0-9]{8}")
 ACTIVE_STATES = {"queued", "running", "rendering", "stopping"}
-EVALUATION_GROUP = "|".join(map(re.escape, (*GROUPS, RERUN_GROUP, *LARGE_SHIFT_GROUPS, "selective")))
+EVALUATION_GROUP = "|".join(map(re.escape, (*GROUPS, RERUN_GROUP, *LARGE_SHIFT_GROUPS,
+                                          "selective", FULL_SPACE_GROUP)))
 
 
 def catalog(large_shifts=None):
@@ -78,6 +79,9 @@ class InspectorServer(ThreadingHTTPServer):
         self.evaluation = EvaluationCampaign()
         self.large_shifts = LargeShiftCampaign()
         self.selective = SelectiveEvaluationCampaign()
+        self.full_space = FullSpaceCampaign()
+        self.campaigns = {"standard": self.evaluation, "large-shifts": self.large_shifts,
+                          "selective": self.selective, FULL_SPACE_GROUP: self.full_space}
         self.evaluation_worker = None
         self.worker_campaign = None
         self.evaluation_clip = None
@@ -172,35 +176,31 @@ class InspectorServer(ThreadingHTTPServer):
         return run_id
 
     def campaign(self, name):
-        if name == "standard":
-            return self.evaluation
-        if name == "large-shifts":
-            return self.large_shifts
-        if name == "selective":
-            return self.selective
-        raise ValueError("Unknown evaluation campaign.")
+        try:
+            return self.campaigns[name]
+        except KeyError as error:
+            raise ValueError("Unknown evaluation campaign.") from error
 
     def case_campaign(self, group):
         if group == "selective":
             return self.selective
+        if group == FULL_SPACE_GROUP:
+            return self.full_space
         return self.large_shifts if group in LARGE_SHIFT_GROUPS else self.evaluation
 
     def worker_active(self):
         return self.evaluation_worker is not None and self.evaluation_worker.poll() is None
 
     def evaluation_active(self):
-        return self.worker_active() or any(campaign.running() for campaign in (
-            self.evaluation, self.large_shifts, self.selective))
+        return self.worker_active() or any(campaign.running() for campaign in self.campaigns.values())
 
     def evaluation_status(self, name="standard"):
         campaign = self.campaign(name)
-        others = [other for other in (self.evaluation, self.large_shifts, self.selective)
-                  if other is not campaign]
         snapshot = campaign.status()
         if self.worker_active() and self.worker_campaign is campaign and snapshot["can_run"]:
             snapshot.update(state="running", can_run=False)
-        if ((self.worker_active() and self.worker_campaign in others)
-                or any(other.running() for other in others)):
+        if ((self.worker_active() and self.worker_campaign is not campaign)
+                or any(other.running() for other in self.campaigns.values() if other is not campaign)):
             snapshot.update(can_run=False, other_active=True)
         clip = self.evaluation_clip
         if clip is not None:
@@ -262,6 +262,8 @@ class InspectorServer(ThreadingHTTPServer):
                 command.append("--run")
             if campaign is self.large_shifts:
                 command.append("--large-shifts")
+            elif campaign is self.full_space:
+                command.append("--full-space")
             with (campaign.control / "worker.log").open("ab") as log:
                 self.evaluation_worker = subprocess.Popen(
                     command,
@@ -407,16 +409,16 @@ class InspectorHandler(BaseHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path)
         if path in ("/", "/app.js", "/evaluation.js", "/style.css"):
             self._file(WEB / (path[1:] or "index.html"))
-        elif path in ("/api/evaluation", "/api/evaluation/large-shifts", "/api/evaluation/selective"):
-            name = path.rsplit("/", 1)[-1] if path != "/api/evaluation" else "standard"
-            self._json(self.server.evaluation_status(name))
-        elif path in ("/api/evaluation/log", "/api/evaluation/large-shifts/log", "/api/evaluation/selective/log"):
-            name = path.split("/")[-2] if path != "/api/evaluation/log" else "standard"
-            campaign = self.server.campaign(name)
-            self._file(campaign.log_path)
+        elif evaluation := re.fullmatch(r"/api/evaluation(?:/(large-shifts|selective|full-space))?(/log)?", path):
+            name = evaluation[1] or "standard"
+            if evaluation[2]:
+                self._file(self.server.campaign(name).log_path)
+            else:
+                self._json(self.server.evaluation_status(name))
         elif case := re.fullmatch(
                 rf"/api/evaluation/case/({EVALUATION_GROUP})/([a-zA-Z0-9_+.-]+)"
-                r"(?:/(fresh_vla|nominal_replay|phase_adaptive_mppi|selective_phase_adaptive_mppi)/(trace|video))?", path):
+                r"(?:/(fresh_vla|nominal_replay|phase_adaptive_mppi|selective_phase_adaptive_mppi|"
+                r"full_space_mppi)/(trace|video))?", path):
             group, name, method, kind = case.groups()
             campaign = self.server.case_campaign(group)
             try:

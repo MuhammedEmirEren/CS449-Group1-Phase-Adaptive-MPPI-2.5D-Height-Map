@@ -8,7 +8,11 @@ let evaluationDetailsKey;
 let evaluationActive = false;
 let evaluationClip;
 const task7RerunGroup = "task7-rerun-k32-h5";
-const expandedEvaluationTasks = new Set(["task5/5", "init0/9", `${task7RerunGroup}/7`, "selective/0"]);
+const fullSpaceGroup = "full-space";
+const evaluationWorkspaces = ["evaluation", "large-shifts", "selective", fullSpaceGroup];
+const expandedEvaluationTasks = new Set([
+  "task5/5", "init0/9", `${task7RerunGroup}/7`, "selective/0", `${fullSpaceGroup}/1`,
+]);
 const evaluationMethods = [
   ["fresh_vla", "Fresh OpenVLA-OFT"],
   ["nominal_replay", "Nominal replay"],
@@ -18,13 +22,16 @@ const selectiveEvaluationMethods = [
   ["selective_phase_adaptive_mppi", "Selective phase-adaptive MPPI"],
   ...evaluationMethods,
 ];
+const fullSpaceEvaluationMethods = [["full_space_mppi", "Full-space MPPI"], ...evaluationMethods];
 
 function methodsFor(group) {
-  return group === "selective" ? selectiveEvaluationMethods : evaluationMethods;
+  if (group === "selective") return selectiveEvaluationMethods;
+  if (group === fullSpaceGroup) return fullSpaceEvaluationMethods;
+  return evaluationMethods;
 }
 
 function evaluationUrl(workspace) {
-  return ["large-shifts", "selective"].includes(workspace) ? `/api/evaluation/${workspace}` : "/api/evaluation";
+  return workspace === "evaluation" ? "/api/evaluation" : `/api/evaluation/${workspace}`;
 }
 
 function caseUrl(group, id) {
@@ -47,10 +54,10 @@ function updateEvaluationSelection() {
 
 function showWorkspace() {
   const hash = location.hash.slice(1);
-  const selected = ["evaluation", "large-shifts", "selective"].includes(hash) ? hash : "trajectory";
+  const selected = evaluationWorkspaces.includes(hash) ? hash : "trajectory";
   $("trajectory-workspace").hidden = selected !== "trajectory";
   evaluationView.hidden = selected === "trajectory";
-  for (const name of ["trajectory", "evaluation", "large-shifts", "selective"]) {
+  for (const name of ["trajectory", ...evaluationWorkspaces]) {
     const tab = $(`${name}-tab`);
     if (name === selected) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
@@ -59,11 +66,14 @@ function showWorkspace() {
   if (selected !== evaluationWorkspace) {
     evaluationWorkspace = selected;
     evaluationSelection = evaluationGroupsKey = evaluationDetailsKey = undefined;
-    $("evaluation-title").textContent = selected === "selective" ? "5–10 cm · Selective MPPI"
-      : selected === "large-shifts" ? "15–20 cm evaluation" : "Evaluation";
-    $("evaluation-subtitle").textContent = selected === "selective"
-      ? "The original 108 shifted cases with the selective controller, compared with saved baseline results."
-      : "Fresh OpenVLA-OFT, nominal replay, and phase-adaptive MPPI";
+    $("evaluation-title").textContent = ({
+      "large-shifts": "15–20 cm evaluation", selective: "5–10 cm · Selective MPPI",
+      [fullSpaceGroup]: "Full-space MPPI",
+    })[selected] ?? "Evaluation";
+    $("evaluation-subtitle").textContent = ({
+      selective: "The original 108 shifted cases with the selective controller, compared with saved baseline results.",
+      [fullSpaceGroup]: "Six-axis MPPI on 45 challenging cases from the 108-case benchmark",
+    })[selected] ?? "Fresh OpenVLA-OFT, nominal replay, and phase-adaptive MPPI";
     $("evaluation-groups").replaceChildren();
     $("evaluation-detail").replaceChildren(node("h2", "Case details"),
       node("p", "Select a variant to inspect its matched results and traces."));
@@ -74,7 +84,7 @@ function showWorkspace() {
     $("evaluation-progress").value = 0;
     $("evaluation-start").disabled = true;
     $("evaluation-pause").hidden = $("evaluation-log").hidden = true;
-    $("evaluation-log").href = `${evaluationUrl(selected)}/log`;
+    if (selected !== "trajectory") $("evaluation-log").href = `${evaluationUrl(selected)}/log`;
   }
   if (!evaluationView.hidden) refreshEvaluation();
 }
@@ -88,6 +98,33 @@ function withDeferredCases(group, deferred) {
   });
   const total = tasks.reduce((sum, task) => sum + task.total, 0);
   return {...group, tasks, total, planned: group.total};
+}
+
+function fullSpaceScores(group, scores) {
+  const table = node("table", undefined, "evaluation-cohorts");
+  const header = table.createTHead().insertRow();
+  for (const label of ["Method", "All 45", "OFT failures (30)", "Long OFT successes (15)"]) {
+    const cell = node("th", label);
+    cell.scope = "col";
+    header.append(cell);
+  }
+  const body = table.createTBody();
+  for (const [method, label] of methodsFor(group.id)) {
+    const row = body.insertRow();
+    const name = node("th", label);
+    name.scope = "row";
+    row.append(name);
+    for (const methods of [scores, group.cohorts?.fresh_failures, group.cohorts?.fresh_successes]) {
+      const pooled = methods?.[method]?.pooled;
+      const text = pooled?.valid_completed
+        ? `${pooled.successes}/${pooled.valid_completed} · ${Math.round(pooled.success_rate * 100)}%`
+        : "Pending";
+      row.append(node("td", text));
+    }
+  }
+  const container = node("div", undefined, "evaluation-table-scroll");
+  container.append(table);
+  return container;
 }
 
 function evaluationGroup(group) {
@@ -116,7 +153,13 @@ function evaluationGroup(group) {
     section.append(node("p", group.input_error, "error"));
     if (!group.tasks) return section;
   }
-  if (group.fresh_success != null) {
+  const fullSpace = group.id === fullSpaceGroup;
+  if (fullSpace) {
+    section.classList.add("evaluation-full-space");
+    section.append(node("p", "All 30 fresh OFT failures and the 15 successful fresh OFT runs with the most control steps. " +
+      "Local six-axis MPPI uses K=32, H=5. Saved baselines use their original settings and runtimes.", "evaluation-subtitle"));
+    if (group.scores) section.append(fullSpaceScores(group, group.comparison?.methods ?? group.scores));
+  } else if (group.fresh_success != null) {
     const results = node("div", undefined, "evaluation-results");
     const values = [
       ["Fresh OFT successes", group.fresh_success],
@@ -152,15 +195,19 @@ function evaluationGroup(group) {
       const button = node("button", undefined, "evaluation-case");
       button.type = "button";
       button.dataset.evaluationCase = caseUrl(group.id, entry.id);
-      button.append(node("span", multipleInits ? `${entry.variant} · Init ${entry.init}` : entry.variant));
+      const variant = entry.provisional ? `${entry.variant} · provisional Init ${entry.init}`
+        : multipleInits ? `${entry.variant} · Init ${entry.init}` : entry.variant;
+      button.append(node("span", variant));
       if (group.id === "selective") {
         const outcome = entry.selective ?? "pending";
         button.append(node("span", `Baseline ${entry.mppi ?? "pending"}`, `evaluation-outcome ${entry.mppi ?? "pending"}`),
                       node("span", `Selective ${outcome}`, `evaluation-outcome ${outcome}`));
       } else {
-        button.append(node("span", `OFT ${entry.fresh}`, `evaluation-outcome ${entry.fresh}`),
-                      entry.mppi ? node("span", `MPPI ${entry.mppi}`, `evaluation-outcome ${entry.mppi}`)
-                        : node("span", entry.saved ? "Local saved" : entry.deferred ? "Local deferred" : "Local pending"));
+        button.append(node("span", `OFT ${entry.fresh}`, `evaluation-outcome ${entry.fresh}`));
+        if (fullSpace) button.append(node("span", `Adaptive ${entry.adaptive}`, `evaluation-outcome ${entry.adaptive}`));
+        button.append(entry.mppi
+          ? node("span", `${fullSpace ? "Full" : "MPPI"} ${entry.mppi}`, `evaluation-outcome ${entry.mppi}`)
+          : node("span", entry.saved ? "Local saved" : entry.deferred ? "Local deferred" : "Local pending"));
       }
       button.addEventListener("click", () => selectEvaluationCase(group.id, entry));
       cases.append(button);
@@ -168,7 +215,7 @@ function evaluationGroup(group) {
     details.append(summary, cases);
     section.append(details);
   }
-  if (group.comparison) {
+  if (group.comparison && !fullSpace) {
     if (group.includes_task7_rerun) {
       section.append(node("p", "Final matched comparison includes the Task 7 rerun at K=32, H=5."));
     }
@@ -183,6 +230,8 @@ function evaluationGroup(group) {
     }
     if (group.id === "selective") section.append(node("p", "Historical results across all 108 cases"));
     section.append(scores);
+  }
+  if (group.comparison) {
     const links = node("div", undefined, "links");
     const reportPath = `/api/evaluation/${group.id}${group.includes_task7_rerun ? "/final" : ""}`;
     const reports = group.id === "selective"
@@ -259,7 +308,12 @@ function caseMethod(label, row, url, clip, canRender = true) {
   card.append(title);
   if (!row) return card;
 
+  if (row.provenance) card.append(node("p", row.provenance));
   const summary = [`${row.steps} steps`];
+  if (row.method_case?.validation_status === "provisional") summary.push("provisional reference");
+  if (row.planning?.samples && row.planning.horizon) {
+    summary.push(`K=${row.planning.samples}, H=${row.planning.horizon}`);
+  }
   if (row.planning?.rollout_workers) summary.push(`${row.planning.rollout_workers} rollout workers`);
   if (row.reason) summary.push(row.reason.replaceAll("_", " "));
   if (row.failure_phase) summary.push(row.failure_phase.replaceAll("_", " "));
@@ -268,6 +322,11 @@ function caseMethod(label, row, url, clip, canRender = true) {
     const timing = [];
     if (Number.isFinite(row.timings_s.total)) timing.push(`Wall time ${row.timings_s.total.toFixed(2)} s`);
     if (Number.isFinite(row.timings_s.planning)) timing.push(`Planning ${row.timings_s.planning.toFixed(2)} s`);
+    if (row.provenance && row.counters?.candidates) {
+      timing.push(`${row.counters.candidates.toLocaleString()} candidates`,
+                  `${row.counters.simulated_steps.toLocaleString()} simulated steps`,
+                  `${row.counters.fallbacks} fallbacks`);
+    }
     if (timing.length) card.append(node("p", timing.join(" · ")));
   }
   if (row.error) card.append(node("p", row.error, "error"));
@@ -323,7 +382,8 @@ function caseMethod(label, row, url, clip, canRender = true) {
     link.href = `${url}/trace`;
     link.download = `${row.method}.npz`;
     card.append(link);
-    if (canRender && row.can_render_video !== false && !row.has_video && row.method !== "fresh_vla" && ["success", "failure"].includes(row.status)) {
+    if (canRender && row.can_render_video !== false && !row.has_video && row.method !== "fresh_vla"
+        && ["success", "failure"].includes(row.status)) {
       const rendering = clip?.state === "rendering";
       const blocked = evaluationActive || evaluationClip?.state === "rendering";
       const text = rendering ? "Rendering clip…" : evaluationActive ? "Pause evaluation to render" : "Render clip";
@@ -414,7 +474,7 @@ async function refreshEvaluation() {
       ? ` · ${groups.reduce((sum, item) => sum + (item.videos ?? 0), 0)}/${total} verified videos` : "";
     $("evaluation-current").textContent = active && state.current
       ? `${groupLabel} · Case ${state.index}/${state.total} · ${state.current}${stage}`
-      : `${completed}/${total} local cases saved${videoCount}${workspace === "large-shifts" ? settings : ""}${state.other_active ? " · Another evaluation is running" : ""}`;
+      : `${completed}/${total} local cases saved${videoCount}${workspace !== "evaluation" ? settings : ""}${state.other_active ? " · Another evaluation is running" : ""}`;
     $("evaluation-progress").max = total || 1;
     $("evaluation-progress").value = completed;
     $("evaluation-start").textContent = state.state === "complete" ? "Evaluation complete"
@@ -434,6 +494,8 @@ async function refreshEvaluation() {
     }
     if (!evaluationSelection && active && group && state.current) {
       selectEvaluationCase(state.group, {id: state.current});
+    } else if (!evaluationSelection && workspace === fullSpaceGroup && groups[0]?.tasks?.length) {
+      selectEvaluationCase(fullSpaceGroup, groups[0].tasks[0].cases[0]);
     } else if (evaluationSelection) {
       await refreshCaseDetails();
     }
@@ -449,7 +511,7 @@ async function refreshEvaluation() {
 
 async function changeEvaluation(action) {
   const workspace = evaluationWorkspace;
-  const campaign = ["large-shifts", "selective"].includes(workspace) ? workspace : "standard";
+  const campaign = workspace === "evaluation" ? "standard" : workspace;
   evaluationAction = true;
   $("evaluation-start").disabled = $("evaluation-pause").disabled = true;
   try {
