@@ -413,6 +413,14 @@ selective_phase_adaptive_mppi,8,0,0,goal_only/x+0.10,goal_only,x,0.1,success,,Tr
 selective_phase_adaptive_mppi,8,0,0,goal_only/x-0.10,goal_only,x,-0.1,success,,True,159,success,,poses,0.325871,0.0,2.194833,9.822461,142.056561,2.006334,158.93921,5861,46824,0,0
 selective_phase_adaptive_mppi,8,0,0,object_only/x+0.10,object_only,x,0.1,success,,True,185,success,,poses,0.3203,0.0,2.518453,12.952771,182.397528,2.331958,202.960723,7733,61826,0,0
 selective_phase_adaptive_mppi,8,0,0,object_only/x-0.05,object_only,x,-0.05,success,,True,167,success,,poses,0.332196,0.0,2.295329,11.291004,162.412126,2.074743,180.819981,6869,54913,0,0
+selective_phase_adaptive_mppi,8,0,0,object_only/y+0.05,object_only,y,0.05,success,,True,171,success,,poses,0.320417,0.0,2.344799,11.105414,152.211332,2.169093,170.787617,6486,51842,0,0
+selective_phase_adaptive_mppi,9,0,0,goal_only/x+0.05,goal_only,x,0.05,success,,True,138,success,,poses,0.341164,0.0,2.06374,8.146214,108.321979,1.857291,132.301266,4326,34231,0,0
+selective_phase_adaptive_mppi,9,0,0,goal_only/x+0.10,goal_only,x,0.1,success,,True,136,success,,poses,0.339256,0.0,2.012166,7.957905,103.52244,1.845225,127.16,4182,32915,0,0
+selective_phase_adaptive_mppi,9,0,0,goal_only/x-0.05,goal_only,x,-0.05,success,,True,138,success,,poses,0.335867,0.0,2.081516,8.112915,109.265586,1.860971,132.988215,4326,34225,0,0
+selective_phase_adaptive_mppi,9,0,0,goal_only/x-0.10,goal_only,x,-0.1,success,,True,138,success,,poses,0.33704,0.0,2.074309,7.945641,106.959078,1.865447,130.435361,4230,33698,0,0
+selective_phase_adaptive_mppi,9,0,0,goal_only/y+0.05,goal_only,y,0.05,success,,True,163,success,,poses,0.339547,0.0,2.394935,10.280835,134.409771,2.206737,160.939177,5526,43549,0,0
+selective_phase_adaptive_mppi,9,0,0,goal_only/y+0.10,goal_only,y,0.1,success,,True,148,success,,poses,0.337712,0.0,2.188332,8.774289,117.588702,2.002293,142.28455,4758,37793,0,0
+selective_phase_adaptive_mppi,9,0,0,goal_only/y-0.05,goal_only,y,-0.05,success,,True,132,success,,poses,0.340839,0.0,1.924288,7.38882,99.361115,1.740056,121.934455,3990,31567,0,0
 selective_phase_adaptive_mppi,5,2,0,coordinated_layout/x-0.10,coordinated_layout,x,-0.1,failure,phase_stalled,False,89,method_stopped,RECOVER,poses,0.38919,0.0,1.376785,5.080578,77.279831,1.496958,87.997913,2308,18444,0,0
 selective_phase_adaptive_mppi,5,2,0,coordinated_layout/y+0.05,coordinated_layout,y,0.05,success,,True,139,success,,poses,0.381086,0.0,2.043407,10.378226,157.932709,2.118772,175.681765,5957,46922,0,0
 selective_phase_adaptive_mppi,5,2,0,coordinated_layout/y-0.10,coordinated_layout,y,-0.1,success,,True,115,success,,poses,0.357491,0.0,1.736528,7.471026,119.304067,1.760052,133.716107,4132,32327,0,0
