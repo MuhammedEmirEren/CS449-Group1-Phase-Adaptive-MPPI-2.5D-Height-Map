@@ -1,0 +1,2 @@
+method,task_id,init_state_idx,seed,variant_id,family,axis,shift_m,status,reason,official_success,steps,end_reason,failure_phase,reset_match,reset_s,inference_s,fsm_s,map_s,planning_s,simulation_s,total_s,candidates,simulated_steps,fallbacks,violations
+phase_adaptive_mppi,0,0,0,coordinated_layout/y-0.10,coordinated_layout,y,-0.1,success,,True,100,success,,poses,0.610683,0.0,1.685281,10.559224,100.31055,1.926195,117.649869,2628,13132,0,0
