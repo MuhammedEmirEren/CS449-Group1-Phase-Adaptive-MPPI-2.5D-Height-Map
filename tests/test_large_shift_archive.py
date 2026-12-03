@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import shutil
 
 import numpy as np
 import pytest
@@ -80,3 +81,38 @@ def test_existing_colab_campaign_keeps_priority_over_archive(archived_campaign):
     state = campaign.status()
     assert not state.get("archive_only")
     assert all("input_error" in group for group in state["groups"])
+
+
+def test_selective_archive_is_separate_and_loads_matching_case_artifacts(archived_campaign):
+    campaign, name, baseline_folder = archived_campaign
+    baseline_bytes = (baseline_folder / "ledger.jsonl").read_bytes()
+    method = "selective_phase_adaptive_mppi"
+    folder = campaign.selective_archive / "cases" / name
+    shutil.copytree(baseline_folder, folder)
+    row = json.loads(baseline_bytes)
+    row.update(method=method, status="failure", official_success=False, end_reason="episode_cap")
+    ledger = (json.dumps(row) + "\n").encode()
+    (folder / "ledger.jsonl").write_bytes(ledger)
+    summary = json.loads((folder / "summary.json").read_bytes())
+    summary["ledger_sha256"] = hashlib.sha256(ledger).hexdigest()
+    (folder / "summary.json").write_text(json.dumps(summary))
+    run = json.loads((folder / "run.json").read_bytes())
+    run["methods"] = {method: run["methods"]["phase_adaptive_mppi"]}
+    (folder / "run.json").write_text(json.dumps(run))
+    for kind in ("traces", "videos"):
+        (folder / kind / "phase_adaptive_mppi").rename(folder / kind / method)
+    group = campaign.status()["groups"][0]
+    assert group["local"] == group["selective_local"] == 1
+    assert group["videos"] == group["selective_videos"] == 1
+    assert group["scores"]["phase_adaptive_mppi"]["pooled"]["successes"] == 1
+    assert group["scores"][method]["pooled"]["successes"] == 0
+    methods = campaign.case_details("large-shifts", name)["methods"]
+    assert methods["phase_adaptive_mppi"]["status"] == "success"
+    assert methods[method]["status"] == "failure"
+    assert methods[method]["has_trace"] and methods[method]["has_video"]
+    assert campaign.case_artifact("large-shifts", name, method, "trace") == folder / "traces" / method / f"{name}.npz"
+    assert (baseline_folder / "ledger.jsonl").read_bytes() == baseline_bytes
+    with (folder / "ledger.jsonl").open("ab") as stream:
+        stream.write(b"\n")
+    with pytest.raises(ValueError, match="checksum"):
+        campaign.case_details("large-shifts", name)

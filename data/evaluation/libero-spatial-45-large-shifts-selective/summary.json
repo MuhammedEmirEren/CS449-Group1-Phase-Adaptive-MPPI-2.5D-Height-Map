@@ -1,0 +1,1545 @@
+{
+  "baseline_archive": "data/evaluation/libero-spatial-45-large-shifts",
+  "baseline_ledger_sha256": "1f32a8cc7ebced95ac9c10a135472ae81f6a45cf67416cdfcd367df90262834e",
+  "case_count": 45,
+  "case_plan": "data/manifests/variants/shift-15-20cm/cases.json",
+  "cases": [
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 0,
+      "variant_id": "coordinated_layout/x-0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 0,
+      "variant_id": "coordinated_layout/x-0.20"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 0,
+      "variant_id": "coordinated_layout/y+0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 0,
+      "variant_id": "coordinated_layout/y+0.20"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 0,
+      "variant_id": "goal_only/x+0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 1,
+      "variant_id": "coordinated_layout/x-0.20"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 1,
+      "variant_id": "goal_only/x+0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 1,
+      "variant_id": "goal_only/y+0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 1,
+      "variant_id": "goal_only/y+0.20"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 1,
+      "variant_id": "object_only/x+0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 2,
+      "variant_id": "goal_only/x-0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 2,
+      "variant_id": "goal_only/x-0.16"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 2,
+      "variant_id": "goal_only/y+0.19"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 2,
+      "variant_id": "goal_only/y+0.20"
+    },
+    {
+      "init_state_idx": 1,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 2,
+      "variant_id": "goal_only/x+0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 3,
+      "variant_id": "coordinated_layout/y+0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 3,
+      "variant_id": "goal_only/x-0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 3,
+      "variant_id": "goal_only/y+0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 3,
+      "variant_id": "goal_only/y+0.20"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 3,
+      "variant_id": "object_only/x-0.20"
+    },
+    {
+      "init_state_idx": 2,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 5,
+      "variant_id": "coordinated_layout/y+0.20"
+    },
+    {
+      "init_state_idx": 2,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 5,
+      "variant_id": "goal_only/x+0.15"
+    },
+    {
+      "init_state_idx": 2,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 5,
+      "variant_id": "goal_only/y+0.15"
+    },
+    {
+      "init_state_idx": 2,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 5,
+      "variant_id": "goal_only/y+0.20"
+    },
+    {
+      "init_state_idx": 2,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 5,
+      "variant_id": "object_only/y-0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 6,
+      "variant_id": "coordinated_layout/y+0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 6,
+      "variant_id": "goal_only/x-0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 6,
+      "variant_id": "goal_only/y+0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 6,
+      "variant_id": "goal_only/y+0.20"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 6,
+      "variant_id": "object_only/x-0.20"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 7,
+      "variant_id": "goal_only/x+0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 7,
+      "variant_id": "goal_only/y+0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 7,
+      "variant_id": "goal_only/y+0.16"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 7,
+      "variant_id": "goal_only/y+0.17"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 7,
+      "variant_id": "goal_only/y+0.20"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 8,
+      "variant_id": "coordinated_layout/x-0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 8,
+      "variant_id": "coordinated_layout/x-0.20"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 8,
+      "variant_id": "coordinated_layout/y-0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 8,
+      "variant_id": "coordinated_layout/y-0.20"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 8,
+      "variant_id": "object_only/x+0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 9,
+      "variant_id": "goal_only/x+0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 9,
+      "variant_id": "goal_only/y+0.15"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 9,
+      "variant_id": "goal_only/y+0.16"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 9,
+      "variant_id": "goal_only/y+0.17"
+    },
+    {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 9,
+      "variant_id": "goal_only/y+0.20"
+    }
+  ],
+  "completed_cases": 15,
+  "controller_config": "data/evaluation/libero-spatial-108/configs/remaining-k32-h5.json",
+  "controller_config_sha256": "5187b1b59edfe2ad0cf09e092487ed115a8fd8cc7923594b2bd2705123b0fc9b",
+  "gate_config": "configs/mppi/selective-readiness.json",
+  "gate_config_sha256": "69cd85e0406f5529b6933e7fa4faddb8f2dbaefb30fed6e256b2a57f9d7dca83",
+  "ledger_sha256": "881626cbbf78eae767b8f3ea4ad1cb71e610cb7a30e0d32e68753a2262989d20",
+  "manifest": {
+    "manifest_sha256": "5c404165ea63baea716cb813c2b5e945bf2d8dd5b76f12029cf7f721fd2013a6",
+    "name": "shift-15-20cm",
+    "variant_config_sha256": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5"
+  },
+  "matched_methods": {
+    "phase_adaptive_mppi": {
+      "by_family": {
+        "coordinated_layout": {
+          "cases": 5,
+          "mean_steps": 125.8,
+          "status_counts": {
+            "failure": 2,
+            "success": 3
+          },
+          "success_rate": 0.6,
+          "successes": 3,
+          "valid_completed": 5
+        },
+        "goal_only": {
+          "cases": 9,
+          "mean_steps": 121.44444444444444,
+          "status_counts": {
+            "success": 9
+          },
+          "success_rate": 1.0,
+          "successes": 9,
+          "valid_completed": 9
+        },
+        "object_only": {
+          "cases": 1,
+          "mean_steps": 121.0,
+          "status_counts": {
+            "success": 1
+          },
+          "success_rate": 1.0,
+          "successes": 1,
+          "valid_completed": 1
+        }
+      },
+      "by_shift": {
+        "0.15": {
+          "cases": 8,
+          "mean_steps": 116.625,
+          "status_counts": {
+            "failure": 1,
+            "success": 7
+          },
+          "success_rate": 0.875,
+          "successes": 7,
+          "valid_completed": 8
+        },
+        "0.16": {
+          "cases": 1,
+          "mean_steps": 106.0,
+          "status_counts": {
+            "success": 1
+          },
+          "success_rate": 1.0,
+          "successes": 1,
+          "valid_completed": 1
+        },
+        "0.19": {
+          "cases": 1,
+          "mean_steps": 125.0,
+          "status_counts": {
+            "success": 1
+          },
+          "success_rate": 1.0,
+          "successes": 1,
+          "valid_completed": 1
+        },
+        "0.20": {
+          "cases": 5,
+          "mean_steps": 135.8,
+          "status_counts": {
+            "failure": 1,
+            "success": 4
+          },
+          "success_rate": 0.8,
+          "successes": 4,
+          "valid_completed": 5
+        }
+      },
+      "by_task": {
+        "task00": {
+          "cases": 5,
+          "mean_steps": 120.4,
+          "status_counts": {
+            "failure": 2,
+            "success": 3
+          },
+          "success_rate": 0.6,
+          "successes": 3,
+          "valid_completed": 5
+        },
+        "task01": {
+          "cases": 5,
+          "mean_steps": 133.4,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
+        },
+        "task02": {
+          "cases": 5,
+          "mean_steps": 114.8,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
+        }
+      },
+      "counters": {
+        "candidates": 50332,
+        "fallbacks": 0,
+        "simulated_steps": 250998,
+        "violations": 0
+      },
+      "pooled": {
+        "cases": 15,
+        "mean_steps": 122.86666666666666,
+        "status_counts": {
+          "failure": 2,
+          "success": 13
+        },
+        "success_rate": 0.8666666666666667,
+        "successes": 13,
+        "task_weighted_success_rate": 0.8666666666666667,
+        "tasks_with_completed_cases": 3,
+        "valid_completed": 15
+      },
+      "reasons": {},
+      "timings_s": {
+        "fsm": 28.813955539006614,
+        "inference": 0.0,
+        "map": 175.47295829199658,
+        "planning": 1107.3031166230016,
+        "reset": 5.4353418170000225,
+        "simulation": 26.374748115002717,
+        "total": 1386.4667707300002
+      },
+      "weighting": {
+        "success_rate": "every valid completed case equally",
+        "task_weighted_success_rate": "every task with a completed case equally"
+      }
+    },
+    "selective_phase_adaptive_mppi": {
+      "by_family": {
+        "coordinated_layout": {
+          "cases": 5,
+          "mean_steps": 129.8,
+          "status_counts": {
+            "failure": 1,
+            "success": 4
+          },
+          "success_rate": 0.8,
+          "successes": 4,
+          "valid_completed": 5
+        },
+        "goal_only": {
+          "cases": 9,
+          "mean_steps": 124.22222222222223,
+          "status_counts": {
+            "success": 9
+          },
+          "success_rate": 1.0,
+          "successes": 9,
+          "valid_completed": 9
+        },
+        "object_only": {
+          "cases": 1,
+          "mean_steps": 122.0,
+          "status_counts": {
+            "success": 1
+          },
+          "success_rate": 1.0,
+          "successes": 1,
+          "valid_completed": 1
+        }
+      },
+      "by_shift": {
+        "0.15": {
+          "cases": 8,
+          "mean_steps": 120.5,
+          "status_counts": {
+            "failure": 1,
+            "success": 7
+          },
+          "success_rate": 0.875,
+          "successes": 7,
+          "valid_completed": 8
+        },
+        "0.16": {
+          "cases": 1,
+          "mean_steps": 109.0,
+          "status_counts": {
+            "success": 1
+          },
+          "success_rate": 1.0,
+          "successes": 1,
+          "valid_completed": 1
+        },
+        "0.19": {
+          "cases": 1,
+          "mean_steps": 127.0,
+          "status_counts": {
+            "success": 1
+          },
+          "success_rate": 1.0,
+          "successes": 1,
+          "valid_completed": 1
+        },
+        "0.20": {
+          "cases": 5,
+          "mean_steps": 137.8,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
+        }
+      },
+      "by_task": {
+        "task00": {
+          "cases": 5,
+          "mean_steps": 125.6,
+          "status_counts": {
+            "failure": 1,
+            "success": 4
+          },
+          "success_rate": 0.8,
+          "successes": 4,
+          "valid_completed": 5
+        },
+        "task01": {
+          "cases": 5,
+          "mean_steps": 135.2,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
+        },
+        "task02": {
+          "cases": 5,
+          "mean_steps": 117.0,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
+        }
+      },
+      "counters": {
+        "candidates": 47276,
+        "fallbacks": 0,
+        "simulated_steps": 235729,
+        "violations": 0
+      },
+      "pooled": {
+        "cases": 15,
+        "mean_steps": 125.93333333333334,
+        "status_counts": {
+          "failure": 1,
+          "success": 14
+        },
+        "success_rate": 0.9333333333333333,
+        "successes": 14,
+        "task_weighted_success_rate": 0.9333333333333332,
+        "tasks_with_completed_cases": 3,
+        "valid_completed": 15
+      },
+      "reasons": {},
+      "timings_s": {
+        "fsm": 27.136905759990213,
+        "inference": 0.0,
+        "map": 135.687801300003,
+        "planning": 975.7516956420106,
+        "reset": 4.830880014000513,
+        "simulation": 24.96849040499751,
+        "total": 1214.0054988270008
+      },
+      "weighting": {
+        "success_rate": "every valid completed case equally",
+        "task_weighted_success_rate": "every task with a completed case equally"
+      }
+    }
+  },
+  "methods": {
+    "selective_phase_adaptive_mppi": {
+      "by_family": {
+        "coordinated_layout": {
+          "cases": 5,
+          "mean_steps": 129.8,
+          "status_counts": {
+            "failure": 1,
+            "success": 4
+          },
+          "success_rate": 0.8,
+          "successes": 4,
+          "valid_completed": 5
+        },
+        "goal_only": {
+          "cases": 9,
+          "mean_steps": 124.22222222222223,
+          "status_counts": {
+            "success": 9
+          },
+          "success_rate": 1.0,
+          "successes": 9,
+          "valid_completed": 9
+        },
+        "object_only": {
+          "cases": 1,
+          "mean_steps": 122.0,
+          "status_counts": {
+            "success": 1
+          },
+          "success_rate": 1.0,
+          "successes": 1,
+          "valid_completed": 1
+        }
+      },
+      "by_shift": {
+        "0.15": {
+          "cases": 8,
+          "mean_steps": 120.5,
+          "status_counts": {
+            "failure": 1,
+            "success": 7
+          },
+          "success_rate": 0.875,
+          "successes": 7,
+          "valid_completed": 8
+        },
+        "0.16": {
+          "cases": 1,
+          "mean_steps": 109.0,
+          "status_counts": {
+            "success": 1
+          },
+          "success_rate": 1.0,
+          "successes": 1,
+          "valid_completed": 1
+        },
+        "0.19": {
+          "cases": 1,
+          "mean_steps": 127.0,
+          "status_counts": {
+            "success": 1
+          },
+          "success_rate": 1.0,
+          "successes": 1,
+          "valid_completed": 1
+        },
+        "0.20": {
+          "cases": 5,
+          "mean_steps": 137.8,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
+        }
+      },
+      "by_task": {
+        "task00": {
+          "cases": 5,
+          "mean_steps": 125.6,
+          "status_counts": {
+            "failure": 1,
+            "success": 4
+          },
+          "success_rate": 0.8,
+          "successes": 4,
+          "valid_completed": 5
+        },
+        "task01": {
+          "cases": 5,
+          "mean_steps": 135.2,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
+        },
+        "task02": {
+          "cases": 5,
+          "mean_steps": 117.0,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
+        }
+      },
+      "counters": {
+        "candidates": 47276,
+        "fallbacks": 0,
+        "simulated_steps": 235729,
+        "violations": 0
+      },
+      "pooled": {
+        "cases": 15,
+        "mean_steps": 125.93333333333334,
+        "status_counts": {
+          "failure": 1,
+          "success": 14
+        },
+        "success_rate": 0.9333333333333333,
+        "successes": 14,
+        "task_weighted_success_rate": 0.9333333333333332,
+        "tasks_with_completed_cases": 3,
+        "valid_completed": 15
+      },
+      "reasons": {},
+      "timings_s": {
+        "fsm": 27.136905759990213,
+        "inference": 0.0,
+        "map": 135.687801300003,
+        "planning": 975.7516956420106,
+        "reset": 4.830880014000513,
+        "simulation": 24.96849040499751,
+        "total": 1214.0054988270008
+      },
+      "weighting": {
+        "success_rate": "every valid completed case equally",
+        "task_weighted_success_rate": "every task with a completed case equally"
+      }
+    }
+  },
+  "mppi_budget": {
+    "horizon": 5,
+    "samples": 32,
+    "workers": 8
+  },
+  "paired": {
+    "excluded": {},
+    "methods": [
+      "phase_adaptive_mppi",
+      "selective_phase_adaptive_mppi"
+    ],
+    "outcomes": {
+      "both": 13,
+      "neither": 1,
+      "only_phase_adaptive_mppi": 0,
+      "only_selective_phase_adaptive_mppi": 1
+    },
+    "paired_cases": 15,
+    "success_rate": {
+      "phase_adaptive_mppi": 0.8666666666666667,
+      "selective_phase_adaptive_mppi": 0.9333333333333333
+    }
+  },
+  "protocol": "configs/evaluation/shift-15-20cm.json",
+  "reset_pairs": {
+    "by_case": {
+      "task00_init000_seed0_coordinated_layout_x-0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task00_init000_seed0_coordinated_layout_x-0.20": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task00_init000_seed0_coordinated_layout_y+0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task00_init000_seed0_coordinated_layout_y+0.20": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task00_init000_seed0_goal_only_x+0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task01_init000_seed0_coordinated_layout_x-0.20": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task01_init000_seed0_goal_only_x+0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task01_init000_seed0_goal_only_y+0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task01_init000_seed0_goal_only_y+0.20": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task01_init000_seed0_object_only_x+0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task02_init000_seed0_goal_only_x-0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task02_init000_seed0_goal_only_x-0.16": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task02_init000_seed0_goal_only_y+0.19": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task02_init000_seed0_goal_only_y+0.20": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task02_init001_seed0_goal_only_x+0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      }
+    },
+    "exact_hash": 15,
+    "initial_arrays_matched": 15,
+    "pairs": 15,
+    "pose_tolerance_only": 0,
+    "reference_hash_matched": 15
+  },
+  "saved_videos": 15,
+  "selective_comparison": {
+    "all_completed": {
+      "phase_adaptive_mppi": {
+        "activated_phase_percent": null,
+        "candidate_rollouts": {
+          "mean": 3355.4666666666667,
+          "median": 3300
+        },
+        "detector_prediction_s": null,
+        "detector_rollouts": null,
+        "detector_s": null,
+        "episodes": 15,
+        "map_s": {
+          "mean": 11.69819721946644,
+          "median": 12.180965225999898
+        },
+        "mppi_candidate_rollouts": null,
+        "mppi_planning_calls": null,
+        "mppi_step_percent": null,
+        "performance": {},
+        "planning_s": {
+          "mean": 73.82020777486677,
+          "median": 72.32811246100027
+        },
+        "runtime_s": {
+          "mean": 92.43111804866668,
+          "median": 89.63014406999991
+        },
+        "simulated_steps": {
+          "mean": 16733.2,
+          "median": 16492
+        },
+        "successes": 13
+      },
+      "selective_phase_adaptive_mppi": {
+        "activated_phase_percent": {
+          "mean": 80.0,
+          "median": 80.0
+        },
+        "candidate_rollouts": {
+          "mean": 3151.733333333333,
+          "median": 3141
+        },
+        "detector_prediction_s": {
+          "mean": 0.08967861039992991,
+          "median": 0.08328297399975781
+        },
+        "detector_rollouts": {
+          "mean": 1.0666666666666667,
+          "median": 1
+        },
+        "detector_s": {
+          "mean": 0.6552545258671368,
+          "median": 0.09205491700049606
+        },
+        "episodes": 15,
+        "map_s": {
+          "mean": 9.045853420000201,
+          "median": 9.306601738999689
+        },
+        "mppi_candidate_rollouts": {
+          "mean": 3146.6666666666665,
+          "median": 3136
+        },
+        "mppi_planning_calls": {
+          "mean": 98.33333333333333,
+          "median": 98
+        },
+        "mppi_step_percent": {
+          "mean": 90.91161468958461,
+          "median": 92.38095238095238
+        },
+        "performance": {},
+        "planning_s": {
+          "mean": 65.0501130428007,
+          "median": 66.47444770000266
+        },
+        "runtime_s": {
+          "mean": 80.93369992180006,
+          "median": 81.15894903899971
+        },
+        "simulated_steps": {
+          "mean": 15715.266666666666,
+          "median": 15682
+        },
+        "successes": 14
+      }
+    },
+    "baseline_only_success": [],
+    "by_family": {
+      "coordinated_layout": {
+        "baseline": {
+          "activated_phase_percent": null,
+          "candidate_rollouts": {
+            "mean": 3466.4,
+            "median": 3332
+          },
+          "detector_prediction_s": null,
+          "detector_rollouts": null,
+          "detector_s": null,
+          "episodes": 5,
+          "map_s": {
+            "mean": 11.830383296000141,
+            "median": 11.42887627000033
+          },
+          "mppi_candidate_rollouts": null,
+          "mppi_planning_calls": null,
+          "mppi_step_percent": null,
+          "performance": {},
+          "planning_s": {
+            "mean": 72.85830950500015,
+            "median": 70.43707480799989
+          },
+          "runtime_s": {
+            "mean": 91.0531819958,
+            "median": 87.585717235
+          },
+          "simulated_steps": {
+            "mean": 17317.8,
+            "median": 16652
+          },
+          "successes": 3
+        },
+        "paired_candidate_reduction_percent": {
+          "mean": -0.5807912064768016,
+          "median": 3.8480154888673765
+        },
+        "paired_runtime_reduction_percent": {
+          "mean": 5.486155351876871,
+          "median": 10.350768062330035
+        },
+        "paired_simulated_step_reduction_percent": {
+          "mean": -0.5414702760676692,
+          "median": 3.9860343322665113
+        },
+        "pairs": 5,
+        "selective": {
+          "activated_phase_percent": {
+            "mean": 84.0,
+            "median": 80.0
+          },
+          "candidate_rollouts": {
+            "mean": 3480.2,
+            "median": 3781
+          },
+          "detector_prediction_s": {
+            "mean": 0.08224671739994846,
+            "median": 0.08328297399975781
+          },
+          "detector_rollouts": {
+            "mean": 1,
+            "median": 1
+          },
+          "detector_s": {
+            "mean": 0.09112077320041863,
+            "median": 0.09205491700049606
+          },
+          "episodes": 5,
+          "map_s": {
+            "mean": 10.097041908200527,
+            "median": 10.906092956999146
+          },
+          "mppi_candidate_rollouts": {
+            "mean": 3475.2,
+            "median": 3776
+          },
+          "mppi_planning_calls": {
+            "mean": 108.6,
+            "median": 118
+          },
+          "mppi_step_percent": {
+            "mean": 95.64233955341166,
+            "median": 96.12403100775194
+          },
+          "performance": {},
+          "planning_s": {
+            "mean": 69.5138886874001,
+            "median": 74.83616758000198
+          },
+          "runtime_s": {
+            "mean": 85.97179578360002,
+            "median": 92.24637997000036
+          },
+          "simulated_steps": {
+            "mean": 17379.4,
+            "median": 18895
+          },
+          "successes": 4
+        },
+        "success_difference_percentage_points": 20.0
+      },
+      "goal_only": {
+        "baseline": {
+          "activated_phase_percent": null,
+          "candidate_rollouts": {
+            "mean": 3292.8888888888887,
+            "median": 3268
+          },
+          "detector_prediction_s": null,
+          "detector_rollouts": null,
+          "detector_s": null,
+          "episodes": 9,
+          "map_s": {
+            "mean": 11.57111962066622,
+            "median": 12.367662823997307
+          },
+          "mppi_candidate_rollouts": null,
+          "mppi_planning_calls": null,
+          "mppi_step_percent": null,
+          "performance": {},
+          "planning_s": {
+            "mean": 74.68144852255585,
+            "median": 76.50939111699836
+          },
+          "runtime_s": {
+            "mean": 93.56604136266668,
+            "median": 95.64063044199997
+          },
+          "simulated_steps": {
+            "mean": 16409.88888888889,
+            "median": 16326
+          },
+          "successes": 9
+        },
+        "paired_candidate_reduction_percent": {
+          "mean": 9.94846911257864,
+          "median": 10.740514075887393
+        },
+        "paired_runtime_reduction_percent": {
+          "mean": 15.92436456043591,
+          "median": 12.922627768652069
+        },
+        "paired_simulated_step_reduction_percent": {
+          "mean": 9.97367391138417,
+          "median": 10.780350361386745
+        },
+        "pairs": 9,
+        "selective": {
+          "activated_phase_percent": {
+            "mean": 77.77777777777777,
+            "median": 80.0
+          },
+          "candidate_rollouts": {
+            "mean": 2956.222222222222,
+            "median": 3109
+          },
+          "detector_prediction_s": {
+            "mean": 0.093744877444351,
+            "median": 0.0784839190000639
+          },
+          "detector_rollouts": {
+            "mean": 1.1111111111111112,
+            "median": 1
+          },
+          "detector_s": {
+            "mean": 1.030453981667203,
+            "median": 0.0886715020005795
+          },
+          "episodes": 9,
+          "map_s": {
+            "mean": 8.379973123999864,
+            "median": 8.507400471999517
+          },
+          "mppi_candidate_rollouts": {
+            "mean": 2951.1111111111113,
+            "median": 3104
+          },
+          "mppi_planning_calls": {
+            "mean": 92.22222222222223,
+            "median": 97
+          },
+          "mppi_step_percent": {
+            "mean": 87.59107393709486,
+            "median": 87.5
+          },
+          "performance": {},
+          "planning_s": {
+            "mean": 62.532059267445625,
+            "median": 66.38083199700077
+          },
+          "runtime_s": {
+            "mean": 78.11216572522234,
+            "median": 81.10576084900003
+          },
+          "simulated_steps": {
+            "mean": 14727.888888888889,
+            "median": 15501
+          },
+          "successes": 9
+        },
+        "success_difference_percentage_points": 0
+      },
+      "object_only": {
+        "baseline": {
+          "activated_phase_percent": null,
+          "candidate_rollouts": {
+            "mean": 3364,
+            "median": 3364
+          },
+          "detector_prediction_s": null,
+          "detector_rollouts": null,
+          "detector_s": null,
+          "episodes": 1,
+          "map_s": {
+            "mean": 12.180965225999898,
+            "median": 12.180965225999898
+          },
+          "mppi_candidate_rollouts": null,
+          "mppi_planning_calls": null,
+          "mppi_step_percent": null,
+          "performance": {},
+          "planning_s": {
+            "mean": 70.87853239499805,
+            "median": 70.87853239499805
+          },
+          "runtime_s": {
+            "mean": 89.10648848699998,
+            "median": 89.10648848699998
+          },
+          "simulated_steps": {
+            "mean": 16720,
+            "median": 16720
+          },
+          "successes": 1
+        },
+        "paired_candidate_reduction_percent": {
+          "mean": 2.8240190249702737,
+          "median": 2.8240190249702737
+        },
+        "paired_runtime_reduction_percent": {
+          "mean": 8.943748362570666,
+          "median": 8.943748362570666
+        },
+        "paired_simulated_step_reduction_percent": {
+          "mean": 2.625598086124402,
+          "median": 2.625598086124402
+        },
+        "pairs": 1,
+        "selective": {
+          "activated_phase_percent": {
+            "mean": 80.0,
+            "median": 80.0
+          },
+          "candidate_rollouts": {
+            "mean": 3269,
+            "median": 3269
+          },
+          "detector_prediction_s": {
+            "mean": 0.0902416720000474,
+            "median": 0.0902416720000474
+          },
+          "detector_rollouts": {
+            "mean": 1,
+            "median": 1
+          },
+          "detector_s": {
+            "mean": 0.09912818700013304,
+            "median": 0.09912818700013304
+          },
+          "episodes": 1,
+          "map_s": {
+            "mean": 9.782833643001595,
+            "median": 9.782833643001595
+          },
+          "mppi_candidate_rollouts": {
+            "mean": 3264,
+            "median": 3264
+          },
+          "mppi_planning_calls": {
+            "mean": 102,
+            "median": 102
+          },
+          "mppi_step_percent": {
+            "mean": 97.14285714285714,
+            "median": 97.14285714285714
+          },
+          "performance": {},
+          "planning_s": {
+            "mean": 65.39371879799955,
+            "median": 65.39371879799955
+          },
+          "runtime_s": {
+            "mean": 81.1370283819997,
+            "median": 81.1370283819997
+          },
+          "simulated_steps": {
+            "mean": 16281,
+            "median": 16281
+          },
+          "successes": 1
+        },
+        "success_difference_percentage_points": 0
+      }
+    },
+    "by_phase": {
+      "APPROACH": {
+        "activated": 15,
+        "activation_percent": 100.0,
+        "eligible": 15
+      },
+      "LIFT": {
+        "activated": 1,
+        "activation_percent": 6.666666666666667,
+        "eligible": 15
+      },
+      "MOVE_ABOVE": {
+        "activated": 14,
+        "activation_percent": 93.33333333333333,
+        "eligible": 15
+      },
+      "PLACE": {
+        "activated": 14,
+        "activation_percent": 100.0,
+        "eligible": 14
+      },
+      "TRANSPORT": {
+        "activated": 15,
+        "activation_percent": 100.0,
+        "eligible": 15
+      }
+    },
+    "paired_both_success": {
+      "baseline": {
+        "activated_phase_percent": null,
+        "candidate_rollouts": {
+          "mean": 3447.6923076923076,
+          "median": 3332
+        },
+        "detector_prediction_s": null,
+        "detector_rollouts": null,
+        "detector_s": null,
+        "episodes": 13,
+        "map_s": {
+          "mean": 12.002498843692027,
+          "median": 12.367662823997307
+        },
+        "mppi_candidate_rollouts": null,
+        "mppi_planning_calls": null,
+        "mppi_step_percent": null,
+        "performance": {},
+        "planning_s": {
+          "mean": 75.69759670376936,
+          "median": 76.50939111699836
+        },
+        "runtime_s": {
+          "mean": 94.79661591276924,
+          "median": 95.64063044199997
+        },
+        "simulated_steps": {
+          "mean": 17188.76923076923,
+          "median": 16652
+        },
+        "successes": 13
+      },
+      "paired_candidate_reduction_percent": {
+        "mean": 6.9273922072473315,
+        "median": 4.865361077111383
+      },
+      "paired_runtime_reduction_percent": {
+        "mean": 12.913866753625783,
+        "median": 11.920898014460741
+      },
+      "paired_simulated_step_reduction_percent": {
+        "mean": 6.94226745524273,
+        "median": 4.810049019607843
+      },
+      "pairs": 13,
+      "selective": {
+        "activated_phase_percent": {
+          "mean": 78.46153846153847,
+          "median": 80.0
+        },
+        "candidate_rollouts": {
+          "mean": 3205.076923076923,
+          "median": 3141
+        },
+        "detector_prediction_s": {
+          "mean": 0.09062184330762718,
+          "median": 0.0784839190000639
+        },
+        "detector_rollouts": {
+          "mean": 1.0769230769230769,
+          "median": 1
+        },
+        "detector_s": {
+          "mean": 0.7418806228466704,
+          "median": 0.0886715020005795
+        },
+        "episodes": 13,
+        "map_s": {
+          "mean": 9.149410877846375,
+          "median": 9.306601738999689
+        },
+        "mppi_candidate_rollouts": {
+          "mean": 3200,
+          "median": 3136
+        },
+        "mppi_planning_calls": {
+          "mean": 100,
+          "median": 98
+        },
+        "mppi_step_percent": {
+          "mean": 90.40238015253458,
+          "median": 91.39784946236558
+        },
+        "performance": {},
+        "planning_s": {
+          "mean": 65.98195574130858,
+          "median": 66.47444770000266
+        },
+        "runtime_s": {
+          "mean": 82.1234487386924,
+          "median": 81.15894903899971
+        },
+        "simulated_steps": {
+          "mean": 15976.846153846154,
+          "median": 15682
+        },
+        "successes": 13
+      },
+      "success_difference_percentage_points": 0
+    },
+    "paired_completed": {
+      "baseline": {
+        "activated_phase_percent": null,
+        "candidate_rollouts": {
+          "mean": 3355.4666666666667,
+          "median": 3300
+        },
+        "detector_prediction_s": null,
+        "detector_rollouts": null,
+        "detector_s": null,
+        "episodes": 15,
+        "map_s": {
+          "mean": 11.69819721946644,
+          "median": 12.180965225999898
+        },
+        "mppi_candidate_rollouts": null,
+        "mppi_planning_calls": null,
+        "mppi_step_percent": null,
+        "performance": {},
+        "planning_s": {
+          "mean": 73.82020777486677,
+          "median": 72.32811246100027
+        },
+        "runtime_s": {
+          "mean": 92.43111804866668,
+          "median": 89.63014406999991
+        },
+        "simulated_steps": {
+          "mean": 16733.2,
+          "median": 16492
+        },
+        "successes": 13
+      },
+      "paired_candidate_reduction_percent": {
+        "mean": 5.963752333719602,
+        "median": 4.865361077111383
+      },
+      "paired_runtime_reduction_percent": {
+        "mean": 11.979587077725213,
+        "median": 11.920898014460741
+      },
+      "paired_simulated_step_reduction_percent": {
+        "mean": 5.978754127216239,
+        "median": 4.810049019607843
+      },
+      "pairs": 15,
+      "selective": {
+        "activated_phase_percent": {
+          "mean": 80.0,
+          "median": 80.0
+        },
+        "candidate_rollouts": {
+          "mean": 3151.733333333333,
+          "median": 3141
+        },
+        "detector_prediction_s": {
+          "mean": 0.08967861039992991,
+          "median": 0.08328297399975781
+        },
+        "detector_rollouts": {
+          "mean": 1.0666666666666667,
+          "median": 1
+        },
+        "detector_s": {
+          "mean": 0.6552545258671368,
+          "median": 0.09205491700049606
+        },
+        "episodes": 15,
+        "map_s": {
+          "mean": 9.045853420000201,
+          "median": 9.306601738999689
+        },
+        "mppi_candidate_rollouts": {
+          "mean": 3146.6666666666665,
+          "median": 3136
+        },
+        "mppi_planning_calls": {
+          "mean": 98.33333333333333,
+          "median": 98
+        },
+        "mppi_step_percent": {
+          "mean": 90.91161468958461,
+          "median": 92.38095238095238
+        },
+        "performance": {},
+        "planning_s": {
+          "mean": 65.0501130428007,
+          "median": 66.47444770000266
+        },
+        "runtime_s": {
+          "mean": 80.93369992180006,
+          "median": 81.15894903899971
+        },
+        "simulated_steps": {
+          "mean": 15715.266666666666,
+          "median": 15682
+        },
+        "successes": 14
+      },
+      "success_difference_percentage_points": 6.666666666666667
+    },
+    "selective_only_success": [
+      {
+        "init_state_idx": 0,
+        "seed": 0,
+        "suite": "libero_spatial",
+        "task_id": 0,
+        "variant_id": "coordinated_layout/x-0.20"
+      }
+    ]
+  },
+  "timing_note": "Matched sequential runs with the same optimizer, workers, runtime and camera flags; verified video replay is outside scored episode timing. Profiling is disabled.",
+  "updated_utc": "2026-12-03T07:48:26.489548+00:00"
+}

@@ -134,7 +134,12 @@ function evaluationGroup(group) {
   section.append(heading);
   if (group.archive_only) {
     const result = group.scores?.phase_adaptive_mppi?.pooled;
-    section.append(node("p", `${result?.successes ?? 0}/${result?.valid_completed ?? 0} completed cases succeeded · ${group.videos}/${group.total} videos saved.`));
+    section.append(node("p", `Original MPPI: ${result?.successes ?? 0}/${result?.valid_completed ?? 0} completed cases succeeded · ${group.videos}/${group.total} videos saved.`));
+    if (group.selective_available) {
+      const selective = group.scores?.selective_phase_adaptive_mppi?.pooled;
+      section.append(node("p", `Selective MPPI: ${group.selective_local}/${group.total} scored · ` +
+        `${selective?.successes ?? 0}/${selective?.valid_completed ?? 0} completed cases succeeded · ${group.selective_videos}/${group.total} videos saved.`));
+    }
   }
   if (group.id === "selective") {
     section.append(node("p", "Run or resume the selective controller on the same scenes, starting states, and per-case MPPI settings. Saved results and traces can be opened without running the simulator."));
@@ -207,8 +212,10 @@ function evaluationGroup(group) {
         button.append(node("span", `Baseline ${entry.mppi ?? "pending"}`, `evaluation-outcome ${entry.mppi ?? "pending"}`),
                       node("span", `Selective ${outcome}`, `evaluation-outcome ${outcome}`));
       } else if (group.archive_only) {
-        button.append(node("span", "Saved benchmark"),
-                      node("span", `MPPI ${entry.mppi}`, `evaluation-outcome ${entry.mppi}`));
+        button.append(node("span", `Original ${entry.mppi}`, `evaluation-outcome ${entry.mppi}`),
+                      group.selective_available
+                        ? node("span", `Selective ${entry.selective}`, `evaluation-outcome ${entry.selective}`)
+                        : node("span", "Saved benchmark"));
       } else {
         button.append(node("span", `OFT ${entry.fresh}`, `evaluation-outcome ${entry.fresh}`));
         if (fullSpace) button.append(node("span", `Adaptive ${entry.adaptive}`, `evaluation-outcome ${entry.adaptive}`));
@@ -446,7 +453,11 @@ async function refreshCaseDetails() {
       }
       panel.append(node("p", "Historical timings came from a different computer."));
     }
-    panel.append(...methodsFor(selection.group).map(([method, label]) => caseMethod(
+    const methods = detail.archive_only
+      ? [["phase_adaptive_mppi", "Original phase-adaptive MPPI"],
+         ...(detail.selective_available ? [["selective_phase_adaptive_mppi", "Selective phase-adaptive MPPI"]] : [])]
+      : methodsFor(selection.group);
+    panel.append(...methods.map(([method, label]) => caseMethod(
                             label, detail.methods[method], `${url}/${method}`,
                             clip?.method === method ? clip : undefined, selection.group !== "selective")));
   } catch (error) {
@@ -467,7 +478,7 @@ async function refreshEvaluation() {
     const groups = state.groups.map(group => withDeferredCases(group, state.deferred_cases?.[group.id]));
     if (workspace === "large-shifts") {
       $("evaluation-subtitle").textContent = state.archive_only
-        ? "Original phase-adaptive MPPI on the frozen 45 cases with 15–20 cm shifts"
+        ? `${state.selective_available ? "Original and selective" : "Original"} phase-adaptive MPPI on the frozen 45 cases with 15–20 cm shifts`
         : "Fresh OpenVLA-OFT, nominal replay, and phase-adaptive MPPI";
     }
     const completed = groups.reduce((sum, group) => sum + group.local, 0);
@@ -489,9 +500,11 @@ async function refreshEvaluation() {
       : `${settings} · ${state.rollout_workers} rollout workers`;
     const videoCount = workspace === "selective"
       ? ` · ${groups.reduce((sum, item) => sum + (item.videos ?? 0), 0)}/${total} verified videos` : "";
+    const selectiveCount = state.selective_available
+      ? ` · ${groups.reduce((sum, item) => sum + item.selective_local, 0)}/${total} selective cases saved` : "";
     $("evaluation-current").textContent = active && state.current
       ? `${groupLabel} · Case ${state.index}/${state.total} · ${state.current}${stage}`
-      : `${completed}/${total} local cases saved${videoCount}${workspace !== "evaluation" ? settings : ""}${state.other_active ? " · Another evaluation is running" : ""}`;
+      : `${completed}/${total} ${state.archive_only ? "original" : "local"} cases saved${selectiveCount}${videoCount}${workspace !== "evaluation" ? settings : ""}${state.other_active ? " · Another evaluation is running" : ""}`;
     $("evaluation-progress").max = total || 1;
     $("evaluation-progress").value = completed;
     $("evaluation-start").textContent = state.archive_only ? "Saved benchmark"

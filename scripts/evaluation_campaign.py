@@ -571,9 +571,10 @@ class EvaluationCampaign:
 
 
 class LargeShiftCampaign(EvaluationCampaign):
-    def __init__(self, root=LARGE_SHIFT_ROOT, *, archive=None):
+    def __init__(self, root=LARGE_SHIFT_ROOT, *, archive=None, selective_archive=None):
         super().__init__(root, protocol_path=LARGE_SHIFT_CONFIG, run_name="fixed-k32-h5")
         self.archive = archive or REPO / "data/evaluation/libero-spatial-45-large-shifts"
+        self.selective_archive = selective_archive or self.archive.with_name(self.archive.name + "-selective")
         self.config_path = REPO / "data/evaluation/libero-spatial-108/configs/remaining-k32-h5.json"
         self.plan = read_json(LARGE_SHIFT_PLAN)
         expected = [case.to_dict() for case in evaluation_cases(
@@ -595,22 +596,25 @@ class LargeShiftCampaign(EvaluationCampaign):
         return ((self.archive / "cases").is_dir()
                 and not (self.root / "fresh_vla/vla_failures.json").is_file())
 
-    def archived_case(self, group, name):
+    def archived_case(self, group, name, method="phase_adaptive_mppi"):
         case = next((case for case in self.case_list(group) if stem(case) == name), None)
-        if case is None:
+        if case is None or method not in ("phase_adaptive_mppi", "selective_phase_adaptive_mppi"):
             raise FileNotFoundError(name)
-        folder = self.archive / "cases" / name
+        archive = self.selective_archive if method == "selective_phase_adaptive_mppi" else self.archive
+        folder = archive / "cases" / name
         row = None
         if (folder / "summary.json").is_file():
-            row, = self.read_shard(folder, [case], ("phase_adaptive_mppi",))
+            row, = self.read_shard(folder, [case], (method,))
         return case, folder, row
 
     def archive_status(self):
         groups = []
+        selective_available = (self.selective_archive / "cases").is_dir()
         for group, label in LARGE_SHIFT_GROUPS.items():
             cases = self.case_list(group)
             info = dict(id=group, label=label, total=len(cases), local=0, videos=0,
-                        tasks=[], archive_only=True)
+                        tasks=[], archive_only=True, selective_available=selective_available,
+                        selective_local=0, selective_videos=0)
             rows = []
             try:
                 for task in sorted({case["task_id"] for case in cases}):
@@ -626,6 +630,15 @@ class LargeShiftCampaign(EvaluationCampaign):
                             rows.append(row)
                             info["videos"] += self.has_video(
                                 folder / "videos/phase_adaptive_mppi" / f"{name}.mp4")
+                        if selective_available:
+                            method = "selective_phase_adaptive_mppi"
+                            _, selective_folder, selective = self.archived_case(group, name, method)
+                            entries[-1]["selective"] = selective["status"] if selective else "pending"
+                            if selective is not None:
+                                rows.append(selective)
+                                info["selective_local"] += 1
+                                info["selective_videos"] += self.has_video(
+                                    selective_folder / "videos" / method / f"{name}.mp4")
                     count = sum(entry["saved"] for entry in entries)
                     info["local"] += count
                     info["tasks"].append(dict(id=task, total=len(entries), local=count, cases=entries))
@@ -634,31 +647,35 @@ class LargeShiftCampaign(EvaluationCampaign):
                 info["input_error"] = str(error)
             groups.append(info)
         finished = all(group["local"] == group["total"] and not group.get("input_error")
+                       and (not selective_available or group["selective_local"] == group["total"])
                        for group in groups)
         return dict(state="complete" if finished else "saved", groups=groups,
-                    can_run=False, has_log=False, archive_only=True,
-                    run_unavailable_reason="Viewing saved phase-adaptive MPPI results. "
-                        "Fresh OpenVLA-OFT and nominal replay were not run in this archive.")
+                    can_run=False, has_log=False, archive_only=True, selective_available=selective_available,
+                    run_unavailable_reason="Viewing saved benchmark results. "
+                        "Fresh OpenVLA-OFT and nominal replay were not run in these archives.")
 
     def case_details(self, group, name):
         if not self.archived_only():
             return super().case_details(group, name)
-        case, folder, row = self.archived_case(group, name)
+        case, _, _ = self.archived_case(group, name)
+        selective_available = (self.selective_archive / "cases").is_dir()
         methods = {method: dict(method=method, status="unavailable", can_render_video=False,
                                reason="This method was not run in the saved benchmark.")
                    for method in ("fresh_vla", "nominal_replay")}
-        if row is not None:
-            trace = folder / "traces/phase_adaptive_mppi" / f"{name}.npz"
-            video = folder / "videos/phase_adaptive_mppi" / f"{name}.mp4"
-            methods["phase_adaptive_mppi"] = dict(case_method_details(row, trace, video),
-                provenance="Saved 45-case large-shift benchmark", can_render_video=False)
-        return dict(case=case, methods=methods, archive_only=True)
+        for method in ("phase_adaptive_mppi", "selective_phase_adaptive_mppi"):
+            _, folder, row = self.archived_case(group, name, method)
+            if row is not None:
+                trace = folder / "traces" / method / f"{name}.npz"
+                video = folder / "videos" / method / f"{name}.mp4"
+                methods[method] = dict(case_method_details(row, trace, video),
+                    provenance="Saved 45-case large-shift benchmark", can_render_video=False)
+        return dict(case=case, methods=methods, archive_only=True, selective_available=selective_available)
 
     def case_artifact(self, group, name, method, kind):
         if not self.archived_only():
             return super().case_artifact(group, name, method, kind)
-        _, folder, row = self.archived_case(group, name)
-        if row is None or method != "phase_adaptive_mppi" or kind not in ("trace", "video"):
+        _, folder, row = self.archived_case(group, name, method)
+        if row is None or kind not in ("trace", "video"):
             raise FileNotFoundError(name)
         subdir, suffix = ("traces", "npz") if kind == "trace" else ("videos", "mp4")
         return folder / subdir / method / f"{name}.{suffix}"
