@@ -1,10 +1,11 @@
 {
   "case_count": 45,
   "case_plan": "data/manifests/variants/shift-15-20cm/cases.json",
-  "completed_cases": 30,
+  "completed_cases": 45,
   "controller_config": "data/evaluation/libero-spatial-108/configs/remaining-k32-h5.json",
   "controller_config_sha256": "5187b1b59edfe2ad0cf09e092487ed115a8fd8cc7923594b2bd2705123b0fc9b",
-  "ledger_sha256": "6706601129dcf51ac0c6c1820ce33f39dcbcd9c3d41f9a4a09deb48ccba9a98b",
+  "finished_utc": "2026-12-03T07:15:42.977583+00:00",
+  "ledger_sha256": "1f32a8cc7ebced95ac9c10a135472ae81f6a45cf67416cdfcd367df90262834e",
   "manifest": {
     "manifest_sha256": "5c404165ea63baea716cb813c2b5e945bf2d8dd5b76f12029cf7f721fd2013a6",
     "name": "shift-15-20cm",
@@ -14,59 +15,69 @@
     "phase_adaptive_mppi": {
       "by_family": {
         "coordinated_layout": {
-          "cases": 8,
-          "mean_steps": 123.625,
+          "cases": 12,
+          "mean_steps": 125.91666666666667,
           "status_counts": {
             "failure": 2,
-            "success": 6
+            "success": 10
           },
-          "success_rate": 0.75,
-          "successes": 6,
-          "valid_completed": 8
+          "success_rate": 0.8333333333333334,
+          "successes": 10,
+          "valid_completed": 12
         },
         "goal_only": {
-          "cases": 18,
-          "mean_steps": 121.77777777777777,
+          "cases": 28,
+          "mean_steps": 125.10714285714286,
           "status_counts": {
-            "success": 18
+            "success": 28
           },
           "success_rate": 1.0,
-          "successes": 18,
-          "valid_completed": 18
+          "successes": 28,
+          "valid_completed": 28
         },
         "object_only": {
-          "cases": 4,
-          "mean_steps": 101.0,
+          "cases": 5,
+          "mean_steps": 104.0,
           "status_counts": {
-            "failure": 1,
+            "failure": 2,
             "success": 3
           },
-          "success_rate": 0.75,
+          "success_rate": 0.6,
           "successes": 3,
-          "valid_completed": 4
+          "valid_completed": 5
         }
       },
       "by_shift": {
         "0.15": {
-          "cases": 17,
-          "mean_steps": 113.3529411764706,
+          "cases": 24,
+          "mean_steps": 117.375,
           "status_counts": {
-            "failure": 2,
-            "success": 15
+            "failure": 3,
+            "success": 21
           },
-          "success_rate": 0.8823529411764706,
-          "successes": 15,
-          "valid_completed": 17
+          "success_rate": 0.875,
+          "successes": 21,
+          "valid_completed": 24
         },
         "0.16": {
-          "cases": 1,
-          "mean_steps": 106.0,
+          "cases": 3,
+          "mean_steps": 123.66666666666667,
           "status_counts": {
-            "success": 1
+            "success": 3
           },
           "success_rate": 1.0,
-          "successes": 1,
-          "valid_completed": 1
+          "successes": 3,
+          "valid_completed": 3
+        },
+        "0.17": {
+          "cases": 2,
+          "mean_steps": 134.5,
+          "status_counts": {
+            "success": 2
+          },
+          "success_rate": 1.0,
+          "successes": 2,
+          "valid_completed": 2
         },
         "0.19": {
           "cases": 1,
@@ -79,15 +90,15 @@
           "valid_completed": 1
         },
         "0.20": {
-          "cases": 11,
-          "mean_steps": 129.72727272727272,
+          "cases": 15,
+          "mean_steps": 130.13333333333333,
           "status_counts": {
             "failure": 1,
-            "success": 10
+            "success": 14
           },
-          "success_rate": 0.9090909090909091,
-          "successes": 10,
-          "valid_completed": 11
+          "success_rate": 0.9333333333333333,
+          "successes": 14,
+          "valid_completed": 15
         }
       },
       "by_task": {
@@ -152,36 +163,67 @@
           "success_rate": 1.0,
           "successes": 5,
           "valid_completed": 5
+        },
+        "task07": {
+          "cases": 5,
+          "mean_steps": 138.6,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
+        },
+        "task08": {
+          "cases": 5,
+          "mean_steps": 127.6,
+          "status_counts": {
+            "failure": 1,
+            "success": 4
+          },
+          "success_rate": 0.8,
+          "successes": 4,
+          "valid_completed": 5
+        },
+        "task09": {
+          "cases": 5,
+          "mean_steps": 123.6,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
         }
       },
       "counters": {
-        "candidates": 93048,
+        "candidates": 143444,
         "fallbacks": 0,
-        "simulated_steps": 463785,
+        "simulated_steps": 715219,
         "violations": 0
       },
       "pooled": {
-        "cases": 30,
-        "mean_steps": 119.5,
+        "cases": 45,
+        "mean_steps": 122.97777777777777,
         "status_counts": {
-          "failure": 3,
-          "success": 27
+          "failure": 4,
+          "success": 41
         },
-        "success_rate": 0.9,
-        "successes": 27,
-        "task_weighted_success_rate": 0.9,
-        "tasks_with_completed_cases": 6,
-        "valid_completed": 30
+        "success_rate": 0.9111111111111111,
+        "successes": 41,
+        "task_weighted_success_rate": 0.911111111111111,
+        "tasks_with_completed_cases": 9,
+        "valid_completed": 45
       },
       "reasons": {},
       "timings_s": {
-        "fsm": 54.72433513900044,
+        "fsm": 83.5831831439997,
         "inference": 0.0,
-        "map": 305.3857517060006,
-        "planning": 2058.069903909003,
-        "reset": 10.628250551000384,
-        "simulation": 51.06144737200553,
-        "total": 2558.4658942920005
+        "map": 463.221500904003,
+        "planning": 3121.831187728003,
+        "reset": 15.55845371600051,
+        "simulation": 78.26365143200425,
+        "total": 3877.346013620001
       },
       "weighting": {
         "success_rate": "every valid completed case equally",
@@ -195,6 +237,6 @@
     "workers": 8
   },
   "protocol": "configs/evaluation/shift-15-20cm.json",
-  "saved_videos": 30,
-  "updated_utc": "2026-12-03T06:39:43.179061+00:00"
+  "saved_videos": 45,
+  "updated_utc": "2026-12-03T07:15:42.977583+00:00"
 }
