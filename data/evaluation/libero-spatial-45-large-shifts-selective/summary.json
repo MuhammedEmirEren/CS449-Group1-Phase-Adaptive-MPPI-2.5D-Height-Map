@@ -320,12 +320,12 @@
       "variant_id": "goal_only/y+0.20"
     }
   ],
-  "completed_cases": 15,
+  "completed_cases": 30,
   "controller_config": "data/evaluation/libero-spatial-108/configs/remaining-k32-h5.json",
   "controller_config_sha256": "5187b1b59edfe2ad0cf09e092487ed115a8fd8cc7923594b2bd2705123b0fc9b",
   "gate_config": "configs/mppi/selective-readiness.json",
   "gate_config_sha256": "69cd85e0406f5529b6933e7fa4faddb8f2dbaefb30fed6e256b2a57f9d7dca83",
-  "ledger_sha256": "881626cbbf78eae767b8f3ea4ad1cb71e610cb7a30e0d32e68753a2262989d20",
+  "ledger_sha256": "0c812d039d6e843394c02b041a81ad809b2dcbe4af634c78e172e7b1a386a2ac",
   "manifest": {
     "manifest_sha256": "5c404165ea63baea716cb813c2b5e945bf2d8dd5b76f12029cf7f721fd2013a6",
     "name": "shift-15-20cm",
@@ -335,48 +335,49 @@
     "phase_adaptive_mppi": {
       "by_family": {
         "coordinated_layout": {
-          "cases": 5,
-          "mean_steps": 125.8,
+          "cases": 8,
+          "mean_steps": 123.625,
           "status_counts": {
             "failure": 2,
-            "success": 3
+            "success": 6
           },
-          "success_rate": 0.6,
-          "successes": 3,
-          "valid_completed": 5
+          "success_rate": 0.75,
+          "successes": 6,
+          "valid_completed": 8
         },
         "goal_only": {
-          "cases": 9,
-          "mean_steps": 121.44444444444444,
+          "cases": 18,
+          "mean_steps": 121.77777777777777,
           "status_counts": {
-            "success": 9
+            "success": 18
           },
           "success_rate": 1.0,
-          "successes": 9,
-          "valid_completed": 9
+          "successes": 18,
+          "valid_completed": 18
         },
         "object_only": {
-          "cases": 1,
-          "mean_steps": 121.0,
+          "cases": 4,
+          "mean_steps": 101.0,
           "status_counts": {
-            "success": 1
+            "failure": 1,
+            "success": 3
           },
-          "success_rate": 1.0,
-          "successes": 1,
-          "valid_completed": 1
+          "success_rate": 0.75,
+          "successes": 3,
+          "valid_completed": 4
         }
       },
       "by_shift": {
         "0.15": {
-          "cases": 8,
-          "mean_steps": 116.625,
+          "cases": 17,
+          "mean_steps": 113.3529411764706,
           "status_counts": {
-            "failure": 1,
-            "success": 7
+            "failure": 2,
+            "success": 15
           },
-          "success_rate": 0.875,
-          "successes": 7,
-          "valid_completed": 8
+          "success_rate": 0.8823529411764706,
+          "successes": 15,
+          "valid_completed": 17
         },
         "0.16": {
           "cases": 1,
@@ -399,15 +400,15 @@
           "valid_completed": 1
         },
         "0.20": {
-          "cases": 5,
-          "mean_steps": 135.8,
+          "cases": 11,
+          "mean_steps": 129.72727272727272,
           "status_counts": {
             "failure": 1,
-            "success": 4
+            "success": 10
           },
-          "success_rate": 0.8,
-          "successes": 4,
-          "valid_completed": 5
+          "success_rate": 0.9090909090909091,
+          "successes": 10,
+          "valid_completed": 11
         }
       },
       "by_task": {
@@ -441,36 +442,67 @@
           "success_rate": 1.0,
           "successes": 5,
           "valid_completed": 5
+        },
+        "task03": {
+          "cases": 5,
+          "mean_steps": 119.8,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
+        },
+        "task05": {
+          "cases": 5,
+          "mean_steps": 97.2,
+          "status_counts": {
+            "failure": 1,
+            "success": 4
+          },
+          "success_rate": 0.8,
+          "successes": 4,
+          "valid_completed": 5
+        },
+        "task06": {
+          "cases": 5,
+          "mean_steps": 131.4,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
         }
       },
       "counters": {
-        "candidates": 50332,
+        "candidates": 93048,
         "fallbacks": 0,
-        "simulated_steps": 250998,
+        "simulated_steps": 463785,
         "violations": 0
       },
       "pooled": {
-        "cases": 15,
-        "mean_steps": 122.86666666666666,
+        "cases": 30,
+        "mean_steps": 119.5,
         "status_counts": {
-          "failure": 2,
-          "success": 13
+          "failure": 3,
+          "success": 27
         },
-        "success_rate": 0.8666666666666667,
-        "successes": 13,
-        "task_weighted_success_rate": 0.8666666666666667,
-        "tasks_with_completed_cases": 3,
-        "valid_completed": 15
+        "success_rate": 0.9,
+        "successes": 27,
+        "task_weighted_success_rate": 0.9,
+        "tasks_with_completed_cases": 6,
+        "valid_completed": 30
       },
       "reasons": {},
       "timings_s": {
-        "fsm": 28.813955539006614,
+        "fsm": 54.72433513900044,
         "inference": 0.0,
-        "map": 175.47295829199658,
-        "planning": 1107.3031166230016,
-        "reset": 5.4353418170000225,
-        "simulation": 26.374748115002717,
-        "total": 1386.4667707300002
+        "map": 305.3857517060006,
+        "planning": 2058.069903909003,
+        "reset": 10.628250551000384,
+        "simulation": 51.06144737200553,
+        "total": 2558.4658942920005
       },
       "weighting": {
         "success_rate": "every valid completed case equally",
@@ -480,41 +512,8 @@
     "selective_phase_adaptive_mppi": {
       "by_family": {
         "coordinated_layout": {
-          "cases": 5,
-          "mean_steps": 129.8,
-          "status_counts": {
-            "failure": 1,
-            "success": 4
-          },
-          "success_rate": 0.8,
-          "successes": 4,
-          "valid_completed": 5
-        },
-        "goal_only": {
-          "cases": 9,
-          "mean_steps": 124.22222222222223,
-          "status_counts": {
-            "success": 9
-          },
-          "success_rate": 1.0,
-          "successes": 9,
-          "valid_completed": 9
-        },
-        "object_only": {
-          "cases": 1,
-          "mean_steps": 122.0,
-          "status_counts": {
-            "success": 1
-          },
-          "success_rate": 1.0,
-          "successes": 1,
-          "valid_completed": 1
-        }
-      },
-      "by_shift": {
-        "0.15": {
           "cases": 8,
-          "mean_steps": 120.5,
+          "mean_steps": 126.25,
           "status_counts": {
             "failure": 1,
             "success": 7
@@ -522,6 +521,41 @@
           "success_rate": 0.875,
           "successes": 7,
           "valid_completed": 8
+        },
+        "goal_only": {
+          "cases": 18,
+          "mean_steps": 124.16666666666667,
+          "status_counts": {
+            "failure": 3,
+            "success": 15
+          },
+          "success_rate": 0.8333333333333334,
+          "successes": 15,
+          "valid_completed": 18
+        },
+        "object_only": {
+          "cases": 4,
+          "mean_steps": 102.0,
+          "status_counts": {
+            "failure": 1,
+            "success": 3
+          },
+          "success_rate": 0.75,
+          "successes": 3,
+          "valid_completed": 4
+        }
+      },
+      "by_shift": {
+        "0.15": {
+          "cases": 17,
+          "mean_steps": 115.82352941176471,
+          "status_counts": {
+            "failure": 4,
+            "success": 13
+          },
+          "success_rate": 0.7647058823529411,
+          "successes": 13,
+          "valid_completed": 17
         },
         "0.16": {
           "cases": 1,
@@ -544,14 +578,15 @@
           "valid_completed": 1
         },
         "0.20": {
-          "cases": 5,
-          "mean_steps": 137.8,
+          "cases": 11,
+          "mean_steps": 131.63636363636363,
           "status_counts": {
-            "success": 5
+            "failure": 1,
+            "success": 10
           },
-          "success_rate": 1.0,
-          "successes": 5,
-          "valid_completed": 5
+          "success_rate": 0.9090909090909091,
+          "successes": 10,
+          "valid_completed": 11
         }
       },
       "by_task": {
@@ -585,36 +620,67 @@
           "success_rate": 1.0,
           "successes": 5,
           "valid_completed": 5
+        },
+        "task03": {
+          "cases": 5,
+          "mean_steps": 126.2,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
+        },
+        "task05": {
+          "cases": 5,
+          "mean_steps": 92.6,
+          "status_counts": {
+            "failure": 4,
+            "success": 1
+          },
+          "success_rate": 0.2,
+          "successes": 1,
+          "valid_completed": 5
+        },
+        "task06": {
+          "cases": 5,
+          "mean_steps": 134.0,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
         }
       },
       "counters": {
-        "candidates": 47276,
+        "candidates": 89203,
         "fallbacks": 0,
-        "simulated_steps": 235729,
+        "simulated_steps": 444777,
         "violations": 0
       },
       "pooled": {
-        "cases": 15,
-        "mean_steps": 125.93333333333334,
+        "cases": 30,
+        "mean_steps": 121.76666666666667,
         "status_counts": {
-          "failure": 1,
-          "success": 14
+          "failure": 5,
+          "success": 25
         },
-        "success_rate": 0.9333333333333333,
-        "successes": 14,
-        "task_weighted_success_rate": 0.9333333333333332,
-        "tasks_with_completed_cases": 3,
-        "valid_completed": 15
+        "success_rate": 0.8333333333333334,
+        "successes": 25,
+        "task_weighted_success_rate": 0.8333333333333334,
+        "tasks_with_completed_cases": 6,
+        "valid_completed": 30
       },
       "reasons": {},
       "timings_s": {
-        "fsm": 27.136905759990213,
+        "fsm": 52.7609962749862,
         "inference": 0.0,
-        "map": 135.687801300003,
-        "planning": 975.7516956420106,
-        "reset": 4.830880014000513,
-        "simulation": 24.96849040499751,
-        "total": 1214.0054988270008
+        "map": 246.27644522800193,
+        "planning": 1904.9006715190098,
+        "reset": 9.73838887400058,
+        "simulation": 49.49165021099373,
+        "total": 2354.3249865980006
       },
       "weighting": {
         "success_rate": "every valid completed case equally",
@@ -626,41 +692,8 @@
     "selective_phase_adaptive_mppi": {
       "by_family": {
         "coordinated_layout": {
-          "cases": 5,
-          "mean_steps": 129.8,
-          "status_counts": {
-            "failure": 1,
-            "success": 4
-          },
-          "success_rate": 0.8,
-          "successes": 4,
-          "valid_completed": 5
-        },
-        "goal_only": {
-          "cases": 9,
-          "mean_steps": 124.22222222222223,
-          "status_counts": {
-            "success": 9
-          },
-          "success_rate": 1.0,
-          "successes": 9,
-          "valid_completed": 9
-        },
-        "object_only": {
-          "cases": 1,
-          "mean_steps": 122.0,
-          "status_counts": {
-            "success": 1
-          },
-          "success_rate": 1.0,
-          "successes": 1,
-          "valid_completed": 1
-        }
-      },
-      "by_shift": {
-        "0.15": {
           "cases": 8,
-          "mean_steps": 120.5,
+          "mean_steps": 126.25,
           "status_counts": {
             "failure": 1,
             "success": 7
@@ -668,6 +701,41 @@
           "success_rate": 0.875,
           "successes": 7,
           "valid_completed": 8
+        },
+        "goal_only": {
+          "cases": 18,
+          "mean_steps": 124.16666666666667,
+          "status_counts": {
+            "failure": 3,
+            "success": 15
+          },
+          "success_rate": 0.8333333333333334,
+          "successes": 15,
+          "valid_completed": 18
+        },
+        "object_only": {
+          "cases": 4,
+          "mean_steps": 102.0,
+          "status_counts": {
+            "failure": 1,
+            "success": 3
+          },
+          "success_rate": 0.75,
+          "successes": 3,
+          "valid_completed": 4
+        }
+      },
+      "by_shift": {
+        "0.15": {
+          "cases": 17,
+          "mean_steps": 115.82352941176471,
+          "status_counts": {
+            "failure": 4,
+            "success": 13
+          },
+          "success_rate": 0.7647058823529411,
+          "successes": 13,
+          "valid_completed": 17
         },
         "0.16": {
           "cases": 1,
@@ -690,14 +758,15 @@
           "valid_completed": 1
         },
         "0.20": {
-          "cases": 5,
-          "mean_steps": 137.8,
+          "cases": 11,
+          "mean_steps": 131.63636363636363,
           "status_counts": {
-            "success": 5
+            "failure": 1,
+            "success": 10
           },
-          "success_rate": 1.0,
-          "successes": 5,
-          "valid_completed": 5
+          "success_rate": 0.9090909090909091,
+          "successes": 10,
+          "valid_completed": 11
         }
       },
       "by_task": {
@@ -731,36 +800,67 @@
           "success_rate": 1.0,
           "successes": 5,
           "valid_completed": 5
+        },
+        "task03": {
+          "cases": 5,
+          "mean_steps": 126.2,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
+        },
+        "task05": {
+          "cases": 5,
+          "mean_steps": 92.6,
+          "status_counts": {
+            "failure": 4,
+            "success": 1
+          },
+          "success_rate": 0.2,
+          "successes": 1,
+          "valid_completed": 5
+        },
+        "task06": {
+          "cases": 5,
+          "mean_steps": 134.0,
+          "status_counts": {
+            "success": 5
+          },
+          "success_rate": 1.0,
+          "successes": 5,
+          "valid_completed": 5
         }
       },
       "counters": {
-        "candidates": 47276,
+        "candidates": 89203,
         "fallbacks": 0,
-        "simulated_steps": 235729,
+        "simulated_steps": 444777,
         "violations": 0
       },
       "pooled": {
-        "cases": 15,
-        "mean_steps": 125.93333333333334,
+        "cases": 30,
+        "mean_steps": 121.76666666666667,
         "status_counts": {
-          "failure": 1,
-          "success": 14
+          "failure": 5,
+          "success": 25
         },
-        "success_rate": 0.9333333333333333,
-        "successes": 14,
-        "task_weighted_success_rate": 0.9333333333333332,
-        "tasks_with_completed_cases": 3,
-        "valid_completed": 15
+        "success_rate": 0.8333333333333334,
+        "successes": 25,
+        "task_weighted_success_rate": 0.8333333333333334,
+        "tasks_with_completed_cases": 6,
+        "valid_completed": 30
       },
       "reasons": {},
       "timings_s": {
-        "fsm": 27.136905759990213,
+        "fsm": 52.7609962749862,
         "inference": 0.0,
-        "map": 135.687801300003,
-        "planning": 975.7516956420106,
-        "reset": 4.830880014000513,
-        "simulation": 24.96849040499751,
-        "total": 1214.0054988270008
+        "map": 246.27644522800193,
+        "planning": 1904.9006715190098,
+        "reset": 9.73838887400058,
+        "simulation": 49.49165021099373,
+        "total": 2354.3249865980006
       },
       "weighting": {
         "success_rate": "every valid completed case equally",
@@ -780,15 +880,15 @@
       "selective_phase_adaptive_mppi"
     ],
     "outcomes": {
-      "both": 13,
-      "neither": 1,
-      "only_phase_adaptive_mppi": 0,
+      "both": 24,
+      "neither": 2,
+      "only_phase_adaptive_mppi": 3,
       "only_selective_phase_adaptive_mppi": 1
     },
-    "paired_cases": 15,
+    "paired_cases": 30,
     "success_rate": {
-      "phase_adaptive_mppi": 0.8666666666666667,
-      "selective_phase_adaptive_mppi": 0.9333333333333333
+      "phase_adaptive_mppi": 0.9,
+      "selective_phase_adaptive_mppi": 0.8333333333333334
     }
   },
   "protocol": "configs/evaluation/shift-15-20cm.json",
@@ -898,534 +998,661 @@
         "manifest_reset_hash_match": true,
         "reference_hash_match": true,
         "tolerance": 1e-07
+      },
+      "task03_init000_seed0_coordinated_layout_y+0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task03_init000_seed0_goal_only_x-0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task03_init000_seed0_goal_only_y+0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task03_init000_seed0_goal_only_y+0.20": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task03_init000_seed0_object_only_x-0.20": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task05_init002_seed0_coordinated_layout_y+0.20": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task05_init002_seed0_goal_only_x+0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task05_init002_seed0_goal_only_y+0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task05_init002_seed0_goal_only_y+0.20": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task05_init002_seed0_object_only_y-0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task06_init000_seed0_coordinated_layout_y+0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task06_init000_seed0_goal_only_x-0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task06_init000_seed0_goal_only_y+0.15": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task06_init000_seed0_goal_only_y+0.20": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
+      },
+      "task06_init000_seed0_object_only_x-0.20": {
+        "exact_reset_hash": true,
+        "initial_arrays_match": true,
+        "manifest_reset_hash_match": true,
+        "reference_hash_match": true,
+        "tolerance": 1e-07
       }
     },
-    "exact_hash": 15,
-    "initial_arrays_matched": 15,
-    "pairs": 15,
+    "exact_hash": 30,
+    "initial_arrays_matched": 30,
+    "pairs": 30,
     "pose_tolerance_only": 0,
-    "reference_hash_matched": 15
+    "reference_hash_matched": 30
   },
-  "saved_videos": 15,
+  "saved_videos": 30,
   "selective_comparison": {
     "all_completed": {
       "phase_adaptive_mppi": {
         "activated_phase_percent": null,
         "candidate_rollouts": {
-          "mean": 3355.4666666666667,
-          "median": 3300
+          "mean": 3101.6,
+          "median": 3316.0
         },
         "detector_prediction_s": null,
         "detector_rollouts": null,
         "detector_s": null,
-        "episodes": 15,
+        "episodes": 30,
         "map_s": {
-          "mean": 11.69819721946644,
-          "median": 12.180965225999898
+          "mean": 10.179525056866686,
+          "median": 10.432964408499856
         },
         "mppi_candidate_rollouts": null,
         "mppi_planning_calls": null,
         "mppi_step_percent": null,
         "performance": {},
         "planning_s": {
-          "mean": 73.82020777486677,
-          "median": 72.32811246100027
+          "mean": 68.6023301303001,
+          "median": 71.29412198099905
         },
         "runtime_s": {
-          "mean": 92.43111804866668,
-          "median": 89.63014406999991
+          "mean": 85.28219647640002,
+          "median": 88.57422879800002
         },
         "simulated_steps": {
-          "mean": 16733.2,
-          "median": 16492
+          "mean": 15459.5,
+          "median": 16531.0
         },
-        "successes": 13
+        "successes": 27
       },
       "selective_phase_adaptive_mppi": {
         "activated_phase_percent": {
-          "mean": 80.0,
+          "mean": 85.0,
           "median": 80.0
         },
         "candidate_rollouts": {
-          "mean": 3151.733333333333,
-          "median": 3141
+          "mean": 2973.4333333333334,
+          "median": 3189.0
         },
         "detector_prediction_s": {
-          "mean": 0.08967861039992991,
-          "median": 0.08328297399975781
+          "mean": 0.07102841179996015,
+          "median": 0.07793503700008841
         },
         "detector_rollouts": {
-          "mean": 1.0666666666666667,
-          "median": 1
+          "mean": 0.9,
+          "median": 1.0
         },
         "detector_s": {
-          "mean": 0.6552545258671368,
-          "median": 0.09205491700049606
+          "mean": 0.6448151450335747,
+          "median": 0.08658623350038397
         },
-        "episodes": 15,
+        "episodes": 30,
         "map_s": {
-          "mean": 9.045853420000201,
-          "median": 9.306601738999689
+          "mean": 8.209214840933399,
+          "median": 8.549569549999319
         },
         "mppi_candidate_rollouts": {
-          "mean": 3146.6666666666665,
-          "median": 3136
+          "mean": 2968.5333333333333,
+          "median": 3184.0
         },
         "mppi_planning_calls": {
-          "mean": 98.33333333333333,
-          "median": 98
+          "mean": 92.76666666666667,
+          "median": 99.5
         },
         "mppi_step_percent": {
-          "mean": 90.91161468958461,
-          "median": 92.38095238095238
+          "mean": 93.063476534177,
+          "median": 92.63849383719355
         },
         "performance": {},
         "planning_s": {
-          "mean": 65.0501130428007,
-          "median": 66.47444770000266
+          "mean": 63.49668905063366,
+          "median": 66.47683334550129
         },
         "runtime_s": {
-          "mean": 80.93369992180006,
-          "median": 81.15894903899971
+          "mean": 78.4774995532667,
+          "median": 81.59999266450006
         },
         "simulated_steps": {
-          "mean": 15715.266666666666,
-          "median": 15682
+          "mean": 14825.9,
+          "median": 15930.0
         },
-        "successes": 14
+        "successes": 25
       }
     },
-    "baseline_only_success": [],
+    "baseline_only_success": [
+      {
+        "init_state_idx": 2,
+        "seed": 0,
+        "suite": "libero_spatial",
+        "task_id": 5,
+        "variant_id": "goal_only/x+0.15"
+      },
+      {
+        "init_state_idx": 2,
+        "seed": 0,
+        "suite": "libero_spatial",
+        "task_id": 5,
+        "variant_id": "goal_only/y+0.15"
+      },
+      {
+        "init_state_idx": 2,
+        "seed": 0,
+        "suite": "libero_spatial",
+        "task_id": 5,
+        "variant_id": "goal_only/y+0.20"
+      }
+    ],
     "by_family": {
       "coordinated_layout": {
         "baseline": {
           "activated_phase_percent": null,
           "candidate_rollouts": {
-            "mean": 3466.4,
-            "median": 3332
+            "mean": 3388,
+            "median": 3316.0
           },
           "detector_prediction_s": null,
           "detector_rollouts": null,
           "detector_s": null,
-          "episodes": 5,
+          "episodes": 8,
           "map_s": {
-            "mean": 11.830383296000141,
-            "median": 11.42887627000033
+            "mean": 11.186882582625442,
+            "median": 10.804923297500139
           },
           "mppi_candidate_rollouts": null,
           "mppi_planning_calls": null,
           "mppi_step_percent": null,
           "performance": {},
           "planning_s": {
-            "mean": 72.85830950500015,
-            "median": 70.43707480799989
+            "mean": 72.2475129503751,
+            "median": 71.07339318749996
           },
           "runtime_s": {
-            "mean": 91.0531819958,
-            "median": 87.585717235
+            "mean": 89.81386739712502,
+            "median": 88.273861292
           },
           "simulated_steps": {
-            "mean": 17317.8,
-            "median": 16652
+            "mean": 16910.5,
+            "median": 16556.0
           },
-          "successes": 3
+          "successes": 6
         },
         "paired_candidate_reduction_percent": {
-          "mean": -0.5807912064768016,
-          "median": 3.8480154888673765
+          "mean": 0.24419423131875723,
+          "median": 2.428754941467033
         },
         "paired_runtime_reduction_percent": {
-          "mean": 5.486155351876871,
-          "median": 10.350768062330035
+          "mean": 5.078029912437761,
+          "median": 5.6323567459041755
         },
         "paired_simulated_step_reduction_percent": {
-          "mean": -0.5414702760676692,
-          "median": 3.9860343322665113
+          "mean": 0.26483509393071225,
+          "median": 2.413016065892022
         },
-        "pairs": 5,
+        "pairs": 8,
         "selective": {
           "activated_phase_percent": {
-            "mean": 84.0,
+            "mean": 87.5,
             "median": 80.0
           },
           "candidate_rollouts": {
-            "mean": 3480.2,
-            "median": 3781
+            "mean": 3376.875,
+            "median": 3428.5
           },
           "detector_prediction_s": {
-            "mean": 0.08224671739994846,
-            "median": 0.08328297399975781
+            "mean": 0.06855673287495812,
+            "median": 0.07848911550001958
           },
           "detector_rollouts": {
-            "mean": 1,
-            "median": 1
+            "mean": 0.875,
+            "median": 1.0
           },
           "detector_s": {
-            "mean": 0.09112077320041863,
-            "median": 0.09205491700049606
+            "mean": 0.07583880712528668,
+            "median": 0.08652458450046652
           },
-          "episodes": 5,
+          "episodes": 8,
           "map_s": {
-            "mean": 10.097041908200527,
-            "median": 10.906092956999146
+            "mean": 9.445926069250383,
+            "median": 9.524402598000393
           },
           "mppi_candidate_rollouts": {
-            "mean": 3475.2,
-            "median": 3776
+            "mean": 3372,
+            "median": 3424.0
           },
           "mppi_planning_calls": {
-            "mean": 108.6,
-            "median": 118
+            "mean": 105.375,
+            "median": 107.0
           },
           "mppi_step_percent": {
-            "mean": 95.64233955341166,
-            "median": 96.12403100775194
+            "mean": 96.78701931842392,
+            "median": 96.82219419924337
           },
           "performance": {},
           "planning_s": {
-            "mean": 69.5138886874001,
-            "median": 74.83616758000198
+            "mean": 69.41633921924998,
+            "median": 72.07108127049958
           },
           "runtime_s": {
-            "mean": 85.97179578360002,
-            "median": 92.24637997000036
+            "mean": 85.17130726787502,
+            "median": 87.78379046949982
           },
           "simulated_steps": {
-            "mean": 17379.4,
-            "median": 18895
+            "mean": 16851,
+            "median": 17090.5
           },
-          "successes": 4
+          "successes": 7
         },
-        "success_difference_percentage_points": 20.0
+        "success_difference_percentage_points": 12.5
       },
       "goal_only": {
         "baseline": {
           "activated_phase_percent": null,
           "candidate_rollouts": {
-            "mean": 3292.8888888888887,
-            "median": 3268
+            "mean": 3061.777777777778,
+            "median": 3284.0
           },
           "detector_prediction_s": null,
           "detector_rollouts": null,
           "detector_s": null,
-          "episodes": 9,
+          "episodes": 18,
           "map_s": {
-            "mean": 11.57111962066622,
-            "median": 12.367662823997307
+            "mean": 10.017213479888689,
+            "median": 10.766879641499884
           },
           "mppi_candidate_rollouts": null,
           "mppi_planning_calls": null,
           "mppi_step_percent": null,
           "performance": {},
           "planning_s": {
-            "mean": 74.68144852255585,
-            "median": 76.50939111699836
+            "mean": 68.6939209973892,
+            "median": 72.24314543550042
           },
           "runtime_s": {
-            "mean": 93.56604136266668,
-            "median": 95.64063044199997
+            "mean": 85.47347590516667,
+            "median": 88.90829815849997
           },
           "simulated_steps": {
-            "mean": 16409.88888888889,
-            "median": 16326
+            "mean": 15253.055555555555,
+            "median": 16409.0
           },
-          "successes": 9
+          "successes": 18
         },
         "paired_candidate_reduction_percent": {
-          "mean": 9.94846911257864,
-          "median": 10.740514075887393
+          "mean": 5.203117360560464,
+          "median": 4.2799963711454225
         },
         "paired_runtime_reduction_percent": {
-          "mean": 15.92436456043591,
-          "median": 12.922627768652069
+          "mean": 8.680646786150685,
+          "median": 7.926227856956025
         },
         "paired_simulated_step_reduction_percent": {
-          "mean": 9.97367391138417,
-          "median": 10.780350361386745
+          "mean": 4.976087041205733,
+          "median": 4.200041744894932
         },
-        "pairs": 9,
+        "pairs": 18,
         "selective": {
           "activated_phase_percent": {
-            "mean": 77.77777777777777,
+            "mean": 85.55555555555556,
             "median": 80.0
           },
           "candidate_rollouts": {
-            "mean": 2956.222222222222,
-            "median": 3109
+            "mean": 2861.777777777778,
+            "median": 3109.0
           },
           "detector_prediction_s": {
-            "mean": 0.093744877444351,
-            "median": 0.0784839190000639
+            "mean": 0.0704426876666149,
+            "median": 0.07700638849996722
           },
           "detector_rollouts": {
-            "mean": 1.1111111111111112,
-            "median": 1
+            "mean": 0.8888888888888888,
+            "median": 1.0
           },
           "detector_s": {
-            "mean": 1.030453981667203,
-            "median": 0.0886715020005795
+            "mean": 0.5419834790558234,
+            "median": 0.08657463550071043
           },
-          "episodes": 9,
+          "episodes": 18,
           "map_s": {
-            "mean": 8.379973123999864,
-            "median": 8.507400471999517
+            "mean": 7.845027796555302,
+            "median": 8.50000151349954
           },
           "mppi_candidate_rollouts": {
-            "mean": 2951.1111111111113,
-            "median": 3104
+            "mean": 2856.8888888888887,
+            "median": 3104.0
           },
           "mppi_planning_calls": {
-            "mean": 92.22222222222223,
-            "median": 97
+            "mean": 89.27777777777777,
+            "median": 97.0
           },
           "mppi_step_percent": {
-            "mean": 87.59107393709486,
-            "median": 87.5
+            "mean": 90.39981011002477,
+            "median": 90.4995904995905
           },
           "performance": {},
           "planning_s": {
-            "mean": 62.532059267445625,
-            "median": 66.38083199700077
+            "mean": 62.3188236135005,
+            "median": 66.42763984850171
           },
           "runtime_s": {
-            "mean": 78.11216572522234,
-            "median": 81.10576084900003
+            "mean": 76.91741472238894,
+            "median": 81.13235494399987
           },
           "simulated_steps": {
-            "mean": 14727.888888888889,
-            "median": 15501
+            "mean": 14266,
+            "median": 15518.0
           },
-          "successes": 9
+          "successes": 15
         },
-        "success_difference_percentage_points": 0
+        "success_difference_percentage_points": -16.666666666666664
       },
       "object_only": {
         "baseline": {
           "activated_phase_percent": null,
           "candidate_rollouts": {
-            "mean": 3364,
-            "median": 3364
+            "mean": 2708,
+            "median": 3348.0
           },
           "detector_prediction_s": null,
           "detector_rollouts": null,
           "detector_s": null,
-          "episodes": 1,
+          "episodes": 4,
           "map_s": {
-            "mean": 12.180965225999898,
-            "median": 12.180965225999898
+            "mean": 8.895212101750161,
+            "median": 9.982667511500324
           },
           "mppi_candidate_rollouts": null,
           "mppi_planning_calls": null,
           "mppi_step_percent": null,
           "performance": {},
           "planning_s": {
-            "mean": 70.87853239499805,
-            "median": 70.87853239499805
+            "mean": 60.89980558824922,
+            "median": 69.27571023449889
           },
           "runtime_s": {
-            "mean": 89.10648848699998,
-            "median": 89.10648848699998
+            "mean": 75.35809720550006,
+            "median": 86.43048325200004
           },
           "simulated_steps": {
-            "mean": 16720,
-            "median": 16720
+            "mean": 13486.5,
+            "median": 16645.0
           },
-          "successes": 1
+          "successes": 3
         },
         "paired_candidate_reduction_percent": {
-          "mean": 2.8240190249702737,
-          "median": 2.8240190249702737
+          "mean": 0.3427053915341744,
+          "median": 1.3971462544589774
         },
         "paired_runtime_reduction_percent": {
-          "mean": 8.943748362570666,
-          "median": 8.943748362570666
+          "mean": 3.5736498637062732,
+          "median": 3.0432554213065233
         },
         "paired_simulated_step_reduction_percent": {
-          "mean": 2.625598086124402,
-          "median": 2.625598086124402
+          "mean": 0.3313682812475344,
+          "median": 1.3038725969779352
         },
-        "pairs": 1,
+        "pairs": 4,
         "selective": {
           "activated_phase_percent": {
-            "mean": 80.0,
+            "mean": 77.5,
             "median": 80.0
           },
           "candidate_rollouts": {
-            "mean": 3269,
-            "median": 3269
+            "mean": 2669,
+            "median": 3253.0
           },
           "detector_prediction_s": {
-            "mean": 0.0902416720000474,
-            "median": 0.0902416720000474
+            "mean": 0.07860752825001782,
+            "median": 0.08096578350000527
           },
           "detector_rollouts": {
             "mean": 1,
-            "median": 1
+            "median": 1.0
           },
           "detector_s": {
-            "mean": 0.09912818700013304,
-            "median": 0.09912818700013304
+            "mean": 2.245510317750032,
+            "median": 0.09288909300005344
           },
-          "episodes": 1,
+          "episodes": 4,
           "map_s": {
-            "mean": 9.782833643001595,
-            "median": 9.782833643001595
+            "mean": 7.37463408400086,
+            "median": 8.60434927150061
           },
           "mppi_candidate_rollouts": {
-            "mean": 3264,
-            "median": 3264
+            "mean": 2664,
+            "median": 3248.0
           },
           "mppi_planning_calls": {
-            "mean": 102,
-            "median": 102
+            "mean": 83.25,
+            "median": 101.5
           },
           "mppi_step_percent": {
-            "mean": 97.14285714285714,
-            "median": 97.14285714285714
+            "mean": 97.60288987436817,
+            "median": 97.6005547850208
           },
           "performance": {},
           "planning_s": {
-            "mean": 65.39371879799955,
-            "median": 65.39371879799955
+            "mean": 56.95778318050024,
+            "median": 65.87462295850003
           },
           "runtime_s": {
-            "mean": 81.1370283819997,
-            "median": 81.1370283819997
+            "mean": 72.11026586299991,
+            "median": 81.21267308299991
           },
           "simulated_steps": {
-            "mean": 16281,
-            "median": 16281
+            "mean": 13295.25,
+            "median": 16179.0
           },
-          "successes": 1
+          "successes": 3
         },
         "success_difference_percentage_points": 0
       }
     },
     "by_phase": {
       "APPROACH": {
-        "activated": 15,
+        "activated": 30,
         "activation_percent": 100.0,
-        "eligible": 15
+        "eligible": 30
       },
       "LIFT": {
-        "activated": 1,
-        "activation_percent": 6.666666666666667,
-        "eligible": 15
+        "activated": 10,
+        "activation_percent": 34.48275862068966,
+        "eligible": 29
       },
       "MOVE_ABOVE": {
-        "activated": 14,
+        "activated": 28,
         "activation_percent": 93.33333333333333,
-        "eligible": 15
+        "eligible": 30
       },
       "PLACE": {
-        "activated": 14,
+        "activated": 25,
         "activation_percent": 100.0,
-        "eligible": 14
+        "eligible": 25
       },
       "TRANSPORT": {
-        "activated": 15,
+        "activated": 26,
         "activation_percent": 100.0,
-        "eligible": 15
+        "eligible": 26
       }
     },
     "paired_both_success": {
       "baseline": {
         "activated_phase_percent": null,
         "candidate_rollouts": {
-          "mean": 3447.6923076923076,
-          "median": 3332
+          "mean": 3444,
+          "median": 3348.0
         },
         "detector_prediction_s": null,
         "detector_rollouts": null,
         "detector_s": null,
-        "episodes": 13,
+        "episodes": 24,
         "map_s": {
-          "mean": 12.002498843692027,
-          "median": 12.367662823997307
+          "mean": 11.257770420541705,
+          "median": 11.019563141500669
         },
         "mppi_candidate_rollouts": null,
         "mppi_planning_calls": null,
         "mppi_step_percent": null,
         "performance": {},
         "planning_s": {
-          "mean": 75.69759670376936,
-          "median": 76.50939111699836
+          "mean": 74.23050128641682,
+          "median": 72.98689232500078
         },
         "runtime_s": {
-          "mean": 94.79661591276924,
-          "median": 95.64063044199997
+          "mean": 92.23295619470835,
+          "median": 89.9654211015
         },
         "simulated_steps": {
-          "mean": 17188.76923076923,
-          "median": 16652
+          "mean": 17172.458333333332,
+          "median": 16686.0
         },
-        "successes": 13
+        "successes": 24
       },
       "paired_candidate_reduction_percent": {
-        "mean": 6.9273922072473315,
-        "median": 4.865361077111383
+        "mean": 4.991599338456229,
+        "median": 3.7902049275322796
       },
       "paired_runtime_reduction_percent": {
-        "mean": 12.913866753625783,
-        "median": 11.920898014460741
+        "mean": 8.625036984420777,
+        "median": 7.926227856956025
       },
       "paired_simulated_step_reduction_percent": {
-        "mean": 6.94226745524273,
-        "median": 4.810049019607843
+        "mean": 5.016139112990394,
+        "median": 3.8504981578217015
       },
-      "pairs": 13,
+      "pairs": 24,
       "selective": {
         "activated_phase_percent": {
-          "mean": 78.46153846153847,
+          "mean": 84.16666666666667,
           "median": 80.0
         },
         "candidate_rollouts": {
-          "mean": 3205.076923076923,
-          "median": 3141
+          "mean": 3269,
+          "median": 3237.0
         },
         "detector_prediction_s": {
-          "mean": 0.09062184330762718,
-          "median": 0.0784839190000639
+          "mean": 0.07836533462495925,
+          "median": 0.07793503700008841
         },
         "detector_rollouts": {
-          "mean": 1.0769230769230769,
-          "median": 1
+          "mean": 1,
+          "median": 1.0
         },
         "detector_s": {
-          "mean": 0.7418806228466704,
-          "median": 0.0886715020005795
+          "mean": 0.4345095180836154,
+          "median": 0.08658623350038397
         },
-        "episodes": 13,
+        "episodes": 24,
         "map_s": {
-          "mean": 9.149410877846375,
-          "median": 9.306601738999689
+          "mean": 8.9570763908334,
+          "median": 8.718024380500992
         },
         "mppi_candidate_rollouts": {
-          "mean": 3200,
-          "median": 3136
+          "mean": 3264,
+          "median": 3232.0
         },
         "mppi_planning_calls": {
-          "mean": 100,
-          "median": 98
+          "mean": 102,
+          "median": 101.0
         },
         "mppi_step_percent": {
-          "mean": 90.40238015253458,
-          "median": 91.39784946236558
+          "mean": 91.97113214627684,
+          "median": 91.74209019880868
         },
         "performance": {},
         "planning_s": {
-          "mean": 65.98195574130858,
-          "median": 66.47444770000266
+          "mean": 68.21066701070879,
+          "median": 67.16757344350196
         },
         "runtime_s": {
-          "mean": 82.1234487386924,
-          "median": 81.15894903899971
+          "mean": 83.90034784495839,
+          "median": 82.6754537225001
         },
         "simulated_steps": {
-          "mean": 15976.846153846154,
-          "median": 15682
+          "mean": 16295.625,
+          "median": 16105.5
         },
-        "successes": 13
+        "successes": 24
       },
       "success_difference_percentage_points": 0
     },
@@ -1433,102 +1660,102 @@
       "baseline": {
         "activated_phase_percent": null,
         "candidate_rollouts": {
-          "mean": 3355.4666666666667,
-          "median": 3300
+          "mean": 3101.6,
+          "median": 3316.0
         },
         "detector_prediction_s": null,
         "detector_rollouts": null,
         "detector_s": null,
-        "episodes": 15,
+        "episodes": 30,
         "map_s": {
-          "mean": 11.69819721946644,
-          "median": 12.180965225999898
+          "mean": 10.179525056866686,
+          "median": 10.432964408499856
         },
         "mppi_candidate_rollouts": null,
         "mppi_planning_calls": null,
         "mppi_step_percent": null,
         "performance": {},
         "planning_s": {
-          "mean": 73.82020777486677,
-          "median": 72.32811246100027
+          "mean": 68.6023301303001,
+          "median": 71.29412198099905
         },
         "runtime_s": {
-          "mean": 92.43111804866668,
-          "median": 89.63014406999991
+          "mean": 85.28219647640002,
+          "median": 88.57422879800002
         },
         "simulated_steps": {
-          "mean": 16733.2,
-          "median": 16492
+          "mean": 15459.5,
+          "median": 16531.0
         },
-        "successes": 13
+        "successes": 27
       },
       "paired_candidate_reduction_percent": {
-        "mean": 5.963752333719602,
-        "median": 4.865361077111383
+        "mean": 3.232682930225837,
+        "median": 3.550594346219159
       },
       "paired_runtime_reduction_percent": {
-        "mean": 11.979587077725213,
-        "median": 11.920898014460741
+        "mean": 7.039016030167984,
+        "median": 5.6323567459041755
       },
       "paired_simulated_step_reduction_percent": {
-        "mean": 5.978754127216239,
-        "median": 4.810049019607843
+        "mean": 3.1004573539379674,
+        "median": 3.624856262261716
       },
-      "pairs": 15,
+      "pairs": 30,
       "selective": {
         "activated_phase_percent": {
-          "mean": 80.0,
+          "mean": 85.0,
           "median": 80.0
         },
         "candidate_rollouts": {
-          "mean": 3151.733333333333,
-          "median": 3141
+          "mean": 2973.4333333333334,
+          "median": 3189.0
         },
         "detector_prediction_s": {
-          "mean": 0.08967861039992991,
-          "median": 0.08328297399975781
+          "mean": 0.07102841179996015,
+          "median": 0.07793503700008841
         },
         "detector_rollouts": {
-          "mean": 1.0666666666666667,
-          "median": 1
+          "mean": 0.9,
+          "median": 1.0
         },
         "detector_s": {
-          "mean": 0.6552545258671368,
-          "median": 0.09205491700049606
+          "mean": 0.6448151450335747,
+          "median": 0.08658623350038397
         },
-        "episodes": 15,
+        "episodes": 30,
         "map_s": {
-          "mean": 9.045853420000201,
-          "median": 9.306601738999689
+          "mean": 8.209214840933399,
+          "median": 8.549569549999319
         },
         "mppi_candidate_rollouts": {
-          "mean": 3146.6666666666665,
-          "median": 3136
+          "mean": 2968.5333333333333,
+          "median": 3184.0
         },
         "mppi_planning_calls": {
-          "mean": 98.33333333333333,
-          "median": 98
+          "mean": 92.76666666666667,
+          "median": 99.5
         },
         "mppi_step_percent": {
-          "mean": 90.91161468958461,
-          "median": 92.38095238095238
+          "mean": 93.063476534177,
+          "median": 92.63849383719355
         },
         "performance": {},
         "planning_s": {
-          "mean": 65.0501130428007,
-          "median": 66.47444770000266
+          "mean": 63.49668905063366,
+          "median": 66.47683334550129
         },
         "runtime_s": {
-          "mean": 80.93369992180006,
-          "median": 81.15894903899971
+          "mean": 78.4774995532667,
+          "median": 81.59999266450006
         },
         "simulated_steps": {
-          "mean": 15715.266666666666,
-          "median": 15682
+          "mean": 14825.9,
+          "median": 15930.0
         },
-        "successes": 14
+        "successes": 25
       },
-      "success_difference_percentage_points": 6.666666666666667
+      "success_difference_percentage_points": -6.666666666666667
     },
     "selective_only_success": [
       {
@@ -1541,5 +1768,5 @@
     ]
   },
   "timing_note": "Matched sequential runs with the same optimizer, workers, runtime and camera flags; verified video replay is outside scored episode timing. Profiling is disabled.",
-  "updated_utc": "2026-12-03T07:48:26.489548+00:00"
+  "updated_utc": "2026-12-03T08:20:30.225179+00:00"
 }
