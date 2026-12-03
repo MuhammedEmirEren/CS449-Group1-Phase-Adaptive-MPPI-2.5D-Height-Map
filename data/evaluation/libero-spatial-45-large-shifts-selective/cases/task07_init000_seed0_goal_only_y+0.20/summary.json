@@ -1,0 +1,77 @@
+{
+  "finished_utc": "2026-12-03T08:32:34+00:00",
+  "ledger_sha256": "1c1bedc171952b1b681380ddbba88426c6cd5e53bb4366e1d6e9d975a2420229",
+  "methods": {
+    "selective_phase_adaptive_mppi": {
+      "by_family": {
+        "goal_only": {
+          "cases": 1,
+          "mean_steps": 142.0,
+          "status_counts": {
+            "success": 1
+          },
+          "success_rate": 1.0,
+          "successes": 1,
+          "valid_completed": 1
+        }
+      },
+      "by_shift": {
+        "0.20": {
+          "cases": 1,
+          "mean_steps": 142.0,
+          "status_counts": {
+            "success": 1
+          },
+          "success_rate": 1.0,
+          "successes": 1,
+          "valid_completed": 1
+        }
+      },
+      "by_task": {
+        "task07": {
+          "cases": 1,
+          "mean_steps": 142.0,
+          "status_counts": {
+            "success": 1
+          },
+          "success_rate": 1.0,
+          "successes": 1,
+          "valid_completed": 1
+        }
+      },
+      "counters": {
+        "candidates": 3364,
+        "fallbacks": 0,
+        "simulated_steps": 16804,
+        "violations": 0
+      },
+      "pooled": {
+        "cases": 1,
+        "mean_steps": 142.0,
+        "status_counts": {
+          "success": 1
+        },
+        "success_rate": 1.0,
+        "successes": 1,
+        "task_weighted_success_rate": 1.0,
+        "tasks_with_completed_cases": 1,
+        "valid_completed": 1
+      },
+      "reasons": {},
+      "timings_s": {
+        "fsm": 2.0984987929987255,
+        "inference": 0.0,
+        "map": 9.880751779001457,
+        "planning": 72.81299891199887,
+        "reset": 0.3226539069996761,
+        "simulation": 2.0902416110025115,
+        "total": 89.75258189099986
+      },
+      "weighting": {
+        "success_rate": "every valid completed case equally",
+        "task_weighted_success_rate": "every task with a completed case equally"
+      }
+    }
+  },
+  "paired": []
+}
