@@ -320,3 +320,31 @@ def test_forward_reuse_matches_stock_candidates(task_id, variant, camera_free):
     finally:
         live.close()
         worker.close()
+
+
+def test_elapsed_reference_method_indexes_recorded_actions_by_real_phase_steps(manifest):
+    from phase_mppi.evaluation.mppi_method import (
+        ElapsedReferencePhaseAdaptiveMPPI, PhaseAdaptiveMPPI,
+    )
+
+    options = dict(samples=2, horizon=3, camera_free_worker=True)
+    baseline = PhaseAdaptiveMPPI(CONFIG.nominal_run_id, **options)
+    method = ElapsedReferencePhaseAdaptiveMPPI(CONFIG.nominal_run_id, **options)
+    assert method.identity() == dict(baseline.identity(), name=method.name,
+                                     reference_index="elapsed_steps")
+    assert "reference_index" not in baseline.identity()
+    case = CaseKey(0, 0, 0, "coordinated_layout/x+0.10")
+    [row] = evaluate([method], [case], manifest, config=replace(CONFIG, episode_cap=12))
+    steps = row["reference_alignment_steps"]
+    assert row["end_reason"] == "episode_cap" and len(steps) == row["steps"] == 12
+    assert [s["step"] for s in steps] == list(range(12))
+    for s in steps:
+        if s["segment"] is None or s["entry_index"] is None:
+            continue
+        start, stop = s["segment"]
+        assert s["reference_index"] == min(start + s["elapsed_phase_steps"], stop)
+        assert start <= s["progress_reference_index"] <= stop
+    assert any(s["warm_start_used"] for s in steps)
+    summary = row["reference_alignment"]
+    assert summary["steps"] == 12 and summary["occurrences"][0]["first_step"] == 0
+    assert sum(o["steps"] for o in summary["occurrences"]) == 12

@@ -19,6 +19,12 @@ live decision (phase + live target) and its own previous memory:
 
 Targets are *not* chosen here: they remain the live FSM's bowl/plate-relative
 targets. Nominal absolute XYZ never replaces a shifted live target.
+
+The ``elapsed_steps`` reference-index policy is an ablation of the progress
+mapping only. The live FSM still selects the phase and segment, but the cursor is
+``segment_start + real control steps executed since the phase occurrence began``,
+clamped to the segment, with the same truncate/exhaustion rule. The progress-based
+cursor still runs as a shadow so traces can compare both selections.
 """
 
 from bisect import bisect_right
@@ -41,6 +47,9 @@ FEATURES = {
     "ee_target_xyz_ratio": (0, 1, 2),
     "elapsed_steps": None,
 }
+PHYSICAL_PROGRESS = "physical_progress"
+ELAPSED_STEPS = "elapsed_steps"
+REFERENCE_INDEX_POLICIES = (PHYSICAL_PROGRESS, ELAPSED_STEPS)
 
 
 def phase_runs(labels):
@@ -161,8 +170,11 @@ class AlignmentPolicy:
     max_cursor_advance_steps: int
     min_entry_distance_m: float
     version: str
+    reference_index: str = PHYSICAL_PROGRESS
 
     def __post_init__(self):
+        if self.reference_index not in REFERENCE_INDEX_POLICIES:
+            raise ValueError(f"unknown reference index policy {self.reference_index!r}")
         features = {}
         for phase, feature in self.progress_features.items():
             Phase(phase)
@@ -258,6 +270,12 @@ class PhaseAligner:
         segment = segments.segments.get(phase)
         if segment is None:
             return _unavailable(f"reference_phase_missing:{phase}")
+        if self.policy.reference_index == ELAPSED_STEPS:
+            return self._elapsed(observation, decision, nominal_ref, memory, segments, phase, segment)
+        return self._progress(observation, decision, nominal_ref, memory, segments, phase, segment)
+
+    def _progress(self, observation, decision, nominal_ref, memory, segments, phase, segment):
+        """Physical-progress cursor: the original version 1 policy."""
         feature = self.policy.progress_features.get(phase)
         if feature is None:
             return _unavailable(f"progress_feature_undefined:{phase}")
@@ -319,6 +337,84 @@ class PhaseAligner:
                            or phase not in segments.progress else "reference_profile")
         return AlignmentResult(segment=segment, cursor=cursor, progress=progress,
                                usable_horizon=horizon, reason=reason, next_memory=next_memory)
+
+    def _elapsed(self, observation, decision, nominal_ref, memory, segments, phase, segment):
+        """Elapsed-step cursor: ``start + real steps since this phase occurrence began``.
+
+        Only the index selection changes. The segment still comes from the live FSM
+        phase, the cursor never leaves it, and the final action is offered once
+        before the segment is exhausted. Exhaustion never advances the phase.
+        """
+        start, stop = segment
+        index = observation.state_index
+        if memory and memory.get("state_index", -1) > index:
+            raise ValueError("alignment memory is ahead of the observation")
+        occurrence, entry_index, entry_source = phase_entry(observation, decision)
+        continuing = (memory.get("policy") == ELAPSED_STEPS and memory.get("phase") == phase
+                      and tuple(memory.get("segment", ())) == segment
+                      and memory.get("reference") == nominal_ref.trajectory_sha256
+                      and memory.get("occurrence") == occurrence)
+        if continuing and index == memory["state_index"]:   # Repeated state: no advance.
+            return AlignmentResult(segment=segment, cursor=memory["cursor"],
+                                   progress=memory["progress"],
+                                   usable_horizon=stop - memory["cursor"],
+                                   reason=memory["reason"], next_memory=memory)
+        if continuing:
+            entry_index, entry_source = memory["entry_index"], memory["entry_source"]
+            previous_cursor, previous_progress = memory["cursor"], memory["progress"]
+        else:
+            previous_cursor, previous_progress = start, 0.0
+        elapsed = index - entry_index
+        target_cursor = start + elapsed
+        if continuing and previous_cursor == stop - 1:
+            # Same truncate rule as the progress policy: one opportunity, then exhausted.
+            target_cursor = stop
+        cursor = min(max(previous_cursor, target_cursor), stop)
+        # Shadow progress cursor for diagnostics only; it never selects actions here.
+        shadow = self._progress(observation, decision, nominal_ref,
+                                memory.get("shadow") or {} if continuing else {},
+                                segments, phase, segment)
+        progress = previous_progress if shadow.segment is None else max(previous_progress,
+                                                                          shadow.progress)
+        horizon = stop - cursor
+        reason = ("segment_exhausted" if horizon == 0 else
+                  "aligned" if continuing else "phase_entered")
+        next_memory = dict(policy=ELAPSED_STEPS, phase=phase, segment=list(segment),
+                           reference=nominal_ref.trajectory_sha256, occurrence=occurrence,
+                           entry_index=entry_index, entry_source=entry_source,
+                           elapsed_steps=elapsed, cursor=cursor, progress=progress,
+                           state_index=index, reason=reason,
+                           segment_overrun_steps=max(0, start + elapsed - (stop - 1)),
+                           progress_cursor=shadow.cursor, progress_reason=shadow.reason,
+                           shadow=dict(shadow.next_memory or {}))
+        return AlignmentResult(segment=segment, cursor=cursor, progress=progress,
+                               usable_horizon=horizon, reason=reason, next_memory=next_memory)
+
+
+def phase_entry(observation, decision):
+    """``(occurrence, entry_state_index, source)`` of the live FSM's current phase.
+
+    The live core records the phase history and the observation time at which the
+    current phase was entered. Planning may start a few real steps after entry, for
+    example after an observation hold, so the entry index is recovered from that
+    time instead of from the first alignment call. Decisions without core memory
+    (synthetic providers) fall back to the first alignment call.
+    """
+    index = observation.state_index
+    core = decision.next_memory.get("core") if isinstance(decision.next_memory, Mapping) else None
+    if not isinstance(core, Mapping) or core.get("phase") != Phase(decision.phase).value:
+        return None, index, "first_alignment"
+    history = core.get("history")
+    occurrence = len(history) if isinstance(history, (list, tuple)) else None
+    entered = core.get("entered_at")
+    if isinstance(entered, bool) or not isinstance(entered, (int, float)):
+        return occurrence, index, "first_alignment"
+    # One real control step advances simulated time by one control period.
+    steps = (observation.time_s - float(entered)) * observation.controller.control_hz
+    whole = round(steps)
+    if not 0 <= whole <= index or abs(steps - whole) > 0.25:
+        return occurrence, index, "first_alignment"
+    return occurrence, index - whole, "fsm_entry_time"
 
 
 def reference_window(nominal_ref, alignment, horizon):

@@ -11,6 +11,7 @@ from phase_mppi.controllers.config import load_config, with_run_settings
 from phase_mppi.controllers.simulator import MAX_CPU_WORKERS
 from phase_mppi.evaluation.methods import REPO, Decision, MethodSkip, NominalReplay
 from phase_mppi.phases import Phase, PhaseStatus
+from phase_mppi.phases.alignment import ELAPSED_STEPS
 from phase_mppi.phases.masks import MaskPolicy
 
 OBSERVATION_WAIT_REASONS = frozenset({
@@ -112,6 +113,7 @@ def recorded_pickup_action(phase_output, reference):
 class PhaseAdaptiveMPPI(NominalReplay):
     name = "phase_adaptive_mppi"
     full_space = False
+    reference_index = None  # The alignment configuration's physical-progress policy.
 
     def __init__(self, run_id, *, config_path=None, allow_provisional=False, on_plan=None,
                  samples=None, horizon=None, rollout_workers=1, camera_free_worker=False, tuning=None,
@@ -154,6 +156,8 @@ class PhaseAdaptiveMPPI(NominalReplay):
         # Existing three-axis campaign shards compare method identities verbatim.
         if len(self.config.noise_std) == 6:
             identity.update(mask_mode=self.mask_mode, noise_std=self.config.noise_std)
+        if self.reference_index is not None:
+            identity.update(reference_index=self.reference_index)
         return identity
 
     def prepare(self, case):
@@ -199,7 +203,8 @@ class PhaseAdaptiveMPPI(NominalReplay):
         self.task = task_from_sim(env, case.task_id)
         self.observer = LivePhaseObservations(env, world, self.source)
         components = build_components(self.phase_config, allow_provisional=self.allow_provisional,
-                                      mode=self.mask_mode, reference_sources=(self.source,))
+                                      mode=self.mask_mode, reference_sources=(self.source,),
+                                      reference_index=self.reference_index)
         self.fsm = FSM(components, self.phase_config.sha256, allow_provisional=self.allow_provisional,
                        reference_hold_phases=self.config.reference_hold_phases,
                        full_arm=self.full_space)
@@ -392,3 +397,98 @@ class FullSpaceMPPI(PhaseAdaptiveMPPI):
 
     name = "full_space_mppi"
     full_space = True
+
+
+ELAPSED_REFERENCE_METHOD = "phase_adaptive_mppi_elapsed_reference"
+
+
+def alignment_step(phase_output, decision, report):
+    """One real control step of reference-alignment evidence."""
+    aligned, memory = phase_output.alignment, dict(phase_output.alignment.next_memory or {})
+    step, phase = phase_output.observation.state_index, phase_output.phase.value
+    own = memory.get("phase") == phase and "entry_index" in memory
+    cursor, shadow = aligned.cursor, memory.get("progress_cursor") if own else None
+    report = report or {}
+    return dict(
+        step=step, phase=phase, occurrence=memory.get("occurrence") if own else None,
+        planning_allowed=phase_output.planning_allowed, planning_reason=phase_output.planning_reason,
+        alignment_reason=aligned.reason,
+        segment=None if aligned.segment is None else list(aligned.segment),
+        reference_index=cursor, usable_horizon=aligned.usable_horizon,
+        elapsed_phase_steps=step - memory["entry_index"] if own else None,
+        entry_index=memory.get("entry_index") if own else None,
+        entry_source=memory.get("entry_source") if own else None,
+        segment_overrun_steps=memory.get("segment_overrun_steps") if own else None,
+        progress_reference_index=shadow,
+        index_minus_progress_index=(cursor - shadow if cursor is not None and shadow is not None
+                                    else None),
+        physical_progress=float(aligned.progress),
+        reference_mode=report.get("reference_mode"),
+        reference_padding_steps=report.get("reference_padding_steps"),
+        warm_start_used=report.get("warm_start_used"),
+        executed=decision.action is not None)
+
+
+def summarize_alignment(steps):
+    """Per phase occurrence: how the elapsed cursor used and exhausted its segment."""
+    occurrences, current = [], None
+    for row in steps:
+        key = (row["phase"], row["occurrence"], row["entry_index"])
+        if current is None or current["key"] != key:
+            current = dict(key=key, phase=row["phase"], occurrence=row["occurrence"],
+                           segment=row["segment"], first_step=row["step"], steps=0,
+                           entry_source=row["entry_source"], first_reference_index=row["reference_index"],
+                           last_reference_index=None, exhausted_steps=0, planning_steps=0,
+                           warm_start_steps=0, offsets=[])
+            occurrences.append(current)
+        current["steps"] += 1
+        if row["segment"] is not None:
+            current["segment"] = row["segment"]
+            current["last_reference_index"] = row["reference_index"]
+            current["exhausted_steps"] += row["usable_horizon"] == 0
+        current["planning_steps"] += bool(row["planning_allowed"])
+        current["warm_start_steps"] += bool(row["warm_start_used"])
+        if row["index_minus_progress_index"] is not None:
+            current["offsets"].append(row["index_minus_progress_index"])
+    for item in occurrences:
+        offsets = item.pop("offsets")
+        item.pop("key")
+        item.update(mean_index_minus_progress_index=float(np.mean(offsets)) if offsets else None,
+                    max_abs_index_minus_progress_index=int(np.max(np.abs(offsets))) if offsets else None)
+    return dict(steps=len(steps), occurrences=occurrences,
+                exhausted_steps=sum(item["exhausted_steps"] for item in occurrences),
+                warm_start_steps=sum(item["warm_start_steps"] for item in occurrences),
+                entry_sources=dict(Counter(item["entry_source"] for item in occurrences
+                                           if item["entry_source"] is not None)))
+
+
+class ElapsedReferencePhaseAdaptiveMPPI(PhaseAdaptiveMPPI):
+    """Experiment 2: pick recorded VLA actions by elapsed real steps in the live phase.
+
+    Everything else is the original phase-adaptive controller: the same recorded
+    trajectory, live FSM, phase segments, masks, height map, targets, nominal
+    deviation cost and warm-start checks. Only the reference index changes.
+    """
+
+    name = ELAPSED_REFERENCE_METHOD
+    reference_index = ELAPSED_STEPS
+
+    def start(self, env, case, world, obs):
+        self.alignment_steps, self._last_report = [], None
+        super().start(env, case, world, obs)
+
+    def _emit_plan(self, report):
+        self._last_report = report
+        super()._emit_plan(report)
+
+    def act(self, env, obs):
+        self._last_report = None
+        decision = super().act(env, obs)
+        self.alignment_steps.append(alignment_step(self.phase, decision, self._last_report))
+        return decision
+
+    def trial_diagnostics(self, record):
+        diagnostics = super().trial_diagnostics(record)
+        diagnostics.update(reference_alignment=summarize_alignment(self.alignment_steps),
+                           reference_alignment_steps=self.alignment_steps)
+        return diagnostics
