@@ -1,0 +1,488 @@
+{
+  "baseline": "phase_adaptive_mppi (same machine and process)",
+  "method": "phase_adaptive_mppi_elapsed_reference",
+  "planned_cases": 45,
+  "completed_cases": 45,
+  "paired_cases": 45,
+  "reset_hash_mismatches": [],
+  "baseline_successes": 40,
+  "elapsed_reference_successes": 37,
+  "outcome_pairs_baseline_then_elapsed": {
+    "(True, True)": 33,
+    "(False, True)": 4,
+    "(True, False)": 7,
+    "(False, False)": 1
+  },
+  "elapsed_reference_failures": {
+    "PLACE:phase_stalled": 2,
+    "RECOVER:phase_stalled": 3,
+    "RECOVER:possession_lost": 1,
+    "LIFT:phase_stalled": 1,
+    "PLACE:phase_timeout": 1
+  },
+  "median_steps": {
+    "baseline": 124,
+    "elapsed_reference": 148
+  },
+  "median_wall_time_s": {
+    "baseline": 65.83148516702931,
+    "elapsed_reference": 76.56445349997375
+  },
+  "archived_wsl_baseline": {
+    "cases": 45,
+    "same_outcome": 45,
+    "successes": 40
+  },
+  "cases": [
+    {
+      "case": "task01_init000_seed0_object_only_x-0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 141,
+      "elapsed_reference_steps": 203,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 107
+    },
+    {
+      "case": "task03_init000_seed0_goal_only_x+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 112,
+      "elapsed_reference_steps": 134,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 57
+    },
+    {
+      "case": "task05_init002_seed0_coordinated_layout_x-0.10",
+      "baseline_success": false,
+      "elapsed_reference_success": true,
+      "baseline_steps": 77,
+      "elapsed_reference_steps": 114,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 18
+    },
+    {
+      "case": "task06_init000_seed0_goal_only_y+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": false,
+      "baseline_steps": 132,
+      "elapsed_reference_steps": 202,
+      "elapsed_reference_failure_phase": "PLACE",
+      "elapsed_reference_reason": "phase_stalled",
+      "exhausted_steps": 103
+    },
+    {
+      "case": "task08_init000_seed0_coordinated_layout_y+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": false,
+      "baseline_steps": 130,
+      "elapsed_reference_steps": 162,
+      "elapsed_reference_failure_phase": "RECOVER",
+      "elapsed_reference_reason": "phase_stalled",
+      "exhausted_steps": 98
+    },
+    {
+      "case": "task00_init000_seed0_goal_only_y+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 119,
+      "elapsed_reference_steps": 96,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 21
+    },
+    {
+      "case": "task01_init000_seed0_coordinated_layout_x+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 124,
+      "elapsed_reference_steps": 117,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 14
+    },
+    {
+      "case": "task01_init000_seed0_coordinated_layout_x-0.05",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 133,
+      "elapsed_reference_steps": 151,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 47
+    },
+    {
+      "case": "task01_init000_seed0_coordinated_layout_x-0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 133,
+      "elapsed_reference_steps": 204,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 106
+    },
+    {
+      "case": "task01_init000_seed0_coordinated_layout_y+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 135,
+      "elapsed_reference_steps": 212,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 108
+    },
+    {
+      "case": "task02_init000_seed0_goal_only_x+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 111,
+      "elapsed_reference_steps": 149,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 66
+    },
+    {
+      "case": "task03_init000_seed0_coordinated_layout_y+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": false,
+      "baseline_steps": 116,
+      "elapsed_reference_steps": 262,
+      "elapsed_reference_failure_phase": "PLACE",
+      "elapsed_reference_reason": "phase_stalled",
+      "exhausted_steps": 184
+    },
+    {
+      "case": "task03_init000_seed0_coordinated_layout_y-0.10",
+      "baseline_success": false,
+      "elapsed_reference_success": true,
+      "baseline_steps": 109,
+      "elapsed_reference_steps": 118,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 36
+    },
+    {
+      "case": "task03_init000_seed0_goal_only_x-0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 110,
+      "elapsed_reference_steps": 146,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 64
+    },
+    {
+      "case": "task03_init000_seed0_object_only_x+0.05",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 106,
+      "elapsed_reference_steps": 183,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 101
+    },
+    {
+      "case": "task05_init002_seed0_coordinated_layout_y+0.05",
+      "baseline_success": false,
+      "elapsed_reference_success": false,
+      "baseline_steps": 87,
+      "elapsed_reference_steps": 117,
+      "elapsed_reference_failure_phase": "RECOVER",
+      "elapsed_reference_reason": "possession_lost",
+      "exhausted_steps": 71
+    },
+    {
+      "case": "task05_init002_seed0_coordinated_layout_y-0.10",
+      "baseline_success": false,
+      "elapsed_reference_success": true,
+      "baseline_steps": 52,
+      "elapsed_reference_steps": 139,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 47
+    },
+    {
+      "case": "task05_init002_seed0_goal_only_x-0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 95,
+      "elapsed_reference_steps": 99,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 12
+    },
+    {
+      "case": "task05_init002_seed0_goal_only_y+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 104,
+      "elapsed_reference_steps": 122,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 31
+    },
+    {
+      "case": "task05_init002_seed0_object_only_x-0.05",
+      "baseline_success": false,
+      "elapsed_reference_success": true,
+      "baseline_steps": 85,
+      "elapsed_reference_steps": 157,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 63
+    },
+    {
+      "case": "task06_init000_seed0_coordinated_layout_y+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 127,
+      "elapsed_reference_steps": 173,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 70
+    },
+    {
+      "case": "task06_init000_seed0_goal_only_x+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 132,
+      "elapsed_reference_steps": 164,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 69
+    },
+    {
+      "case": "task06_init000_seed0_goal_only_x-0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 123,
+      "elapsed_reference_steps": 181,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 79
+    },
+    {
+      "case": "task07_init000_seed0_goal_only_x+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 140,
+      "elapsed_reference_steps": 132,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 26
+    },
+    {
+      "case": "task07_init000_seed0_goal_only_y+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 137,
+      "elapsed_reference_steps": 148,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 43
+    },
+    {
+      "case": "task08_init000_seed0_coordinated_layout_x-0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 124,
+      "elapsed_reference_steps": 108,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 11
+    },
+    {
+      "case": "task09_init000_seed0_goal_only_x+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 114,
+      "elapsed_reference_steps": 147,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 47
+    },
+    {
+      "case": "task09_init000_seed0_goal_only_x-0.05",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 118,
+      "elapsed_reference_steps": 177,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 77
+    },
+    {
+      "case": "task09_init000_seed0_goal_only_x-0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 120,
+      "elapsed_reference_steps": 178,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 78
+    },
+    {
+      "case": "task09_init000_seed0_goal_only_y+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 126,
+      "elapsed_reference_steps": 182,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 82
+    },
+    {
+      "case": "task07_init000_seed0_goal_only_y+0.05",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 145,
+      "elapsed_reference_steps": 146,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 39
+    },
+    {
+      "case": "task05_init002_seed0_goal_only_x+0.05",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 106,
+      "elapsed_reference_steps": 136,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 45
+    },
+    {
+      "case": "task07_init000_seed0_goal_only_x-0.05",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 141,
+      "elapsed_reference_steps": 140,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 34
+    },
+    {
+      "case": "task08_init000_seed0_object_only_x+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": false,
+      "baseline_steps": 144,
+      "elapsed_reference_steps": 159,
+      "elapsed_reference_failure_phase": "LIFT",
+      "elapsed_reference_reason": "phase_stalled",
+      "exhausted_steps": 91
+    },
+    {
+      "case": "task08_init000_seed0_goal_only_x-0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": false,
+      "baseline_steps": 138,
+      "elapsed_reference_steps": 101,
+      "elapsed_reference_failure_phase": "RECOVER",
+      "elapsed_reference_reason": "phase_stalled",
+      "exhausted_steps": 37
+    },
+    {
+      "case": "task00_init000_seed0_coordinated_layout_y-0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 100,
+      "elapsed_reference_steps": 88,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 15
+    },
+    {
+      "case": "task07_init000_seed0_goal_only_x-0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 138,
+      "elapsed_reference_steps": 138,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 33
+    },
+    {
+      "case": "task08_init000_seed0_coordinated_layout_x-0.05",
+      "baseline_success": true,
+      "elapsed_reference_success": false,
+      "baseline_steps": 130,
+      "elapsed_reference_steps": 89,
+      "elapsed_reference_failure_phase": "RECOVER",
+      "elapsed_reference_reason": "phase_stalled",
+      "exhausted_steps": 30
+    },
+    {
+      "case": "task00_init000_seed0_coordinated_layout_y+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 118,
+      "elapsed_reference_steps": 164,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 89
+    },
+    {
+      "case": "task01_init000_seed0_goal_only_x+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 136,
+      "elapsed_reference_steps": 137,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 39
+    },
+    {
+      "case": "task09_init000_seed0_goal_only_y+0.05",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 126,
+      "elapsed_reference_steps": 173,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 73
+    },
+    {
+      "case": "task07_init000_seed0_goal_only_x+0.05",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 134,
+      "elapsed_reference_steps": 148,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 45
+    },
+    {
+      "case": "task01_init000_seed0_goal_only_y+0.10",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 130,
+      "elapsed_reference_steps": 137,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 33
+    },
+    {
+      "case": "task09_init000_seed0_goal_only_y-0.05",
+      "baseline_success": true,
+      "elapsed_reference_success": true,
+      "baseline_steps": 114,
+      "elapsed_reference_steps": 170,
+      "elapsed_reference_failure_phase": null,
+      "elapsed_reference_reason": null,
+      "exhausted_steps": 70
+    },
+    {
+      "case": "task09_init000_seed0_goal_only_x+0.05",
+      "baseline_success": true,
+      "elapsed_reference_success": false,
+      "baseline_steps": 118,
+      "elapsed_reference_steps": 228,
+      "elapsed_reference_failure_phase": "PLACE",
+      "elapsed_reference_reason": "phase_timeout",
+      "exhausted_steps": 130
+    }
+  ]
+}

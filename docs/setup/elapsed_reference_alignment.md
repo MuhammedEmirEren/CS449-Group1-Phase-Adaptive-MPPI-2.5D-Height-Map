@@ -89,3 +89,32 @@ Each ledger record of the new method includes:
 - Tests: [`test_phase_alignment.py`](../../tests/test_phase_alignment.py),
   [`test_evaluation.py`](../../tests/test_evaluation.py) and
   [`test_evaluation_live.py`](../../tests/test_evaluation_live.py).
+
+## Results (45 frozen hard cases, macOS, 2026-12-05)
+
+Run with `scripts/run_elapsed_reference_campaign.py`, which runs both methods per case in
+one process and archives results in
+`data/evaluation/libero-spatial-108-phase-ablation/elapsed-reference/` (`comparison.json`,
+`ledger.csv`, `cases/`). All 45 reset hashes matched between the two methods. The
+same-machine baseline reproduced the archived WSL warm-start baseline exactly: 45/45 cases
+had the same outcome, with 40 successes.
+
+| | Physical progress (baseline) | Elapsed steps |
+|---|---|---|
+| Successes | 40/45 | 37/45 |
+| Median steps | 124 | 148 |
+| Median wall time | 66 s | 77 s |
+
+Paired outcomes: 33 both succeed, 1 both fail, 7 succeed only with physical progress,
+4 succeed only with elapsed steps. The exact McNemar test gives p ≈ 0.55, so the
+difference is not significant.
+
+Elapsed-step failures:
+- `phase_stalled`: 6 (RECOVER 3, PLACE 2, LIFT 1)
+- `phase_timeout` in PLACE: 1
+- `possession_lost` in RECOVER: 1
+
+Elapsed steps reach the end of the recorded segment before the FSM finishes the phase.
+That happened on 40% of the 6,839 real control steps, which then ran on padding or
+`reference_hold`. The rate was highest in PLACE (59%) and APPROACH (46%). On average,
+the elapsed cursor was 2.5 actions ahead of the physical-progress cursor (median 1).
