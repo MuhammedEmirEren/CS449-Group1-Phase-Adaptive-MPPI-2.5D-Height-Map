@@ -36,3 +36,12 @@ Live FSM guards and progress checks govern when the phase advances or stops.
 Strict replay references are required by default. A task-5 provisional reference
 needs opt-in at loading, phase integration and controller construction, and stays
 ineligible as a strict benchmark source. See [the controller guide](../../docs/setup/mppi.md).
+
+## Cost ablations
+
+`ablation-no-heightmap-k32-h5.json` and `ablation-no-nominal-cost-k32-h5.json`
+copy `six-axis-k32-h5.json`, the settings of the 45-case warm-start
+phase-adaptive rerun. Each sets one cost weight to zero: `clearance` for
+`phase_adaptive_no_heightmap`, which also never builds the height map, and
+`nominal` for `phase_adaptive_no_nominal_cost`. Both methods refuse a config
+whose ablated weight is nonzero. See [the cost ablations guide](../../docs/setup/cost_ablations.md).

@@ -44,7 +44,8 @@ class MPPI:
     mutate the real episode or the live FSM. Reset at every environment reset.
     """
 
-    def __init__(self, rollout, config=None, *, allow_provisional=False, full_space=False):
+    def __init__(self, rollout, config=None, *, allow_provisional=False, full_space=False,
+                 use_height_map=True):
         self.config = config or MPPIConfig()
         if not callable(rollout) or not isinstance(self.config, MPPIConfig):
             raise ValueError("MPPI requires a callable rollout backend and MPPIConfig")
@@ -52,11 +53,16 @@ class MPPI:
             raise ValueError("allow_provisional must be explicit boolean policy")
         if type(full_space) is not bool:
             raise ValueError("full_space must be an explicit boolean policy")
+        if type(use_height_map) is not bool:
+            raise ValueError("use_height_map must be an explicit boolean policy")
         if full_space:
             self.config.validate_full_space()
+        if not use_height_map and self.config.costs.clearance:
+            raise ValueError("the height-map ablation requires a zero clearance weight")
         self.rollout = rollout
         self.allow_provisional = allow_provisional
         self.full_space = full_space
+        self.use_height_map = use_height_map
         self.reset()
 
     def reset(self):
@@ -96,7 +102,7 @@ class MPPI:
             raise ValueError("phase context belongs to a different episode/reset")
         reference_hash = None if nominal_ref is None else content_hash(nominal_ref)
         identity = (state.case, state.reset_hash, context.config_hash, reference_hash,
-                    self.config.sha256, self.full_space)
+                    self.config.sha256, self.full_space, self.use_height_map)
         if self._identity is not None and self._identity != identity:
             raise ValueError("episode/reset/config/reference changed; call MPPI.reset()")
         if state.state_index < self._last_index:
@@ -145,9 +151,12 @@ class MPPI:
         if (phase_output.phase.value in ("LIFT", "TRANSPORT", "PLACE")
                 and phase_output.decision.held_object is None):
             raise ValueError("held phases require confirmed carried-object geometry")
-        if not isinstance(height_map, HeightMap) or height_map.frame != "world":
+        if not self.use_height_map:
+            if height_map is not None:
+                raise ValueError("the height-map ablation must not receive a HeightMap")
+        elif not isinstance(height_map, HeightMap) or height_map.frame != "world":
             raise ValueError("planning requires the current world-frame HeightMap")
-        if (height_map.task_id != state.case.task_id
+        elif (height_map.task_id != state.case.task_id
                 or any(height_map.roles[role] != state.roles[role] for role in ("bowl", "plate"))
                 or height_map.source["case"] not in (None, state.case.to_dict())):
             raise ValueError("height map belongs to a different case or target object")

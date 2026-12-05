@@ -9,9 +9,22 @@ let evaluationActive = false;
 let evaluationClip;
 const task7RerunGroup = "task7-rerun-k32-h5";
 const fullSpaceGroup = "full-space";
-const evaluationWorkspaces = ["evaluation", "large-shifts", "selective", fullSpaceGroup];
+const ablationGroups = {
+  "no-heightmap": {
+    method: "phase_adaptive_no_heightmap", label: "No height map MPPI", short: "No map",
+    title: "Ablation · No height map",
+    subtitle: "Phase-adaptive MPPI without the 2.5D height map or clearance cost on the 45 hard cases",
+  },
+  "no-nominal-cost": {
+    method: "phase_adaptive_no_nominal_cost", label: "No nominal-cost MPPI", short: "No nominal",
+    title: "Ablation · No nominal-deviation cost",
+    subtitle: "Phase-adaptive MPPI without the nominal-deviation cost on the 45 hard cases",
+  },
+};
+const evaluationWorkspaces = ["evaluation", "large-shifts", "selective", fullSpaceGroup, ...Object.keys(ablationGroups)];
 const expandedEvaluationTasks = new Set([
   "task5/5", "init0/9", `${task7RerunGroup}/7`, "selective/0", `${fullSpaceGroup}/1`,
+  ...Object.keys(ablationGroups).map(group => `${group}/1`),
 ]);
 const evaluationMethods = [
   ["fresh_vla", "Fresh OpenVLA-OFT"],
@@ -27,7 +40,78 @@ const fullSpaceEvaluationMethods = [["full_space_mppi", "Full-space MPPI"], ...e
 function methodsFor(group) {
   if (group === "selective") return selectiveEvaluationMethods;
   if (group === fullSpaceGroup) return fullSpaceEvaluationMethods;
+  const ablation = ablationGroups[group];
+  if (ablation) {
+    return [[ablation.method, ablation.label], ["phase_adaptive_mppi", "Phase-adaptive MPPI · warm start"],
+            ...evaluationMethods.filter(([method]) => method !== "phase_adaptive_mppi")];
+  }
   return evaluationMethods;
+}
+
+function ablationSummary(group) {
+  const ablation = ablationGroups[group.id];
+  const parts = [];
+  if (group.ablation?.description) parts.push(node("p", group.ablation.description, "evaluation-subtitle"));
+  parts.push(node("p", "All 30 fresh OFT failures and the 15 successful fresh OFT runs with the most control steps. " +
+    "Both MPPI runs use K=32, H=5. The warm-start rerun used eight rollout workers; each ablation case lists its own " +
+    "count. Serial and parallel rollouts return the same candidates, so the count changes wall time only. " +
+    "The baseline is the archived warm-start rerun; " +
+    "fresh OFT and nominal replay come from the published benchmark.", "evaluation-subtitle"));
+  const report = group.comparison;
+  const pairedResult = report?.paired_with_warm_start ?? group.paired_with_warm_start;
+  if (pairedResult?.paired_cases) {
+    const outcomes = pairedResult.outcomes;
+    const results = node("div", undefined, "evaluation-results");
+    for (const [label, value] of [
+      ["Both succeed", outcomes.both],
+      [`Only ${ablation.short}`, outcomes[`only_${ablation.method}`]],
+      ["Only warm start", outcomes.only_phase_adaptive_mppi],
+      ["Both fail", outcomes.neither],
+    ]) {
+      const item = node("div");
+      item.append(node("strong", value ?? 0), node("span", label));
+      results.append(item);
+    }
+    parts.push(node("p", `Paired with the warm-start rerun on ${pairedResult.paired_cases} completed cases`), results);
+  }
+  if (report?.timing || report?.motion) {
+    const table = node("table", undefined, "evaluation-cohorts");
+    const header = table.createTHead().insertRow();
+    for (const label of ["Median on matched cases", "Warm start", ablation.short]) {
+      const cell = node("th", label);
+      cell.scope = "col";
+      header.append(cell);
+    }
+    const body = table.createTBody();
+    const rowsFor = [
+      ["timing", "median_total_s", "Wall time (s)"],
+      ["timing", "median_planning_s", "Planning (s)"],
+      ["timing", "median_map_s", "Height-map refresh (s)"],
+      ["timing", "median_steps", "Control steps"],
+      ["timing", "median_candidates", "Candidate rollouts"],
+      ["motion", "median_ee_path_m", "EE path length (m)"],
+      ["motion", "median_action_change_mean", "Mean squared action change"],
+      ["motion", "median_min_ee_z_m", "Lowest EE height (m)"],
+      ["motion", "median_plate_max_shift_mm", "Largest plate shift (mm)"],
+      ["motion", "median_bowl_shift_before_grasp_mm", "Bowl shift before grasp (mm)"],
+    ];
+    for (const [section, key, label] of rowsFor) {
+      const values = [report[section]?.phase_adaptive_mppi?.[key], report[section]?.[ablation.method]?.[key]];
+      if (values.every(value => value == null)) continue;
+      const row = body.insertRow();
+      const name = node("th", label);
+      name.scope = "row";
+      row.append(name, ...values.map(value => node("td", value == null ? "–" : String(value))));
+    }
+    const container = node("div", undefined, "evaluation-table-scroll");
+    container.append(table);
+    parts.push(container, node("p", "Wall times can come from different computers. Steps, candidates and trace measures are comparable.",
+                               "evaluation-subtitle"));
+    if (report.different_resets?.length) {
+      parts.push(node("p", `${report.different_resets.length} cases have different live resets and are excluded from pairing.`, "error"));
+    }
+  }
+  return parts;
 }
 
 function evaluationUrl(workspace) {
@@ -69,11 +153,11 @@ function showWorkspace() {
     $("evaluation-title").textContent = ({
       "large-shifts": "15–20 cm evaluation", selective: "5–10 cm · Selective MPPI",
       [fullSpaceGroup]: "Full-space MPPI",
-    })[selected] ?? "Evaluation";
+    })[selected] ?? ablationGroups[selected]?.title ?? "Evaluation";
     $("evaluation-subtitle").textContent = ({
       selective: "The original 108 shifted cases with the selective controller, compared with saved baseline results.",
       [fullSpaceGroup]: "Six-axis MPPI on 45 challenging cases from the 108-case benchmark",
-    })[selected] ?? "Fresh OpenVLA-OFT, nominal replay, and phase-adaptive MPPI";
+    })[selected] ?? ablationGroups[selected]?.subtitle ?? "Fresh OpenVLA-OFT, nominal replay, and phase-adaptive MPPI";
     $("evaluation-groups").replaceChildren();
     $("evaluation-detail").replaceChildren(node("h2", "Case details"),
       node("p", "Select a variant to inspect its matched results and traces."));
@@ -162,8 +246,13 @@ function evaluationGroup(group) {
     section.append(node("p", group.input_error, "error"));
     if (!group.tasks) return section;
   }
-  const fullSpace = group.id === fullSpaceGroup;
-  if (fullSpace) {
+  const ablation = ablationGroups[group.id];
+  const fullSpace = group.id === fullSpaceGroup || Boolean(ablation);
+  if (ablation) {
+    section.classList.add("evaluation-full-space");
+    section.append(...ablationSummary(group));
+    if (group.scores) section.append(fullSpaceScores(group, group.comparison?.methods ?? group.scores));
+  } else if (fullSpace) {
     section.classList.add("evaluation-full-space");
     section.append(node("p", "All 30 fresh OFT failures and the 15 successful fresh OFT runs with the most control steps. " +
       "Local six-axis MPPI uses K=32, H=5. Saved baselines use their original settings and runtimes.", "evaluation-subtitle"));
@@ -218,9 +307,12 @@ function evaluationGroup(group) {
                         : node("span", "Saved benchmark"));
       } else {
         button.append(node("span", `OFT ${entry.fresh}`, `evaluation-outcome ${entry.fresh}`));
-        if (fullSpace) button.append(node("span", `Adaptive ${entry.adaptive}`, `evaluation-outcome ${entry.adaptive}`));
+        if (fullSpace) {
+          button.append(node("span", `${ablation ? "Warm" : "Adaptive"} ${entry.adaptive}`, `evaluation-outcome ${entry.adaptive}`));
+        }
+        const label = ablation ? ablation.short : fullSpace ? "Full" : "MPPI";
         button.append(entry.mppi
-          ? node("span", `${fullSpace ? "Full" : "MPPI"} ${entry.mppi}`, `evaluation-outcome ${entry.mppi}`)
+          ? node("span", `${label} ${entry.mppi}`, `evaluation-outcome ${entry.mppi}`)
           : node("span", entry.saved ? "Local saved" : entry.deferred ? "Local deferred" : "Local pending"));
       }
       button.addEventListener("click", () => selectEvaluationCase(group.id, entry));
@@ -387,6 +479,13 @@ function caseMethod(label, row, url, clip, canRender = true) {
     card.append(phases);
   }
   if (row.trace?.bowl_plate_xy_mm?.length) card.append(traceChart(row.trace.bowl_plate_xy_mm));
+  if (row.trace_metrics) {
+    const metrics = row.trace_metrics;
+    card.append(node("p", [
+      `EE path ${metrics.ee_path_m} m`, `Lowest EE ${metrics.min_ee_z_m} m`,
+      `Plate shift ${metrics.plate_max_shift_mm} mm`, `Bowl shift before grasp ${metrics.bowl_shift_before_grasp_mm} mm`,
+    ].join(" · ")));
+  }
   if (row.has_video) {
     const video = node("video");
     video.controls = true;
@@ -525,8 +624,9 @@ async function refreshEvaluation() {
     }
     if (!evaluationSelection && active && group && state.current) {
       selectEvaluationCase(state.group, {id: state.current});
-    } else if (!evaluationSelection && workspace === fullSpaceGroup && groups[0]?.tasks?.length) {
-      selectEvaluationCase(fullSpaceGroup, groups[0].tasks[0].cases[0]);
+    } else if (!evaluationSelection && (workspace === fullSpaceGroup || ablationGroups[workspace])
+               && groups[0]?.tasks?.length) {
+      selectEvaluationCase(workspace, groups[0].tasks[0].cases[0]);
     } else if (evaluationSelection) {
       await refreshCaseDetails();
     }

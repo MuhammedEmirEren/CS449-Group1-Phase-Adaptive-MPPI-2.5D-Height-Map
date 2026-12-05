@@ -184,6 +184,10 @@ The separate [Selective Phase-Adaptive MPPI experiment](docs/setup/selective_mpp
 monitors guarded reference replay and activates MPPI only in phases where the
 live detector requests adaptation.
 
+Two [MPPI cost ablations](docs/setup/cost_ablations.md) run on the 45 full-space
+hard cases. One removes the height map and clearance cost, and the other removes
+the nominal-deviation cost. Each has its own inspector tab.
+
 The [core controller](src/phase_mppi/controllers/README.md) implements masked
 Gaussian sampling, normalized task/map costs, stable weighted updates and
 one-action receding-horizon corrections. The local evaluator connects it to the
