@@ -1,0 +1,26 @@
+{
+  "before": {
+    "memory_kib": {
+      "MemTotal": 3927716,
+      "MemAvailable": 3463404,
+      "SwapTotal": 1048576,
+      "SwapFree": 957944
+    },
+    "swap_pages": {
+      "pswpin": 430975,
+      "pswpout": 922118
+    }
+  },
+  "after": {
+    "memory_kib": {
+      "MemTotal": 3927716,
+      "MemAvailable": 3444620,
+      "SwapTotal": 1048576,
+      "SwapFree": 957916
+    },
+    "swap_pages": {
+      "pswpin": 481520,
+      "pswpout": 974250
+    }
+  }
+}

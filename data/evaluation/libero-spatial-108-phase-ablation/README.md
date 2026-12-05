@@ -12,8 +12,9 @@ Each trial uses K=32, H=5, and eight camera-free rollout workers.
 | `no-heightmap/` | Phase-adaptive MPPI without the height map or clearance cost | Warm-start phase-adaptive MPPI |
 | `no-nominal-cost/` | Phase-adaptive MPPI without the nominal-deviation cost | Warm-start phase-adaptive MPPI |
 
-The two cost ablations are described in [the cost ablation guide](../../../docs/setup/cost_ablations.md).
-Their archives contain `checksums.json` instead of `batches/`.
+The two cost ablations are described in [the cost ablation guide](../../../docs/setup/cost_ablations.md),
+which also lists their results. They ran with one rollout worker. Their archives
+contain `checksums.json` instead of `batches/`.
 
 Each saved case contains its run settings, ledgers, summary, compact
 state/action trace, and WSL memory and swap snapshots. Files under

@@ -63,6 +63,49 @@ reads this archive when there are no local results, so teammates can review the
 experiment without a simulator. `--compare-only` rebuilds the comparison from
 saved cases.
 
+## Results
+
+Both experiments ran on a Windows laptop in WSL2 Ubuntu 24.04 with about 3.8 GB of
+memory and one rollout worker. Each took about four hours. All 45 cases in
+each experiment have the same live reset hash as the warm-start rerun.
+
+| Method | All 45 | 30 fresh OFT failures | 15 long fresh OFT successes |
+| --- | --- | --- | --- |
+| Warm-start phase-adaptive MPPI | 40/45 (89%) | 25/30 | 15/15 |
+| No height map, no clearance cost | 43/45 (96%) | 28/30 | 15/15 |
+| No nominal-deviation cost | 42/45 (93%) | 27/30 | 15/15 |
+
+Paired with the warm-start rerun on all 45 cases:
+
+| Ablation | Both succeed | Only ablation | Only warm start | Both fail |
+| --- | --- | --- | --- | --- |
+| No height map | 40 | 3 | 0 | 2 |
+| No nominal cost | 40 | 2 | 0 | 3 |
+
+- Without the height map, the ablation also solves task 3 `coordinated_layout/y-0.10`
+  (warm start stalls in `LIFT`) and task 5 init 2 `coordinated_layout/x-0.10` and
+  `object_only/x-0.05` (warm start stops in `RECOVER`). Its two failures are a
+  `LIFT` stall and an exhausted reference horizon in `GRASP`. The warm-start
+  rerun fails both of these cases too.
+- Without the nominal cost, the ablation also solves task 3
+  `coordinated_layout/y-0.10` and task 5 init 2 `coordinated_layout/y-0.10`
+  (warm start exhausts the reference horizon in `GRASP`). Its three failures all
+  stop in `RECOVER`: two stalls and one lost grasp.
+- Steps and candidates barely change. Median steps are 124 (warm start), 123
+  (no map) and 124 (no nominal). Median candidate rollouts are 3268, 3236 and
+  3268. The no-map run spends no time on height-map refreshes, against a
+  13 s median in the warm-start rerun.
+- Motion measures barely change. The median mean squared action change is 0.0945
+  (warm start), 0.0930 (no map) and 0.0993 (no nominal). Median plate shift and
+  bowl shift before grasp stay at or near zero in all three runs. No trajectory
+  is identical to its warm-start pair.
+- These are small differences on one seed per case. With 3 and 2 discordant cases,
+  all in favor of the ablation, an exact McNemar test gives p = 0.25 and p = 0.5.
+  The data shows that neither term is needed on these 45 cases. It does not show
+  that removing either term helps.
+- Wall times are not comparable. These runs used one rollout worker on a laptop;
+  the warm-start rerun used eight workers on another machine.
+
 ## Comparison report
 
 `comparison.json` contains:
