@@ -1,0 +1,166 @@
+{
+  "methods": {
+    "phase_adaptive_mppi": {
+      "pooled": {
+        "cases": 1,
+        "status_counts": {
+          "success": 1
+        },
+        "valid_completed": 1,
+        "successes": 1,
+        "success_rate": 1.0,
+        "mean_steps": 124.0,
+        "task_weighted_success_rate": 1.0,
+        "tasks_with_completed_cases": 1
+      },
+      "by_task": {
+        "task08": {
+          "cases": 1,
+          "status_counts": {
+            "success": 1
+          },
+          "valid_completed": 1,
+          "successes": 1,
+          "success_rate": 1.0,
+          "mean_steps": 124.0
+        }
+      },
+      "by_family": {
+        "coordinated_layout": {
+          "cases": 1,
+          "status_counts": {
+            "success": 1
+          },
+          "valid_completed": 1,
+          "successes": 1,
+          "success_rate": 1.0,
+          "mean_steps": 124.0
+        }
+      },
+      "by_shift": {
+        "0.10": {
+          "cases": 1,
+          "status_counts": {
+            "success": 1
+          },
+          "valid_completed": 1,
+          "successes": 1,
+          "success_rate": 1.0,
+          "mean_steps": 124.0
+        }
+      },
+      "reasons": {},
+      "timings_s": {
+        "reset": 0.2508139169658534,
+        "inference": 0.0,
+        "fsm": 2.2668229609844275,
+        "map": 8.13645137194544,
+        "planning": 51.38329641713062,
+        "simulation": 1.4114820050890557,
+        "total": 65.16223824996268
+      },
+      "counters": {
+        "candidates": 3428,
+        "simulated_steps": 17131,
+        "fallbacks": 0,
+        "violations": 0
+      },
+      "weighting": {
+        "success_rate": "every valid completed case equally",
+        "task_weighted_success_rate": "every task with a completed case equally"
+      }
+    },
+    "phase_adaptive_mppi_elapsed_reference": {
+      "pooled": {
+        "cases": 1,
+        "status_counts": {
+          "success": 1
+        },
+        "valid_completed": 1,
+        "successes": 1,
+        "success_rate": 1.0,
+        "mean_steps": 108.0,
+        "task_weighted_success_rate": 1.0,
+        "tasks_with_completed_cases": 1
+      },
+      "by_task": {
+        "task08": {
+          "cases": 1,
+          "status_counts": {
+            "success": 1
+          },
+          "valid_completed": 1,
+          "successes": 1,
+          "success_rate": 1.0,
+          "mean_steps": 108.0
+        }
+      },
+      "by_family": {
+        "coordinated_layout": {
+          "cases": 1,
+          "status_counts": {
+            "success": 1
+          },
+          "valid_completed": 1,
+          "successes": 1,
+          "success_rate": 1.0,
+          "mean_steps": 108.0
+        }
+      },
+      "by_shift": {
+        "0.10": {
+          "cases": 1,
+          "status_counts": {
+            "success": 1
+          },
+          "valid_completed": 1,
+          "successes": 1,
+          "success_rate": 1.0,
+          "mean_steps": 108.0
+        }
+      },
+      "reasons": {},
+      "timings_s": {
+        "reset": 0.2674278329941444,
+        "inference": 0.0,
+        "fsm": 1.5020115448278375,
+        "map": 6.911936667747796,
+        "planning": 44.54102687246632,
+        "simulation": 1.2201327068032697,
+        "total": 56.11860391602386
+      },
+      "counters": {
+        "candidates": 2852,
+        "simulated_steps": 14195,
+        "fallbacks": 0,
+        "violations": 0
+      },
+      "weighting": {
+        "success_rate": "every valid completed case equally",
+        "task_weighted_success_rate": "every task with a completed case equally"
+      }
+    }
+  },
+  "paired": [
+    {
+      "methods": [
+        "phase_adaptive_mppi_elapsed_reference",
+        "phase_adaptive_mppi"
+      ],
+      "paired_cases": 1,
+      "outcomes": {
+        "both": 1,
+        "only_phase_adaptive_mppi_elapsed_reference": 0,
+        "only_phase_adaptive_mppi": 0,
+        "neither": 0
+      },
+      "success_rate": {
+        "phase_adaptive_mppi_elapsed_reference": 1.0,
+        "phase_adaptive_mppi": 1.0
+      },
+      "excluded": {}
+    }
+  ],
+  "finished_utc": "2026-12-04T22:06:04+00:00",
+  "ledger_sha256": "0612c35fbf39936d805166d3a88611488bf932d73dc2268c7407fec71882b6aa"
+}

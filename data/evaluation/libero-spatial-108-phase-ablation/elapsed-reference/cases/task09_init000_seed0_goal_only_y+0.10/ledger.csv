@@ -1,0 +1,3 @@
+method,task_id,init_state_idx,seed,variant_id,family,axis,shift_m,status,reason,official_success,steps,end_reason,failure_phase,reset_match,reset_s,inference_s,fsm_s,map_s,planning_s,simulation_s,total_s,candidates,simulated_steps,fallbacks,violations
+phase_adaptive_mppi_elapsed_reference,9,0,0,goal_only/y+0.10,goal_only,y,0.1,success,,True,182,success,,poses,0.274889,0.0,2.533273,12.275622,72.517242,2.305277,91.737934,5252,26252,0,0
+phase_adaptive_mppi,9,0,0,goal_only/y+0.10,goal_only,y,0.1,success,,True,126,success,,poses,0.249699,0.0,1.839221,8.3609,55.874449,1.608996,69.639195,3524,17587,0,0

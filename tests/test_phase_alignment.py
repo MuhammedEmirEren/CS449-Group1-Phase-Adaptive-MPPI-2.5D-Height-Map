@@ -366,3 +366,101 @@ def test_progress_profile_is_monotone_and_starts_at_zero():
     assert values == pytest.approx((0.0, 0.5, 0.5, 1.0))
     assert progress_profile(ee, target, "elapsed_steps", 0.005) is None
     assert progress_profile(ee, [None]*4, "ee_target_xy_ratio", 0.005) is None
+
+
+# Experiment 2: elapsed-step reference index inside the live phase segment.
+
+@pytest.fixture
+def elapsed(policy):
+    return PhaseAligner(replace(policy, reference_index="elapsed_steps"), [segments()])
+
+
+def entered(phase="MOVE_ABOVE", at_s=0.0, history=("START", "MOVE_ABOVE"), **kwargs):
+    """A decision carrying the live core's phase history and entry time."""
+    return replace(decide(phase, **kwargs),
+                   next_memory=dict(core=dict(phase=phase, history=list(history), entered_at=at_s)))
+
+
+def test_reference_index_policy_defaults_to_physical_progress_and_rejects_unknown(policy):
+    assert policy.reference_index == "physical_progress"
+    with pytest.raises(ValueError, match="reference index policy"):
+        replace(policy, reference_index="wall_clock")
+
+
+def test_elapsed_cursor_follows_real_steps_not_geometry(elapsed, aligner):
+    # The EE never moves toward the live target, so physical progress stays at zero.
+    results = run(elapsed, [0.10] * 7)
+    assert [r.cursor for r in results] == [1, 2, 3, 4, 5, 6, 7]
+    assert [r.usable_horizon for r in results] == [8, 7, 6, 5, 4, 3, 2]
+    assert results[0].reason == "phase_entered" and results[-1].reason == "aligned"
+    memory = results[-1].next_memory
+    assert memory["elapsed_steps"] == 6 and memory["entry_source"] == "first_alignment"
+    # The progress policy still runs as a shadow and would have stayed at the start.
+    assert memory["progress_cursor"] == 1 == run(aligner, [0.10] * 7)[-1].cursor
+    assert all(r.progress == 0.0 for r in results)
+
+
+def test_elapsed_cursor_offers_final_action_once_then_exhausts_inside_segment(elapsed):
+    # MOVE_ABOVE is [1, 9): eight actions, then an exhausted, still-live phase.
+    results = run(elapsed, [0.30] * 12)
+    assert [r.cursor for r in results] == [1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 9]
+    assert [r.segment for r in results] == [(1, 9)] * 12
+    assert results[7].usable_horizon == 1 and results[7].reason == "aligned"
+    assert all(r.usable_horizon == 0 and r.reason == "segment_exhausted" for r in results[8:])
+    assert [r.next_memory["segment_overrun_steps"] for r in results[6:]] == [0, 0, 1, 2, 3, 4]
+
+
+def test_elapsed_repeated_observation_does_not_advance(elapsed):
+    first = elapsed(obs(0), decide(), nominal(), {})
+    second = elapsed(obs(1), decide(), nominal(), first.next_memory)
+    again = elapsed(obs(1), decide(), nominal(), second.next_memory)
+    assert again == second and again.cursor == 2
+    with pytest.raises(ValueError, match="ahead"):
+        elapsed(obs(0), decide(), nominal(), second.next_memory)
+
+
+def test_elapsed_counter_resets_on_each_new_phase_occurrence(elapsed):
+    moved = run(elapsed, [0.10] * 3)
+    approach = run(elapsed, [0.30] * 2, phase="APPROACH", start=3, memory=moved[-1].next_memory)
+    assert [r.cursor for r in approach] == [9, 10] and approach[0].reason == "phase_entered"
+    # Same phase label, new FSM occurrence (a longer history): the counter restarts.
+    first = elapsed(obs(10), entered(at_s=0.5), nominal(), {})
+    later = elapsed(obs(11), entered(at_s=0.5), nominal(), first.next_memory)
+    again = elapsed(obs(12), entered(at_s=0.6, history=("START", "MOVE_ABOVE", "RECOVER",
+                                                          "MOVE_ABOVE")), nominal(), later.next_memory)
+    assert (first.cursor, later.cursor, again.cursor) == (1, 2, 1)
+    assert again.reason == "phase_entered" and again.next_memory["occurrence"] == 4
+
+
+def test_elapsed_counts_real_steps_since_fsm_entry_even_before_planning(elapsed):
+    # The FSM entered MOVE_ABOVE at t=0.10 s (state 2); planning first aligns at state 5.
+    late = elapsed(obs(5), entered(at_s=0.10), nominal(), {})
+    assert late.cursor == 4 and late.next_memory["entry_index"] == 2
+    assert late.next_memory["entry_source"] == "fsm_entry_time"
+    assert late.reason == "phase_entered"
+    # Entered long before: the segment is already used up, but the phase stays live.
+    stale = elapsed(obs(15), entered(at_s=0.0), nominal(), {})
+    assert stale.segment == (1, 9) and stale.cursor == 9 and stale.usable_horizon == 0
+    assert stale.reason == "segment_exhausted"
+
+
+def test_elapsed_exhaustion_never_moves_the_live_phase(elapsed):
+    def advance(o, memory):
+        return decide("APPROACH")
+
+    fsm, ref, previous = FSM(components(advance=advance, align=elapsed,
+                                        mask=lambda o, d: (1, 1, 0, 0, 0, 0, 0)), "f"*64), nominal(), None
+    outputs = []
+    for index in range(8):
+        previous = fsm.update(obs(index, 0.10), previous, ref)
+        outputs.append(previous)
+    assert all(o.phase == Phase.APPROACH and o.alignment.segment == (9, 14) for o in outputs)
+    assert [o.alignment.cursor for o in outputs] == [9, 10, 11, 12, 13, 14, 14, 14]
+    assert [o.planning_reason for o in outputs][4:] == ["ready"] + ["reference_horizon_exhausted"] * 3
+    assert fsm.update(obs(7, 0.10), previous, ref) is previous
+
+
+def test_elapsed_reference_window_reads_recorded_vla_actions(elapsed):
+    result = run(elapsed, [0.10] * 3)[-1]
+    window = reference_window(nominal(), result, 5)
+    np.testing.assert_array_equal(window, np.array(nominal().actions[3:8], dtype=float))

@@ -1,7 +1,7 @@
 """Adapters between the manipulation core and the shared phase components."""
 
 from collections.abc import Mapping
-from dataclasses import fields
+from dataclasses import fields, replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -160,7 +160,8 @@ def _held_object(held, observation):
         footprint, lower, held.geometry_source, collision_points_local_m=held.points_local)
 
 
-def build_components(config, *, allow_provisional=False, mode="reduced", reference_sources=()):
+def build_components(config, *, allow_provisional=False, mode="reduced", reference_sources=(),
+                     reference_index=None):
     """Compose the real core, current reference annotations, aligner and mask policy.
 
     Offline ``observe`` accepts an episode directory. Live callers project their
@@ -168,6 +169,8 @@ def build_components(config, *, allow_provisional=False, mode="reduced", referen
     nominal RecordedObservations in ``reference_sources``. Caches contain source
     data/derived reference segments only; live memory stays in each returned output.
     ``mode="full_arm"`` enables all six continuous arm coordinates in planning phases.
+    ``reference_index`` overrides only how the aligner picks the recorded index inside
+    the live phase segment (``physical_progress`` or ``elapsed_steps``).
     """
     from phase_mppi.phases.masks import MaskPolicy
 
@@ -180,6 +183,8 @@ def build_components(config, *, allow_provisional=False, mode="reduced", referen
                                           allow_provisional=allow_provisional)
                 for task in range(10)}
     policy = AlignmentPolicy.from_config(config.components["alignment"])
+    if reference_index is not None:
+        policy = replace(policy, reference_index=reference_index)
     mask = MaskPolicy.from_config(config.components["masks"], mode)
     version = content_hash(dict(schema_version=SCHEMA_VERSION, config=config.sha256,
                                 allow_provisional=allow_provisional, mode=mode))

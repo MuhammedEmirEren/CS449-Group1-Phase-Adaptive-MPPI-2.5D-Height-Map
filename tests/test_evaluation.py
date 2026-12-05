@@ -482,3 +482,24 @@ def test_cli_registers_full_space_with_explicit_shared_settings(tmp_path, monkey
     assert [item["method"] for item in read_jsonl(output / "ledger.jsonl")] == list(methods)
     summary = json.loads((output / "summary.json").read_text())
     assert summary["paired"][0]["paired_cases"] == 1
+
+
+def test_elapsed_alignment_summary_groups_phase_occurrences():
+    from phase_mppi.evaluation.mppi_method import summarize_alignment
+
+    def row(step, phase, occurrence, entry, index, horizon, offset, warm=True):
+        return dict(step=step, phase=phase, occurrence=occurrence, entry_index=entry,
+                    entry_source="fsm_entry_time", segment=[1, 3], reference_index=index,
+                    usable_horizon=horizon, planning_allowed=horizon > 0, warm_start_used=warm,
+                    index_minus_progress_index=offset)
+
+    steps = [row(0, "MOVE_ABOVE", 2, 0, 1, 2, 0, warm=False), row(1, "MOVE_ABOVE", 2, 0, 2, 1, 1),
+             row(2, "MOVE_ABOVE", 2, 0, 3, 0, 2), row(3, "MOVE_ABOVE", 4, 3, 1, 2, -1, warm=False)]
+    summary = summarize_alignment(steps)
+    first, second = summary["occurrences"]
+    assert (summary["steps"], summary["exhausted_steps"], summary["warm_start_steps"]) == (4, 1, 2)
+    assert (first["steps"], first["first_reference_index"], first["last_reference_index"]) == (3, 1, 3)
+    assert first["mean_index_minus_progress_index"] == 1.0
+    assert first["max_abs_index_minus_progress_index"] == 2
+    assert (second["occurrence"], second["first_step"], second["steps"]) == (4, 3, 1)
+    assert summary["entry_sources"] == {"fsm_entry_time": 2}

@@ -44,7 +44,8 @@ MPPI_SOURCES = tuple(str(p.relative_to(REPO).as_posix()) for pattern in (
     "src/phase_mppi/controllers/*.py", "src/phase_mppi/phases/*.py", "src/phase_mppi/heightmaps/*.py",
 ) for p in sorted(REPO.glob(pattern))) + ("src/phase_mppi/evaluation/mppi_method.py",
                                         "third_party/legacy_adapters/task0_trial/state.py")
-MPPI_METHODS = ("phase_adaptive_mppi", "full_space_mppi", SELECTIVE_METHOD)
+ELAPSED_REFERENCE_METHOD = "phase_adaptive_mppi_elapsed_reference"
+MPPI_METHODS = ("phase_adaptive_mppi", "full_space_mppi", SELECTIVE_METHOD, ELAPSED_REFERENCE_METHOD)
 
 
 def build_methods(names, config, args):
@@ -60,7 +61,9 @@ def build_methods(names, config, args):
             policy, identity = getattr(importlib.import_module(module), function)()
             methods.append(FreshVLA(policy, identity))
         elif name in MPPI_METHODS:
-            from phase_mppi.evaluation.mppi_method import FullSpaceMPPI, PhaseAdaptiveMPPI
+            from phase_mppi.evaluation.mppi_method import (
+                ElapsedReferencePhaseAdaptiveMPPI, FullSpaceMPPI, PhaseAdaptiveMPPI,
+            )
             from phase_mppi.evaluation.selective_method import SelectivePhaseAdaptiveMPPI
 
             cls, options = PhaseAdaptiveMPPI, {}
@@ -68,6 +71,8 @@ def build_methods(names, config, args):
                 cls, options = SelectivePhaseAdaptiveMPPI, {"gate_config_path": args.gate_config}
             elif name == "full_space_mppi":
                 cls = FullSpaceMPPI
+            elif name == ELAPSED_REFERENCE_METHOD:
+                cls = ElapsedReferencePhaseAdaptiveMPPI
             else:
                 options["record_planning_calls"] = SELECTIVE_METHOD in names
             methods.append(cls(config.nominal_run_id, config_path=args.mppi_config,
