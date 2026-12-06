@@ -1,0 +1,32 @@
+[
+  {
+    "case": {
+      "init_state_idx": 0,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 3,
+      "variant_id": "coordinated_layout/y-0.10"
+    },
+    "outcomes": {
+      "fresh_vla": "failure",
+      "nominal_replay": "failure",
+      "phase_adaptive_mppi": "failure",
+      "phase_adaptive_no_nominal_cost": "success"
+    }
+  },
+  {
+    "case": {
+      "init_state_idx": 2,
+      "seed": 0,
+      "suite": "libero_spatial",
+      "task_id": 5,
+      "variant_id": "coordinated_layout/y-0.10"
+    },
+    "outcomes": {
+      "fresh_vla": "failure",
+      "nominal_replay": "failure",
+      "phase_adaptive_mppi": "failure",
+      "phase_adaptive_no_nominal_cost": "success"
+    }
+  }
+]

@@ -25,6 +25,7 @@ from evaluation_campaign import (  # noqa: E402
     EvaluationCampaign, FullSpaceCampaign, LargeShiftCampaign,
 )
 from selective_evaluation_campaign import SelectiveEvaluationCampaign  # noqa: E402
+from cost_ablation_campaign import EXPERIMENTS as COST_ABLATIONS, CostAblationCampaign  # noqa: E402
 from phase_mppi.common.contracts import CaseKey  # noqa: E402
 from phase_mppi.controllers.config import TUNABLE_PHASES, load_config, with_run_settings  # noqa: E402
 from phase_mppi.controllers.simulator import MAX_CPU_WORKERS  # noqa: E402
@@ -38,7 +39,11 @@ WEB = Path(__file__).with_name("inspector")
 RUN_ID = re.compile(r"\d{8}-\d{6}-[a-f0-9]{8}")
 ACTIVE_STATES = {"queued", "running", "rendering", "stopping"}
 EVALUATION_GROUP = "|".join(map(re.escape, (*GROUPS, RERUN_GROUP, *LARGE_SHIFT_GROUPS,
-                                          "selective", FULL_SPACE_GROUP)))
+                                          "selective", FULL_SPACE_GROUP, *COST_ABLATIONS)))
+CAMPAIGN_NAMES = "|".join(map(re.escape, ("large-shifts", "selective", FULL_SPACE_GROUP, *COST_ABLATIONS)))
+CASE_METHODS = "|".join(map(re.escape, (
+    "fresh_vla", "nominal_replay", "phase_adaptive_mppi", "selective_phase_adaptive_mppi", "full_space_mppi",
+    *(spec.method for spec in COST_ABLATIONS.values()))))
 
 
 def catalog(large_shifts=None):
@@ -80,8 +85,10 @@ class InspectorServer(ThreadingHTTPServer):
         self.large_shifts = LargeShiftCampaign()
         self.selective = SelectiveEvaluationCampaign()
         self.full_space = FullSpaceCampaign()
+        self.cost_ablations = {name: CostAblationCampaign(name) for name in COST_ABLATIONS}
         self.campaigns = {"standard": self.evaluation, "large-shifts": self.large_shifts,
-                          "selective": self.selective, FULL_SPACE_GROUP: self.full_space}
+                          "selective": self.selective, FULL_SPACE_GROUP: self.full_space,
+                          **self.cost_ablations}
         self.evaluation_worker = None
         self.worker_campaign = None
         self.evaluation_clip = None
@@ -186,6 +193,8 @@ class InspectorServer(ThreadingHTTPServer):
             return self.selective
         if group == FULL_SPACE_GROUP:
             return self.full_space
+        if group in self.cost_ablations:
+            return self.cost_ablations[group]
         return self.large_shifts if group in LARGE_SHIFT_GROUPS else self.evaluation
 
     def worker_active(self):
@@ -256,7 +265,9 @@ class InspectorServer(ThreadingHTTPServer):
                 raise RuntimeError(error)
             campaign.pause_path.unlink(missing_ok=True)
             campaign.control.mkdir(parents=True, exist_ok=True)
-            script = "selective_evaluation_campaign.py" if campaign is self.selective else "evaluation_campaign.py"
+            script = ("selective_evaluation_campaign.py" if campaign is self.selective
+                      else "cost_ablation_campaign.py" if name in self.cost_ablations
+                      else "evaluation_campaign.py")
             command = [sys.executable, "-u", str(Path(__file__).with_name(script))]
             if campaign is self.selective:
                 command.append("--run")
@@ -264,6 +275,8 @@ class InspectorServer(ThreadingHTTPServer):
                 command.append("--large-shifts")
             elif campaign is self.full_space:
                 command.append("--full-space")
+            elif name in self.cost_ablations:
+                command.extend(["--experiment", name])
             with (campaign.control / "worker.log").open("ab") as log:
                 self.evaluation_worker = subprocess.Popen(
                     command,
@@ -409,7 +422,7 @@ class InspectorHandler(BaseHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path)
         if path in ("/", "/app.js", "/evaluation.js", "/style.css"):
             self._file(WEB / (path[1:] or "index.html"))
-        elif evaluation := re.fullmatch(r"/api/evaluation(?:/(large-shifts|selective|full-space))?(/log)?", path):
+        elif evaluation := re.fullmatch(rf"/api/evaluation(?:/({CAMPAIGN_NAMES}))?(/log)?", path):
             name = evaluation[1] or "standard"
             if evaluation[2]:
                 self._file(self.server.campaign(name).log_path)
@@ -417,8 +430,7 @@ class InspectorHandler(BaseHTTPRequestHandler):
                 self._json(self.server.evaluation_status(name))
         elif case := re.fullmatch(
                 rf"/api/evaluation/case/({EVALUATION_GROUP})/([a-zA-Z0-9_+.-]+)"
-                r"(?:/(fresh_vla|nominal_replay|phase_adaptive_mppi|selective_phase_adaptive_mppi|"
-                r"full_space_mppi)/(trace|video))?", path):
+                rf"(?:/({CASE_METHODS})/(trace|video))?", path):
             group, name, method, kind = case.groups()
             campaign = self.server.case_campaign(group)
             try:
@@ -433,9 +445,12 @@ class InspectorHandler(BaseHTTPRequestHandler):
         elif artifact := re.fullmatch(
                 rf"/api/evaluation/({EVALUATION_GROUP})/(comparison\.json|ledger\.csv|examples\.json)", path):
             campaign = self.server.case_campaign(artifact[1])
-            directory = campaign.results_folder(artifact[1])
-            if campaign is not self.server.selective:
-                directory /= "comparison"
+            if hasattr(campaign, "comparison_folder"):
+                directory = campaign.comparison_folder(artifact[1])
+            else:
+                directory = campaign.results_folder(artifact[1])
+                if campaign is not self.server.selective:
+                    directory /= "comparison"
             self._file(directory / artifact[2])
         elif artifact := re.fullmatch(r"/api/evaluation/init0/final/(comparison\.json|ledger\.csv|examples\.json)", path):
             self._file(self.server.evaluation.results_folder("init0") / FINAL_COMPARISON / artifact[1])

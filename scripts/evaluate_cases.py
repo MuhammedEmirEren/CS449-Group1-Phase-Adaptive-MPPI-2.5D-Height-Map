@@ -45,7 +45,9 @@ MPPI_SOURCES = tuple(str(p.relative_to(REPO).as_posix()) for pattern in (
 ) for p in sorted(REPO.glob(pattern))) + ("src/phase_mppi/evaluation/mppi_method.py",
                                         "third_party/legacy_adapters/task0_trial/state.py")
 ELAPSED_REFERENCE_METHOD = "phase_adaptive_mppi_elapsed_reference"
-MPPI_METHODS = ("phase_adaptive_mppi", "full_space_mppi", SELECTIVE_METHOD, ELAPSED_REFERENCE_METHOD)
+COST_ABLATION_METHODS = ("phase_adaptive_no_heightmap", "phase_adaptive_no_nominal_cost")
+MPPI_METHODS = ("phase_adaptive_mppi", "full_space_mppi", SELECTIVE_METHOD, ELAPSED_REFERENCE_METHOD,
+                *COST_ABLATION_METHODS)
 
 
 def build_methods(names, config, args):
@@ -62,7 +64,8 @@ def build_methods(names, config, args):
             methods.append(FreshVLA(policy, identity))
         elif name in MPPI_METHODS:
             from phase_mppi.evaluation.mppi_method import (
-                ElapsedReferencePhaseAdaptiveMPPI, FullSpaceMPPI, PhaseAdaptiveMPPI,
+                COST_ABLATION_METHODS as ABLATIONS, ElapsedReferencePhaseAdaptiveMPPI, FullSpaceMPPI,
+                PhaseAdaptiveMPPI,
             )
             from phase_mppi.evaluation.selective_method import SelectivePhaseAdaptiveMPPI
 
@@ -73,6 +76,8 @@ def build_methods(names, config, args):
                 cls = FullSpaceMPPI
             elif name == ELAPSED_REFERENCE_METHOD:
                 cls = ElapsedReferencePhaseAdaptiveMPPI
+            elif name in ABLATIONS:
+                cls = ABLATIONS[name]
             else:
                 options["record_planning_calls"] = SELECTIVE_METHOD in names
             methods.append(cls(config.nominal_run_id, config_path=args.mppi_config,
@@ -155,6 +160,11 @@ def main(argv=None):
         parser.error("each method may be selected only once")
     if "full_space_mppi" in args.methods and args.mppi_config is None:
         parser.error("full_space_mppi requires --mppi-config with six positive noise scales")
+    ablations = [name for name in args.methods if name in COST_ABLATION_METHODS]
+    if ablations and (len([name for name in args.methods if name in MPPI_METHODS]) > 1
+                      or args.mppi_config is None):
+        # The ablation config zeroes one cost weight; other MPPI methods must not share it.
+        parser.error("run one cost ablation without other MPPI methods, using its own --mppi-config")
     if args.no_rgb and (args.videos or "fresh_vla" in args.methods):
         parser.error("--no-rgb requires state-only methods and no live videos")
 

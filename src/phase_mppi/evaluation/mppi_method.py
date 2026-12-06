@@ -114,6 +114,7 @@ class PhaseAdaptiveMPPI(NominalReplay):
     name = "phase_adaptive_mppi"
     full_space = False
     reference_index = None  # The alignment configuration's physical-progress policy.
+    use_height_map = True
 
     def __init__(self, run_id, *, config_path=None, allow_provisional=False, on_plan=None,
                  samples=None, horizon=None, rollout_workers=1, camera_free_worker=False, tuning=None,
@@ -198,9 +199,10 @@ class PhaseAdaptiveMPPI(NominalReplay):
         from robometer_mppi.libero.environment import LiberoEnvironment
 
         self.world, self.index, self.phase, self.height_map = world, 0, None, None
-        self._table_cache = TableLayerCache() if self.cache_table_layer else None
+        self._table_cache = TableLayerCache() if self.cache_table_layer and self.use_height_map else None
         self.last_action = self.last_time = None
-        self.task = task_from_sim(env, case.task_id)
+        # The height-map ablation never builds a map, so it needs no map task geometry.
+        self.task = task_from_sim(env, case.task_id) if self.use_height_map else None
         self.observer = LivePhaseObservations(env, world, self.source)
         components = build_components(self.phase_config, allow_provisional=self.allow_provisional,
                                       mode=self.mask_mode, reference_sources=(self.source,),
@@ -226,7 +228,7 @@ class PhaseAdaptiveMPPI(NominalReplay):
                 env, self.worker, reuse_forward=self.reuse_forward,
                 reuse_snapshot_decoding=self.reuse_snapshot_decoding)
         self.controller = MPPI(self.backend, self.config, allow_provisional=self.allow_provisional,
-                               full_space=self.full_space)
+                               full_space=self.full_space, use_height_map=self.use_height_map)
         self.performance = Counter() if self.profile_timing else None
         if self.profile_timing:
             self.rollout_timing = self.backend.timing = Counter()
@@ -347,9 +349,10 @@ class PhaseAdaptiveMPPI(NominalReplay):
         decision = self._before_plan(state, timings, planning)
         if decision is not None:
             return decision
-        tick = perf_counter()
-        self._refresh_map(state)
-        timings["map"] = timings.get("map", 0.0) + (perf_counter() - tick)
+        if self.use_height_map:
+            tick = perf_counter()
+            self._refresh_map(state)
+            timings["map"] = timings.get("map", 0.0) + (perf_counter() - tick)
         tick = perf_counter()
         counters = self._ensure_preflight(state)
         action, report = self._plan(state)
@@ -492,3 +495,48 @@ class ElapsedReferencePhaseAdaptiveMPPI(PhaseAdaptiveMPPI):
         diagnostics.update(reference_alignment=summarize_alignment(self.alignment_steps),
                            reference_alignment_steps=self.alignment_steps)
         return diagnostics
+
+
+class NoHeightMapMPPI(PhaseAdaptiveMPPI):
+    """Cost ablation: never build the 2.5D height map and drop the clearance cost.
+
+    Everything else matches phase-adaptive MPPI: phases, masks, the VLA reference
+    prior, warm starts, goal, smoothness and nominal-deviation costs.
+    """
+
+    name = "phase_adaptive_no_heightmap"
+    use_height_map = False
+
+    def __init__(self, run_id, **options):
+        super().__init__(run_id, **options)
+        if self.config.costs.clearance:
+            raise ValueError(f"{self.name} requires an MPPI config with a zero clearance weight")
+
+    def identity(self):
+        identity = super().identity()
+        del identity["heightmap_config_sha256"]
+        identity.update(height_map=False, clearance_weight=0.0)
+        return identity
+
+
+class NoNominalCostMPPI(PhaseAdaptiveMPPI):
+    """Cost ablation: drop the nominal-deviation term from the MPPI cost.
+
+    Sampling still uses the phase-aligned VLA reference as its prior. Only the
+    explicit regularizer leaves the cost; the importance correction stays.
+    """
+
+    name = "phase_adaptive_no_nominal_cost"
+
+    def __init__(self, run_id, **options):
+        super().__init__(run_id, **options)
+        if self.config.costs.nominal:
+            raise ValueError(f"{self.name} requires an MPPI config with a zero nominal weight")
+
+    def identity(self):
+        identity = super().identity()
+        identity.update(nominal_deviation_cost=False, nominal_weight=0.0)
+        return identity
+
+
+COST_ABLATION_METHODS = {method.name: method for method in (NoHeightMapMPPI, NoNominalCostMPPI)}

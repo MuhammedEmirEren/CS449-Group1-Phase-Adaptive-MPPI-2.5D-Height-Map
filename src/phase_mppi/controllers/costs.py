@@ -12,7 +12,13 @@ def trajectory_costs(rollouts, actions, nominal, previous_action, phase_output, 
     Use the map's phase weight once, and average running terms over actually
     executed steps. Frozen phase/held geometry and the current map are shared by
     every candidate. An exact-check flag requires evidence from the backend.
+
+    ``height_map=None`` is the height-map ablation: no map features are computed,
+    the clearance term is zero and no candidate is rejected by the map. It
+    requires a zero clearance weight so the ablation cannot run unnoticed.
     """
+    if height_map is None and config.costs.clearance:
+        raise ValueError("running without a height map requires a zero clearance weight")
     k, h = actions.shape[:2]
     if rollouts.ee_xyz.shape[:2] != (k, h):
         raise ValueError("backend candidate count/horizon does not match the action batch")
@@ -31,10 +37,11 @@ def trajectory_costs(rollouts, actions, nominal, previous_action, phase_output, 
             value = getattr(rollouts, name)
             if value is not None:
                 predicted[name] = value[ids]
-        features = clearance_features(predicted, phase_output, height_map)
-        exact_required[ids] = features.requires_exact_check
-        # A finite 2.5D cost cannot certify free space under a drawer/overhang.
-        valid[ids] &= ~features.requires_exact_check | rollouts.exact_collision_checked[ids]
+        features = None if height_map is None else clearance_features(predicted, phase_output, height_map)
+        if features is not None:
+            exact_required[ids] = features.requires_exact_check
+            # A finite 2.5D cost cannot certify free space under a drawer/overhang.
+            valid[ids] &= ~features.requires_exact_check | rollouts.exact_collision_checked[ids]
         axes = ["xyz".index(axis) for axis in config.goal_axes]
         phase = phase_output.phase.value
         target = np.array(phase_output.target_pose.xyz)
@@ -51,10 +58,13 @@ def trajectory_costs(rollouts, actions, nominal, previous_action, phase_output, 
             lateral_cost = np.sum(lateral**2, axis=-1)
             limit = alignment[1] if alignment is not None else config.costs.goal_scale_m / 2
             terms["goal"][ids] += np.where(used, lateral_cost, 0).sum(axis=1) / (lengths * limit**2)
-        # np.where avoids 0 * inf for terminal padding and rejected map cells.
-        terms["clearance"][ids] = (np.where(used, features.step_cost, 0).sum(axis=1)
-                                    * features.weight / lengths / config.costs.clearance_scale_m**2)
-        valid[ids] &= np.isfinite(terms["clearance"][ids])
+        if features is None:
+            terms["clearance"][ids] = 0.0
+        else:
+            # np.where avoids 0 * inf for terminal padding and rejected map cells.
+            terms["clearance"][ids] = (np.where(used, features.step_cost, 0).sum(axis=1)
+                                        * features.weight / lengths / config.costs.clearance_scale_m**2)
+            valid[ids] &= np.isfinite(terms["clearance"][ids])
         order = phase_output.observation.controller.order
         arm = [order.index(name) for name in config.action_axes]
         low = np.asarray(phase_output.observation.controller.low)[arm]
