@@ -649,3 +649,62 @@ def test_warm_proposal_likelihood_term_is_zero_at_center_and_favors_the_nominal_
     importance = report["cost_terms"]["importance"]
     assert importance[1] == 0 and importance[0] < 0
     assert np.isclose(sum(report["weights"]), 1)
+
+
+SAMPLING_BUDGETS = (4, 8, 16, 32)
+
+
+def budget_config(samples):
+    from pathlib import Path
+    return load_config(Path(__file__).resolve().parents[1] / f"configs/mppi/six-axis-k{samples}-h5.json")
+
+
+@pytest.mark.parametrize("samples", SAMPLING_BUDGETS)
+def test_sampling_budget_configs_change_only_the_sample_count(samples):
+    config, base = budget_config(samples), budget_config(32)
+    assert config.samples == samples and config.horizon == 5
+    assert replace(config, samples=32) == base
+    config.validate_full_space()
+
+
+@pytest.mark.parametrize("full_space", [False, True])
+@pytest.mark.parametrize("samples", SAMPLING_BUDGETS)
+def test_small_budgets_keep_both_deterministic_anchors_and_sample_the_rest(samples, full_space):
+    config = budget_config(samples)
+    mask = (1, 1, 0, 0, 0, 0, 0)
+    backend = Predictor()
+    controller = MPPI(backend, config, full_space=full_space)
+
+    def step(index, previous=None):
+        state, ref, phase, height_map = inputs(index, mask=mask, previous=previous)
+        if full_space:
+            phase = replace(phase, action_mask=(1, 1, 1, 1, 1, 1, 0))
+            return (state, ref, phase, height_map), controller.act(
+                state, ref, phase, height_map, prior_mask=mask)
+        return (state, ref, phase, height_map), controller.act(state, ref, phase, height_map)
+
+    first, (_, cold) = step(0)
+    residual = controller._residual.copy()
+    second, (_, warm) = step(1, previous=first[2])
+    active = np.flatnonzero(first[2].action_mask if not full_space else (1, 1, 1, 1, 1, 1, 0))
+    for values, batch, report in ((first, backend.batches[0], cold),
+                                  (second, backend.batches[1], warm)):
+        state, ref, phase, _ = values
+        cursor = phase.alignment.cursor
+        nominal = np.array(ref.actions[cursor:cursor+5])
+        low, high = np.array(state.controller.low), np.array(state.controller.high)
+        assert batch.shape == (samples, 5, 7)
+        assert report["samples"] == report["candidate_sequences"] == samples
+        assert 1 <= report["effective_sample_size"] <= samples
+        np.testing.assert_array_equal(batch[0], nominal)  # Phase prior.
+        assert report["cost_terms"]["importance"][1] == 0  # Warm proposal at the center.
+        random = batch[2:, :, active]
+        assert len(random) == samples - 2
+        assert np.all(np.any(random != batch[1][:, active], axis=(1, 2)))
+        np.testing.assert_array_equal(batch[:, :, 6], np.broadcast_to(nominal[:, 6], (samples, 5)))
+    np.testing.assert_array_equal(backend.batches[0][1], backend.batches[0][0])
+    assert not cold["warm_start_used"] and warm["warm_start_used"]
+    state = second[0]
+    center = np.clip(np.array(second[1].actions[1:6]) + residual * np.array(mask if not full_space
+                     else (1, 1, 1, 1, 1, 1, 0)), state.controller.low, state.controller.high)
+    np.testing.assert_allclose(backend.batches[1][1], center)

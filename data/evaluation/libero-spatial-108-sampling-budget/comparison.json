@@ -1,0 +1,1834 @@
+{
+  "question": "Does phase-adaptive dimensionality reduction let MPPI match or beat full-space MPPI with fewer sampled candidate sequences?",
+  "methods": [
+    "full_space_mppi",
+    "phase_adaptive_mppi"
+  ],
+  "case_list": "configs/evaluation/full-space-hard-cases.json",
+  "planned_cases": 45,
+  "budgets": [
+    {
+      "samples": 4,
+      "horizon": 5,
+      "config": "configs/mppi/six-axis-k4-h5.json",
+      "paired_cases": 45,
+      "reset_hash_mismatches": [],
+      "full_space": {
+        "successes": 41,
+        "median_steps": 158,
+        "median_wall_time_s": 46.95134833303746,
+        "median_planning_time_s": 30.902326533396263,
+        "median_candidate_sequences": 632,
+        "median_simulated_steps": 3077,
+        "candidate_sequences_per_step": 3.8648339060710195,
+        "failures": {
+          "GRASP:all_candidates_invalid": 2,
+          "GRASP:reference_horizon_exhausted": 1,
+          "PLACE:all_candidates_invalid": 1
+        }
+      },
+      "phase_adaptive": {
+        "successes": 40,
+        "median_steps": 147,
+        "median_wall_time_s": 42.94923645898234,
+        "median_planning_time_s": 27.837485336582176,
+        "median_candidate_sequences": 516,
+        "median_simulated_steps": 2566,
+        "candidate_sequences_per_step": 3.4069820160193443,
+        "failures": {
+          "PLACE:all_candidates_invalid": 2,
+          "PLACE:phase_stalled": 1,
+          "RECOVER:phase_stalled": 2
+        }
+      },
+      "outcome_pairs": {
+        "full=True, adaptive=True": 37,
+        "full=False, adaptive=False": 1,
+        "full=True, adaptive=False": 4,
+        "full=False, adaptive=True": 3
+      },
+      "only_full_space": 4,
+      "only_phase_adaptive": 3,
+      "mcnemar_p": 1.0,
+      "cases": [
+        {
+          "case": "task01_init000_seed0_object_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 170,
+          "phase_adaptive_steps": 170,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 129,
+          "phase_adaptive_steps": 180,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_coordinated_layout_x-0.10",
+          "full_space_success": false,
+          "phase_adaptive_success": false,
+          "full_space_steps": 52,
+          "phase_adaptive_steps": 115,
+          "full_space_failure": "GRASP:all_candidates_invalid",
+          "phase_adaptive_failure": "PLACE:all_candidates_invalid"
+        },
+        {
+          "case": "task06_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 171,
+          "phase_adaptive_steps": 164,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": false,
+          "full_space_steps": 207,
+          "phase_adaptive_steps": 134,
+          "full_space_failure": null,
+          "phase_adaptive_failure": "RECOVER:phase_stalled"
+        },
+        {
+          "case": "task00_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 203,
+          "phase_adaptive_steps": 143,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_coordinated_layout_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 157,
+          "phase_adaptive_steps": 146,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_coordinated_layout_x-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 150,
+          "phase_adaptive_steps": 151,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_coordinated_layout_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 151,
+          "phase_adaptive_steps": 166,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 163,
+          "phase_adaptive_steps": 149,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task02_init000_seed0_goal_only_x+0.10",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 89,
+          "phase_adaptive_steps": 130,
+          "full_space_failure": "GRASP:reference_horizon_exhausted",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 173,
+          "phase_adaptive_steps": 135,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_coordinated_layout_y-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 178,
+          "phase_adaptive_steps": 125,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 122,
+          "phase_adaptive_steps": 186,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_object_only_x+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 134,
+          "phase_adaptive_steps": 173,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_coordinated_layout_y+0.05",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 139,
+          "phase_adaptive_steps": 141,
+          "full_space_failure": "PLACE:all_candidates_invalid",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_coordinated_layout_y-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 122,
+          "phase_adaptive_steps": 125,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 101,
+          "phase_adaptive_steps": 105,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 121,
+          "phase_adaptive_steps": 112,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_object_only_x-0.05",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 44,
+          "phase_adaptive_steps": 130,
+          "full_space_failure": "GRASP:all_candidates_invalid",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task06_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 158,
+          "phase_adaptive_steps": 157,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task06_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 161,
+          "phase_adaptive_steps": 148,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task06_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 162,
+          "phase_adaptive_steps": 148,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 148,
+          "phase_adaptive_steps": 152,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 153,
+          "phase_adaptive_steps": 155,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_coordinated_layout_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": false,
+          "full_space_steps": 218,
+          "phase_adaptive_steps": 203,
+          "full_space_failure": null,
+          "phase_adaptive_failure": "PLACE:phase_stalled"
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 159,
+          "phase_adaptive_steps": 136,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_x-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 173,
+          "phase_adaptive_steps": 140,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 175,
+          "phase_adaptive_steps": 141,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 175,
+          "phase_adaptive_steps": 150,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_y+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 157,
+          "phase_adaptive_steps": 151,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_goal_only_x+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": false,
+          "full_space_steps": 114,
+          "phase_adaptive_steps": 107,
+          "full_space_failure": null,
+          "phase_adaptive_failure": "PLACE:all_candidates_invalid"
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_x-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 154,
+          "phase_adaptive_steps": 144,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_object_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 230,
+          "phase_adaptive_steps": 165,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 235,
+          "phase_adaptive_steps": 165,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task00_init000_seed0_coordinated_layout_y-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 155,
+          "phase_adaptive_steps": 150,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 154,
+          "phase_adaptive_steps": 142,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_coordinated_layout_x-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": false,
+          "full_space_steps": 216,
+          "phase_adaptive_steps": 139,
+          "full_space_failure": null,
+          "phase_adaptive_failure": "RECOVER:phase_stalled"
+        },
+        {
+          "case": "task00_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 159,
+          "phase_adaptive_steps": 167,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 158,
+          "phase_adaptive_steps": 152,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_y+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 162,
+          "phase_adaptive_steps": 146,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_x+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 148,
+          "phase_adaptive_steps": 152,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 152,
+          "phase_adaptive_steps": 147,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_y-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 170,
+          "phase_adaptive_steps": 140,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_x+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 162,
+          "phase_adaptive_steps": 140,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        }
+      ]
+    },
+    {
+      "samples": 8,
+      "horizon": 5,
+      "config": "configs/mppi/six-axis-k8-h5.json",
+      "paired_cases": 45,
+      "reset_hash_mismatches": [],
+      "full_space": {
+        "successes": 38,
+        "median_steps": 145,
+        "median_wall_time_s": 52.82676245900802,
+        "median_planning_time_s": 36.609596370428335,
+        "median_candidate_sequences": 1116,
+        "median_simulated_steps": 5427,
+        "candidate_sequences_per_step": 7.588687365508761,
+        "failures": {
+          "GRASP:all_candidates_invalid": 2,
+          "PLACE:all_candidates_invalid": 1,
+          "PLACE:phase_stalled": 1,
+          "RECOVER:phase_stalled": 1,
+          "RECOVER:possession_lost": 2
+        }
+      },
+      "phase_adaptive": {
+        "successes": 43,
+        "median_steps": 138,
+        "median_wall_time_s": 49.49218754097819,
+        "median_planning_time_s": 34.285678455838934,
+        "median_candidate_sequences": 924,
+        "median_simulated_steps": 4601,
+        "candidate_sequences_per_step": 6.587280986372486,
+        "failures": {
+          "PLACE:all_candidates_invalid": 1,
+          "RECOVER:possession_lost": 1
+        }
+      },
+      "outcome_pairs": {
+        "full=True, adaptive=True": 36,
+        "full=False, adaptive=True": 7,
+        "full=True, adaptive=False": 2
+      },
+      "only_full_space": 2,
+      "only_phase_adaptive": 7,
+      "mcnemar_p": 0.1796875,
+      "cases": [
+        {
+          "case": "task01_init000_seed0_object_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 159,
+          "phase_adaptive_steps": 154,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 155,
+          "phase_adaptive_steps": 122,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_coordinated_layout_x-0.10",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 47,
+          "phase_adaptive_steps": 135,
+          "full_space_failure": "GRASP:all_candidates_invalid",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task06_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 147,
+          "phase_adaptive_steps": 159,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 211,
+          "phase_adaptive_steps": 161,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task00_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 163,
+          "phase_adaptive_steps": 123,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_coordinated_layout_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 156,
+          "phase_adaptive_steps": 146,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_coordinated_layout_x-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 147,
+          "phase_adaptive_steps": 162,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_coordinated_layout_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 152,
+          "phase_adaptive_steps": 147,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 161,
+          "phase_adaptive_steps": 146,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task02_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 140,
+          "phase_adaptive_steps": 128,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 127,
+          "phase_adaptive_steps": 134,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_coordinated_layout_y-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 164,
+          "phase_adaptive_steps": 181,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 135,
+          "phase_adaptive_steps": 118,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_object_only_x+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 171,
+          "phase_adaptive_steps": 120,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_coordinated_layout_y+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 145,
+          "phase_adaptive_steps": 126,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_coordinated_layout_y-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 133,
+          "phase_adaptive_steps": 114,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 103,
+          "phase_adaptive_steps": 100,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 110,
+          "phase_adaptive_steps": 109,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_object_only_x-0.05",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 118,
+          "phase_adaptive_steps": 119,
+          "full_space_failure": "PLACE:all_candidates_invalid",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task06_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 205,
+          "phase_adaptive_steps": 140,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task06_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 148,
+          "phase_adaptive_steps": 140,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task06_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 146,
+          "phase_adaptive_steps": 143,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_x+0.10",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 163,
+          "phase_adaptive_steps": 161,
+          "full_space_failure": "PLACE:phase_stalled",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 150,
+          "phase_adaptive_steps": 153,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_coordinated_layout_x-0.10",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 79,
+          "phase_adaptive_steps": 158,
+          "full_space_failure": "GRASP:all_candidates_invalid",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 127,
+          "phase_adaptive_steps": 121,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_x-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 121,
+          "phase_adaptive_steps": 128,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 125,
+          "phase_adaptive_steps": 127,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 130,
+          "phase_adaptive_steps": 135,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_y+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 144,
+          "phase_adaptive_steps": 161,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_goal_only_x+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": false,
+          "full_space_steps": 116,
+          "phase_adaptive_steps": 108,
+          "full_space_failure": null,
+          "phase_adaptive_failure": "PLACE:all_candidates_invalid"
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_x-0.05",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 124,
+          "phase_adaptive_steps": 157,
+          "full_space_failure": "RECOVER:possession_lost",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_object_only_x+0.10",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 172,
+          "phase_adaptive_steps": 157,
+          "full_space_failure": "RECOVER:phase_stalled",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 219,
+          "phase_adaptive_steps": 185,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task00_init000_seed0_coordinated_layout_y-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 144,
+          "phase_adaptive_steps": 97,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_x-0.10",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 124,
+          "phase_adaptive_steps": 150,
+          "full_space_failure": "RECOVER:possession_lost",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_coordinated_layout_x-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 204,
+          "phase_adaptive_steps": 148,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task00_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": false,
+          "full_space_steps": 209,
+          "phase_adaptive_steps": 79,
+          "full_space_failure": null,
+          "phase_adaptive_failure": "RECOVER:possession_lost"
+        },
+        {
+          "case": "task01_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 153,
+          "phase_adaptive_steps": 144,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_y+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 133,
+          "phase_adaptive_steps": 131,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_x+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 145,
+          "phase_adaptive_steps": 151,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 146,
+          "phase_adaptive_steps": 138,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_y-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 115,
+          "phase_adaptive_steps": 121,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_x+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 120,
+          "phase_adaptive_steps": 127,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        }
+      ]
+    },
+    {
+      "samples": 16,
+      "horizon": 5,
+      "config": "configs/mppi/six-axis-k16-h5.json",
+      "paired_cases": 45,
+      "reset_hash_mismatches": [],
+      "full_space": {
+        "successes": 40,
+        "median_steps": 134,
+        "median_wall_time_s": 59.760378875012975,
+        "median_planning_time_s": 44.61446166323731,
+        "median_candidate_sequences": 2116,
+        "median_simulated_steps": 10507,
+        "candidate_sequences_per_step": 15.211347517730497,
+        "failures": {
+          "GRASP:reference_horizon_exhausted": 1,
+          "LIFT:phase_stalled": 1,
+          "RECOVER:phase_stalled": 2,
+          "RELEASE:reference_horizon_exhausted": 1
+        }
+      },
+      "phase_adaptive": {
+        "successes": 39,
+        "median_steps": 128,
+        "median_wall_time_s": 54.53147245798027,
+        "median_planning_time_s": 40.38369249686366,
+        "median_candidate_sequences": 1732,
+        "median_simulated_steps": 8636,
+        "candidate_sequences_per_step": 12.65186221367372,
+        "failures": {
+          "GRASP:reference_horizon_exhausted": 1,
+          "LIFT:phase_stalled": 3,
+          "RECOVER:phase_stalled": 2
+        }
+      },
+      "outcome_pairs": {
+        "full=True, adaptive=True": 35,
+        "full=True, adaptive=False": 5,
+        "full=False, adaptive=True": 4,
+        "full=False, adaptive=False": 1
+      },
+      "only_full_space": 5,
+      "only_phase_adaptive": 4,
+      "mcnemar_p": 1.0,
+      "cases": [
+        {
+          "case": "task01_init000_seed0_object_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 147,
+          "phase_adaptive_steps": 157,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 204,
+          "phase_adaptive_steps": 128,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_coordinated_layout_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": false,
+          "full_space_steps": 119,
+          "phase_adaptive_steps": 79,
+          "full_space_failure": null,
+          "phase_adaptive_failure": "RECOVER:phase_stalled"
+        },
+        {
+          "case": "task06_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": false,
+          "full_space_steps": 185,
+          "phase_adaptive_steps": 127,
+          "full_space_failure": null,
+          "phase_adaptive_failure": "LIFT:phase_stalled"
+        },
+        {
+          "case": "task08_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 132,
+          "phase_adaptive_steps": 136,
+          "full_space_failure": "RECOVER:phase_stalled",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task00_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 159,
+          "phase_adaptive_steps": 130,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_coordinated_layout_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 169,
+          "phase_adaptive_steps": 132,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_coordinated_layout_x-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": false,
+          "full_space_steps": 160,
+          "phase_adaptive_steps": 112,
+          "full_space_failure": null,
+          "phase_adaptive_failure": "RECOVER:phase_stalled"
+        },
+        {
+          "case": "task01_init000_seed0_coordinated_layout_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 143,
+          "phase_adaptive_steps": 148,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 173,
+          "phase_adaptive_steps": 137,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task02_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 128,
+          "phase_adaptive_steps": 117,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 173,
+          "phase_adaptive_steps": 122,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_coordinated_layout_y-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 134,
+          "phase_adaptive_steps": 122,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 192,
+          "phase_adaptive_steps": 125,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_object_only_x+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 125,
+          "phase_adaptive_steps": 124,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_coordinated_layout_y+0.05",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 70,
+          "phase_adaptive_steps": 114,
+          "full_space_failure": "GRASP:reference_horizon_exhausted",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_coordinated_layout_y-0.10",
+          "full_space_success": false,
+          "phase_adaptive_success": false,
+          "full_space_steps": 99,
+          "phase_adaptive_steps": 45,
+          "full_space_failure": "RELEASE:reference_horizon_exhausted",
+          "phase_adaptive_failure": "GRASP:reference_horizon_exhausted"
+        },
+        {
+          "case": "task05_init002_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 97,
+          "phase_adaptive_steps": 96,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 111,
+          "phase_adaptive_steps": 106,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_object_only_x-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 134,
+          "phase_adaptive_steps": 153,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task06_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 163,
+          "phase_adaptive_steps": 130,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task06_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": false,
+          "full_space_steps": 161,
+          "phase_adaptive_steps": 127,
+          "full_space_failure": null,
+          "phase_adaptive_failure": "LIFT:phase_stalled"
+        },
+        {
+          "case": "task06_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": false,
+          "full_space_steps": 163,
+          "phase_adaptive_steps": 127,
+          "full_space_failure": null,
+          "phase_adaptive_failure": "LIFT:phase_stalled"
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 130,
+          "phase_adaptive_steps": 142,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 131,
+          "phase_adaptive_steps": 158,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_coordinated_layout_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 150,
+          "phase_adaptive_steps": 134,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 123,
+          "phase_adaptive_steps": 115,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_x-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 128,
+          "phase_adaptive_steps": 118,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 128,
+          "phase_adaptive_steps": 119,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 129,
+          "phase_adaptive_steps": 134,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_y+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 136,
+          "phase_adaptive_steps": 154,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_goal_only_x+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 112,
+          "phase_adaptive_steps": 108,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_x-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 132,
+          "phase_adaptive_steps": 146,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_object_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 180,
+          "phase_adaptive_steps": 155,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 166,
+          "phase_adaptive_steps": 135,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task00_init000_seed0_coordinated_layout_y-0.10",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 97,
+          "phase_adaptive_steps": 108,
+          "full_space_failure": "LIFT:phase_stalled",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 129,
+          "phase_adaptive_steps": 147,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_coordinated_layout_x-0.05",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 139,
+          "phase_adaptive_steps": 127,
+          "full_space_failure": "RECOVER:phase_stalled",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task00_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 155,
+          "phase_adaptive_steps": 129,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 172,
+          "phase_adaptive_steps": 141,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_y+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 133,
+          "phase_adaptive_steps": 123,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_x+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 125,
+          "phase_adaptive_steps": 151,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 165,
+          "phase_adaptive_steps": 135,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_y-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 121,
+          "phase_adaptive_steps": 116,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_x+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 123,
+          "phase_adaptive_steps": 130,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        }
+      ]
+    },
+    {
+      "samples": 32,
+      "horizon": 5,
+      "config": "configs/mppi/six-axis-k32-h5.json",
+      "paired_cases": 45,
+      "reset_hash_mismatches": [],
+      "full_space": {
+        "successes": 40,
+        "median_steps": 124,
+        "median_wall_time_s": 70.66736758401385,
+        "median_planning_time_s": 56.915339709143154,
+        "median_candidate_sequences": 3908,
+        "median_simulated_steps": 19051,
+        "candidate_sequences_per_step": 30.58910891089109,
+        "failures": {
+          "GRASP:all_candidates_invalid": 1,
+          "GRASP:reference_horizon_exhausted": 1,
+          "PLACE:phase_stalled": 1,
+          "RECOVER:phase_stalled": 2
+        }
+      },
+      "phase_adaptive": {
+        "successes": 40,
+        "median_steps": 124,
+        "median_wall_time_s": 65.72548012499465,
+        "median_planning_time_s": 51.93019862700021,
+        "median_candidate_sequences": 3268,
+        "median_simulated_steps": 16305,
+        "candidate_sequences_per_step": 25.14656771799629,
+        "failures": {
+          "GRASP:reference_horizon_exhausted": 1,
+          "LIFT:phase_stalled": 1,
+          "RECOVER:phase_stalled": 2,
+          "RECOVER:possession_lost": 1
+        }
+      },
+      "outcome_pairs": {
+        "full=True, adaptive=True": 37,
+        "full=False, adaptive=False": 2,
+        "full=False, adaptive=True": 3,
+        "full=True, adaptive=False": 3
+      },
+      "only_full_space": 3,
+      "only_phase_adaptive": 3,
+      "mcnemar_p": 1.0,
+      "cases": [
+        {
+          "case": "task01_init000_seed0_object_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 141,
+          "phase_adaptive_steps": 141,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 158,
+          "phase_adaptive_steps": 112,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_coordinated_layout_x-0.10",
+          "full_space_success": false,
+          "phase_adaptive_success": false,
+          "full_space_steps": 73,
+          "phase_adaptive_steps": 77,
+          "full_space_failure": "GRASP:reference_horizon_exhausted",
+          "phase_adaptive_failure": "RECOVER:phase_stalled"
+        },
+        {
+          "case": "task06_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 159,
+          "phase_adaptive_steps": 132,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 150,
+          "phase_adaptive_steps": 130,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task00_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 120,
+          "phase_adaptive_steps": 119,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_coordinated_layout_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 141,
+          "phase_adaptive_steps": 124,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_coordinated_layout_x-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 139,
+          "phase_adaptive_steps": 133,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_coordinated_layout_x-0.10",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 111,
+          "phase_adaptive_steps": 133,
+          "full_space_failure": "RECOVER:phase_stalled",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 149,
+          "phase_adaptive_steps": 135,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task02_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 124,
+          "phase_adaptive_steps": 111,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 141,
+          "phase_adaptive_steps": 116,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_coordinated_layout_y-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": false,
+          "full_space_steps": 118,
+          "phase_adaptive_steps": 109,
+          "full_space_failure": null,
+          "phase_adaptive_failure": "LIFT:phase_stalled"
+        },
+        {
+          "case": "task03_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 153,
+          "phase_adaptive_steps": 110,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task03_init000_seed0_object_only_x+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 138,
+          "phase_adaptive_steps": 106,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_coordinated_layout_y+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": false,
+          "full_space_steps": 116,
+          "phase_adaptive_steps": 87,
+          "full_space_failure": null,
+          "phase_adaptive_failure": "RECOVER:phase_stalled"
+        },
+        {
+          "case": "task05_init002_seed0_coordinated_layout_y-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": false,
+          "full_space_steps": 94,
+          "phase_adaptive_steps": 52,
+          "full_space_failure": null,
+          "phase_adaptive_failure": "GRASP:reference_horizon_exhausted"
+        },
+        {
+          "case": "task05_init002_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 95,
+          "phase_adaptive_steps": 95,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 110,
+          "phase_adaptive_steps": 104,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_object_only_x-0.05",
+          "full_space_success": false,
+          "phase_adaptive_success": false,
+          "full_space_steps": 156,
+          "phase_adaptive_steps": 85,
+          "full_space_failure": "PLACE:phase_stalled",
+          "phase_adaptive_failure": "RECOVER:possession_lost"
+        },
+        {
+          "case": "task06_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 139,
+          "phase_adaptive_steps": 127,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task06_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 144,
+          "phase_adaptive_steps": 132,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task06_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 146,
+          "phase_adaptive_steps": 123,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 123,
+          "phase_adaptive_steps": 140,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 125,
+          "phase_adaptive_steps": 137,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_coordinated_layout_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 129,
+          "phase_adaptive_steps": 124,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 112,
+          "phase_adaptive_steps": 114,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_x-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 116,
+          "phase_adaptive_steps": 118,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 111,
+          "phase_adaptive_steps": 120,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 114,
+          "phase_adaptive_steps": 126,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_y+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 125,
+          "phase_adaptive_steps": 145,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task05_init002_seed0_goal_only_x+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 109,
+          "phase_adaptive_steps": 106,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_x-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 121,
+          "phase_adaptive_steps": 141,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_object_only_x+0.10",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 128,
+          "phase_adaptive_steps": 144,
+          "full_space_failure": "RECOVER:phase_stalled",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 145,
+          "phase_adaptive_steps": 138,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task00_init000_seed0_coordinated_layout_y-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 105,
+          "phase_adaptive_steps": 100,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_x-0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 122,
+          "phase_adaptive_steps": 138,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task08_init000_seed0_coordinated_layout_x-0.05",
+          "full_space_success": false,
+          "phase_adaptive_success": true,
+          "full_space_steps": 78,
+          "phase_adaptive_steps": 130,
+          "full_space_failure": "GRASP:all_candidates_invalid",
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task00_init000_seed0_coordinated_layout_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 122,
+          "phase_adaptive_steps": 118,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_goal_only_x+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 140,
+          "phase_adaptive_steps": 136,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_y+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 124,
+          "phase_adaptive_steps": 126,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task07_init000_seed0_goal_only_x+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 123,
+          "phase_adaptive_steps": 134,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task01_init000_seed0_goal_only_y+0.10",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 129,
+          "phase_adaptive_steps": 130,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_y-0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 114,
+          "phase_adaptive_steps": 114,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        },
+        {
+          "case": "task09_init000_seed0_goal_only_x+0.05",
+          "full_space_success": true,
+          "phase_adaptive_success": true,
+          "full_space_steps": 126,
+          "phase_adaptive_steps": 118,
+          "full_space_failure": null,
+          "phase_adaptive_failure": null
+        }
+      ],
+      "archived_k32_reproduction": {
+        "full_space": {
+          "archive": "data/evaluation/libero-spatial-108-full-space",
+          "cases": 45,
+          "same_outcome": 41,
+          "archived_successes": 38,
+          "rerun_successes": 40
+        },
+        "phase_adaptive": {
+          "archive": "data/evaluation/libero-spatial-108-phase-ablation/warm-start",
+          "cases": 45,
+          "same_outcome": 45,
+          "archived_successes": 40,
+          "rerun_successes": 40
+        }
+      }
+    }
+  ]
+}

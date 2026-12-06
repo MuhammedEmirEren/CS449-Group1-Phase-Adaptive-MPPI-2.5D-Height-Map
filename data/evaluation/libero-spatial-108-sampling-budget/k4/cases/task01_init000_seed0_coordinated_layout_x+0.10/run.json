@@ -1,0 +1,172 @@
+{
+  "config": {
+    "variant_manifest": "data/manifests/variants/20261116T224228Z",
+    "nominal_run_id": "20261019T210917210892Z",
+    "episode_cap": 320,
+    "reset_match_tolerance": 1e-07,
+    "allow_provisional_references": false,
+    "config_sha256": "50da03c74a027c7812f581ad35aaab1a5e2354fbda5c99133fda77453f83ce29"
+  },
+  "manifest": {
+    "name": "20261116T224228Z",
+    "manifest_sha256": "12b576604a27a7c3a25255ebb543e49860ee361cb5866a8c4444c8f254dfd500",
+    "variant_config_sha256": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5"
+  },
+  "methods": {
+    "full_space_mppi": {
+      "name": "full_space_mppi",
+      "nominal_run_id": "20261019T210917210892Z",
+      "backend": "mujoco",
+      "rollout_workers": 8,
+      "camera_free_worker": true,
+      "reuse_forward": true,
+      "reuse_snapshot_decoding": false,
+      "cache_table_layer": false,
+      "samples": 4,
+      "horizon": 5,
+      "controller_config_sha256": "ee1f29146f8cd2be0f54cd7b1a862ed089db8dca0b12236f1456b5a3312658ce",
+      "phase_config_sha256": "644fd9ea40564cd6311e589c3170192320401233280846ac0a550b176cede64c",
+      "heightmap_config_sha256": "50f9c1b58ecd9a0ed77ccecd12ee24187047f096bcf0a8cb72af7e3f9b4710eb",
+      "allow_provisional": true,
+      "mask_mode": "full_arm",
+      "noise_std": [
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    "phase_adaptive_mppi": {
+      "name": "phase_adaptive_mppi",
+      "nominal_run_id": "20261019T210917210892Z",
+      "backend": "mujoco",
+      "rollout_workers": 8,
+      "camera_free_worker": true,
+      "reuse_forward": true,
+      "reuse_snapshot_decoding": false,
+      "cache_table_layer": false,
+      "samples": 4,
+      "horizon": 5,
+      "controller_config_sha256": "ee1f29146f8cd2be0f54cd7b1a862ed089db8dca0b12236f1456b5a3312658ce",
+      "phase_config_sha256": "644fd9ea40564cd6311e589c3170192320401233280846ac0a550b176cede64c",
+      "heightmap_config_sha256": "50f9c1b58ecd9a0ed77ccecd12ee24187047f096bcf0a8cb72af7e3f9b4710eb",
+      "allow_provisional": true,
+      "mask_mode": "reduced",
+      "noise_std": [
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ]
+    }
+  },
+  "runtime": {
+    "platform": "macOS-15.7.4-arm64-arm-64bit",
+    "python": "3.12.14",
+    "packages": {
+      "mujoco": "3.8.1",
+      "robosuite": "1.4.0",
+      "hf-libero": "0.1.4",
+      "lerobot": "0.6.1",
+      "numpy": "2.2.6",
+      "torch": "2.11.0",
+      "bddl": "1.0.1",
+      "robomimic": "0.2.0"
+    },
+    "code_revision": "92c8532bb2092ca85e2c34c7040347566863c9da",
+    "code_dirty": true,
+    "source_sha256": {
+      "src/phase_mppi/evaluation/ledger.py": "2d74e29ed40e3949dc9f3459bc19ae3f2f0f0924e3f7b67d832aa84efd2335f3",
+      "src/phase_mppi/evaluation/methods.py": "2d1ac79edc25d73f7791509468c4ce4eea8f05741b9ca1d953c6fd61987f85a8",
+      "src/phase_mppi/evaluation/runner.py": "7a6e9534178c0fa3bc1c38454c485bd6e27bea4a23e708124e15560b45dadf77",
+      "src/phase_mppi/environment/cases.py": "ab8679c412c2366671361105688ca632a3b5d25ffb4734fc9b1c7825cc69960f",
+      "src/phase_mppi/environment/variants.py": "75bc4e6434086e0cfe43a0c263664aa303ece2fe55da805fb2b0338de24ed8bf",
+      "configs/evaluation/evaluation.json": "50da03c74a027c7812f581ad35aaab1a5e2354fbda5c99133fda77453f83ce29",
+      "configs/environment/variants.json": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5",
+      "scripts/evaluate_cases.py": "cd3457728a265ea989164e9e395d21431d08e486e8413cb9e7e0ad577a052f3f",
+      "src/phase_mppi/evaluation/traces.py": "ba2e9c8a880a348b159d8b9cf7eb8e846f216e2057926861d474089b1c3eb333",
+      "src/phase_mppi/controllers/__init__.py": "ee1558cf596cb36b9283ebfb46590a635ea349fccc53828e8f3df2b2a80d56dd",
+      "src/phase_mppi/controllers/config.py": "4b93c2ab83006e3e0db52ad9d9c4a46e432177da127d0fee485d192b9c27bdaa",
+      "src/phase_mppi/controllers/costs.py": "211417ce6e3cefb708fd9eeeecdb565a8bd4f8642bb93bd54fc9c8104eaff422",
+      "src/phase_mppi/controllers/forward_reuse.py": "808ccca627abbbfa72d4e7b262107a3cf648447c405d3045b9baa14a9ef6d1d4",
+      "src/phase_mppi/controllers/mppi.py": "d6f7971bf3cf60e7d674a67bdd3a36ee06cf6b271b79071d4059e15597367095",
+      "src/phase_mppi/controllers/rollouts.py": "db10e5a7a5e3cff74690c943a5fbe64365ed638b24fd3b1ebdf12878db1d68bd",
+      "src/phase_mppi/controllers/simulator.py": "1d3fede82c4c3d79ae5a67b73b3f0808efe5e9c7d2c7c73c3f50f957f635b38c",
+      "src/phase_mppi/controllers/snapshot_decoding.py": "6c62a35b561b7cde57f211a68d6a4b058f58dc0965df706d138ad9d893a219dc",
+      "src/phase_mppi/phases/__init__.py": "1cfe6450e794206628b9066659d9b5e581cd0b85a829c4d6e1471fd63eabb892",
+      "src/phase_mppi/phases/alignment.py": "320e7e171490a37ba9661d1428582037f741aa66fd7d3c92f534aa6c892d9ab5",
+      "src/phase_mppi/phases/annotation.py": "c270c5b31956d33b909f30fea755620eeffe9c3c340efac3fb8168a77b9cb173",
+      "src/phase_mppi/phases/configuration.py": "8b6c8e78304b7022744c2d02d6e89f639e1d333084095c382613bcff476c44e6",
+      "src/phase_mppi/phases/contracts.py": "488baf534eeb5bf07fb5dbfc7a3f53ba5e14ae36389223e91cdcda2c637ae2d0",
+      "src/phase_mppi/phases/fsm.py": "fdb308a04c8fda9c0516b6a71877d3780ccde70ac0f85b12c65474a65268743c",
+      "src/phase_mppi/phases/guards.py": "f57ef1e77853ecfba074247eb7ecdf103ec7c8a1651be42e59c184da4326666e",
+      "src/phase_mppi/phases/live.py": "fc2c9933834e929869933f0258949dee8c82ae7561e8ca11508e25e12ae52079",
+      "src/phase_mppi/phases/masks.py": "d04f088ead0c8f1a429015a15a79dc1df51d5534d342cdb41998155689c71159",
+      "src/phase_mppi/phases/observations.py": "0e2ac5d931f395e2cd5f21c014978afc988350545c8787f209c406280f0cf190",
+      "src/phase_mppi/phases/providers.py": "130d7b8162c16881c084e49700b6b65384d78952bea28f3a594fc30c80ee09e4",
+      "src/phase_mppi/phases/service.py": "c5e85b7cb9285ebdb0f80312a610caa7bc2979e60e39d3adb2b9e6b778117d0e",
+      "src/phase_mppi/phases/targets.py": "8076e488a37b173d1652ec8799dd4d0d14e6cfd2d4e5822bb7ab3008e0e58af0",
+      "src/phase_mppi/heightmaps/__init__.py": "5fc21c082350b688d3aee912f5ac6b72b49b0cb38c53d2a10d763b488402fe7d",
+      "src/phase_mppi/heightmaps/clearance.py": "b6529b30ab05bd30760d7a52fd74b71cce08c0657175c95a88aea80604a5b5cb",
+      "src/phase_mppi/heightmaps/config.py": "0fa65d6ac79bbd4eb021fc0918621960225fc7e2ce7bdf103f621f00e2097f2a",
+      "src/phase_mppi/heightmaps/diagnostics.py": "f1eac10645dff5f1a80ab41250d0dfcf9fbe1590bfdd003ebdeb4d1f89673a75",
+      "src/phase_mppi/heightmaps/heightmap.py": "aaa7a5a9da776d8889dc560eff7b9bc03482c36c25f7eb4c5c415be56dc57782",
+      "src/phase_mppi/heightmaps/scene.py": "73c1c7a6f4525c7b150e47f3e45744deef33a0eb9aa05da515bc40e342f8ae78",
+      "src/phase_mppi/evaluation/mppi_method.py": "ba650da38f7244e2de59be43c43d0881d38c7d9dc49419dabe52b46cc3f6ecc4",
+      "third_party/legacy_adapters/task0_trial/state.py": "d1505a36401cda6564b9c730481700a7da2e9b9415c08ca19fdacdd58775d590"
+    }
+  },
+  "selection": {
+    "tasks": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "inits": [
+      0,
+      1,
+      2
+    ],
+    "seed": 0,
+    "variants": [
+      "all"
+    ],
+    "explicit_cases": [
+      {
+        "init_state_idx": 0,
+        "seed": 0,
+        "suite": "libero_spatial",
+        "task_id": 1,
+        "variant_id": "coordinated_layout/x+0.10"
+      }
+    ],
+    "cases": 1,
+    "case_keys": [
+      {
+        "task_id": 1,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "coordinated_layout/x+0.10",
+        "suite": "libero_spatial"
+      }
+    ]
+  },
+  "artifacts": {
+    "traces": true,
+    "videos": false,
+    "live_rgb": false,
+    "profile_mppi": true
+  },
+  "started_utc": "2026-12-05T22:49:07+00:00"
+}
