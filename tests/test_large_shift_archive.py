@@ -116,3 +116,27 @@ def test_selective_archive_is_separate_and_loads_matching_case_artifacts(archive
         stream.write(b"\n")
     with pytest.raises(ValueError, match="checksum"):
         campaign.case_details("large-shifts", name)
+
+
+def test_published_fresh_archive_is_visible_with_both_mppi_archives(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(REPO / "scripts"))
+    from evaluation_campaign import LargeShiftCampaign
+
+    campaign = LargeShiftCampaign(tmp_path / "missing-local")
+    state = campaign.status()
+    assert state["archive_only"] and state["fresh_available"] and not state["can_run"]
+    assert all(group["fresh_local"] == group["local"] == group["selective_local"] == group["total"]
+               for group in state["groups"])
+    assert sum(group["fresh_videos"] for group in state["groups"]) == 12
+    for method, expected in (("fresh_vla", 5), ("phase_adaptive_mppi", 41),
+                             ("selective_phase_adaptive_mppi", 39)):
+        assert sum(group["scores"][method]["pooled"]["successes"] for group in state["groups"]) == expected
+    group = state["groups"][0]
+    entries = [entry for task in group["tasks"] for entry in task["cases"]]
+    name = next(entry["id"] for entry in entries if entry["fresh"] == "failure"
+                and campaign.case_artifact(group["id"], entry["id"], "fresh_vla", "video").is_file())
+    methods = campaign.case_details(group["id"], name)["methods"]
+    assert methods["fresh_vla"]["has_trace"] and methods["fresh_vla"]["has_video"]
+    assert methods["phase_adaptive_mppi"]["has_trace"] and methods["selective_phase_adaptive_mppi"]["has_trace"]
+    with pytest.raises(FileNotFoundError):
+        campaign.case_artifact("large-shifts-task5", name, "fresh_vla", "trace")

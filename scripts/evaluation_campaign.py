@@ -571,10 +571,11 @@ class EvaluationCampaign:
 
 
 class LargeShiftCampaign(EvaluationCampaign):
-    def __init__(self, root=LARGE_SHIFT_ROOT, *, archive=None, selective_archive=None):
+    def __init__(self, root=LARGE_SHIFT_ROOT, *, archive=None, selective_archive=None, fresh_archive=None):
         super().__init__(root, protocol_path=LARGE_SHIFT_CONFIG, run_name="fixed-k32-h5")
         self.archive = archive or REPO / "data/evaluation/libero-spatial-45-large-shifts"
         self.selective_archive = selective_archive or self.archive.with_name(self.archive.name + "-selective")
+        self.fresh_archive = fresh_archive or self.archive.with_name(self.archive.name + "-fresh-vla")
         self.config_path = REPO / "data/evaluation/libero-spatial-108/configs/remaining-k32-h5.json"
         self.plan = read_json(LARGE_SHIFT_PLAN)
         expected = [case.to_dict() for case in evaluation_cases(
@@ -593,8 +594,22 @@ class LargeShiftCampaign(EvaluationCampaign):
         return [case for case in self.plan["cases"] if (case["task_id"] == 5) == provisional]
 
     def archived_only(self):
-        return ((self.archive / "cases").is_dir()
+        return (((self.archive / "cases").is_dir() or (self.selective_archive / "cases").is_dir()
+                 or self.fresh_archive_available())
                 and not (self.root / "fresh_vla/vla_failures.json").is_file())
+
+    def fresh_archive_available(self):
+        return (self.fresh_archive / "fresh_vla/vla_failures.json").is_file()
+
+    def archived_fresh_rows(self, group):
+        if not self.fresh_archive_available():
+            return {}
+        if read_json(self.fresh_archive / "cases.json") != self.plan:
+            raise ValueError("The archived fresh OpenVLA-OFT cases differ from the frozen plan.")
+        cases = self.case_list(group)
+        _, shards, _, _ = self.fresh_inputs(self.fresh_archive, cases, shared=True)
+        return {stem(row["case"]): (folder, row)
+                for folder in shards for row in read_jsonl(folder / "ledger.jsonl")}
 
     def archived_case(self, group, name, method="phase_adaptive_mppi"):
         case = next((case for case in self.case_list(group) if stem(case) == name), None)
@@ -609,13 +624,23 @@ class LargeShiftCampaign(EvaluationCampaign):
 
     def archive_status(self):
         groups = []
+        fresh_available = self.fresh_archive_available()
         selective_available = (self.selective_archive / "cases").is_dir()
         for group, label in LARGE_SHIFT_GROUPS.items():
             cases = self.case_list(group)
             info = dict(id=group, label=label, total=len(cases), local=0, videos=0,
-                        tasks=[], archive_only=True, selective_available=selective_available,
+                        tasks=[], archive_only=True, fresh_available=fresh_available,
+                        fresh_local=0, fresh_videos=0, selective_available=selective_available,
                         selective_local=0, selective_videos=0)
-            rows = []
+            try:
+                fresh = self.archived_fresh_rows(group)
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                info["fresh_input_error"] = str(error)
+                fresh = {}
+            info["fresh_local"] = len(fresh)
+            info["fresh_videos"] = sum(self.has_video(folder / "videos/fresh_vla" / f"{name}.mp4")
+                                       for name, (folder, _) in fresh.items())
+            rows = [row for _, row in fresh.values()]
             try:
                 for task in sorted({case["task_id"] for case in cases}):
                     entries = []
@@ -624,7 +649,8 @@ class LargeShiftCampaign(EvaluationCampaign):
                         _, folder, row = self.archived_case(group, name)
                         entries.append(dict(id=name, variant=case["variant_id"],
                                             init=case["init_state_idx"], saved=row is not None,
-                                            fresh="unavailable", mppi=row["status"] if row else "pending",
+                                            fresh=fresh[name][1]["status"] if name in fresh else "unavailable",
+                                            mppi=row["status"] if row else "pending",
                                             provisional=self.allows_provisional(group)))
                         if row is not None:
                             rows.append(row)
@@ -648,11 +674,13 @@ class LargeShiftCampaign(EvaluationCampaign):
             groups.append(info)
         finished = all(group["local"] == group["total"] and not group.get("input_error")
                        and (not selective_available or group["selective_local"] == group["total"])
+                       and (not fresh_available or group["fresh_local"] == group["total"])
                        for group in groups)
         return dict(state="complete" if finished else "saved", groups=groups,
-                    can_run=False, has_log=False, archive_only=True, selective_available=selective_available,
-                    run_unavailable_reason="Viewing saved benchmark results. "
-                        "Fresh OpenVLA-OFT and nominal replay were not run in these archives.")
+                    can_run=False, has_log=False, archive_only=True, fresh_available=fresh_available,
+                    selective_available=selective_available,
+                    run_unavailable_reason="Results use the same frozen cases. Timings come from separate runs."
+                        if fresh_available else "Viewing saved benchmark results.")
 
     def case_details(self, group, name):
         if not self.archived_only():
@@ -662,6 +690,17 @@ class LargeShiftCampaign(EvaluationCampaign):
         methods = {method: dict(method=method, status="unavailable", can_render_video=False,
                                reason="This method was not run in the saved benchmark.")
                    for method in ("fresh_vla", "nominal_replay")}
+        try:
+            fresh = self.archived_fresh_rows(group).get(name)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            methods["fresh_vla"]["reason"] = str(error)
+        else:
+            if fresh is not None:
+                folder, row = fresh
+                trace = folder / "traces/fresh_vla" / f"{name}.npz"
+                video = folder / "videos/fresh_vla" / f"{name}.mp4"
+                methods["fresh_vla"] = dict(case_method_details(row, trace, video),
+                    provenance="Saved 15–20 cm Colab run", can_render_video=False)
         for method in ("phase_adaptive_mppi", "selective_phase_adaptive_mppi"):
             _, folder, row = self.archived_case(group, name, method)
             if row is not None:
@@ -669,12 +708,19 @@ class LargeShiftCampaign(EvaluationCampaign):
                 video = folder / "videos" / method / f"{name}.mp4"
                 methods[method] = dict(case_method_details(row, trace, video),
                     provenance="Saved 45-case large-shift benchmark", can_render_video=False)
-        return dict(case=case, methods=methods, archive_only=True, selective_available=selective_available)
+        return dict(case=case, methods=methods, archive_only=True,
+                    fresh_available=self.fresh_archive_available(), selective_available=selective_available)
 
     def case_artifact(self, group, name, method, kind):
         if not self.archived_only():
             return super().case_artifact(group, name, method, kind)
-        _, folder, row = self.archived_case(group, name, method)
+        if method == "fresh_vla":
+            result = self.archived_fresh_rows(group).get(name)
+            if result is None:
+                raise FileNotFoundError(name)
+            folder, row = result
+        else:
+            _, folder, row = self.archived_case(group, name, method)
         if row is None or kind not in ("trace", "video"):
             raise FileNotFoundError(name)
         subdir, suffix = ("traces", "npz") if kind == "trace" else ("videos", "mp4")

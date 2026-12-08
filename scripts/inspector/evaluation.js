@@ -217,6 +217,14 @@ function evaluationGroup(group) {
   heading.append(node("h2", group.label), node("span", `${group.local}/${group.total} ${group.id === "selective" || group.archive_only ? "scored" : "local cases"}`, "chip"));
   section.append(heading);
   if (group.archive_only) {
+    if (group.fresh_available && group.selective_available) section.classList.add("evaluation-three-methods");
+    if (group.fresh_input_error) {
+      section.append(node("p", group.fresh_input_error, "error"));
+    } else if (group.fresh_available) {
+      const fresh = group.scores?.fresh_vla?.pooled;
+      section.append(node("p", `Fresh OpenVLA-OFT · ${fresh?.successes ?? 0}/${group.fresh_local} succeeded · ` +
+        `${group.fresh_videos}/${group.fresh_local - (fresh?.successes ?? 0)} failure clips saved.`));
+    }
     const result = group.scores?.phase_adaptive_mppi?.pooled;
     section.append(node("p", `Original MPPI: ${result?.successes ?? 0}/${result?.valid_completed ?? 0} completed cases succeeded · ${group.videos}/${group.total} videos saved.`));
     if (group.selective_available) {
@@ -301,10 +309,15 @@ function evaluationGroup(group) {
         button.append(node("span", `Baseline ${entry.mppi ?? "pending"}`, `evaluation-outcome ${entry.mppi ?? "pending"}`),
                       node("span", `Selective ${outcome}`, `evaluation-outcome ${outcome}`));
       } else if (group.archive_only) {
-        button.append(node("span", `Original ${entry.mppi}`, `evaluation-outcome ${entry.mppi}`),
-                      group.selective_available
-                        ? node("span", `Selective ${entry.selective}`, `evaluation-outcome ${entry.selective}`)
-                        : node("span", "Saved benchmark"));
+        if (group.fresh_available) {
+          button.append(node("span", `OFT ${entry.fresh}`, `evaluation-outcome ${entry.fresh}`));
+        }
+        button.append(node("span", `Original ${entry.mppi}`, `evaluation-outcome ${entry.mppi}`));
+        if (group.selective_available) {
+          button.append(node("span", `Selective ${entry.selective}`, `evaluation-outcome ${entry.selective}`));
+        } else if (!group.fresh_available) {
+          button.append(node("span", "Saved benchmark"));
+        }
       } else {
         button.append(node("span", `OFT ${entry.fresh}`, `evaluation-outcome ${entry.fresh}`));
         if (fullSpace) {
@@ -553,7 +566,8 @@ async function refreshCaseDetails() {
       panel.append(node("p", "Historical timings came from a different computer."));
     }
     const methods = detail.archive_only
-      ? [["phase_adaptive_mppi", "Original phase-adaptive MPPI"],
+      ? [...(detail.fresh_available ? [["fresh_vla", "Fresh OpenVLA-OFT"]] : []),
+         ["phase_adaptive_mppi", "Original phase-adaptive MPPI"],
          ...(detail.selective_available ? [["selective_phase_adaptive_mppi", "Selective phase-adaptive MPPI"]] : [])]
       : methodsFor(selection.group);
     panel.append(...methods.map(([method, label]) => caseMethod(
@@ -577,7 +591,7 @@ async function refreshEvaluation() {
     const groups = state.groups.map(group => withDeferredCases(group, state.deferred_cases?.[group.id]));
     if (workspace === "large-shifts") {
       $("evaluation-subtitle").textContent = state.archive_only
-        ? `${state.selective_available ? "Original and selective" : "Original"} phase-adaptive MPPI on the frozen 45 cases with 15–20 cm shifts`
+        ? "Saved results on 45 frozen cases with 15–20 cm shifts"
         : "Fresh OpenVLA-OFT, nominal replay, and phase-adaptive MPPI";
     }
     const completed = groups.reduce((sum, group) => sum + group.local, 0);
@@ -601,9 +615,11 @@ async function refreshEvaluation() {
       ? ` · ${groups.reduce((sum, item) => sum + (item.videos ?? 0), 0)}/${total} verified videos` : "";
     const selectiveCount = state.selective_available
       ? ` · ${groups.reduce((sum, item) => sum + item.selective_local, 0)}/${total} selective cases saved` : "";
+    const freshCount = state.fresh_available
+      ? ` · ${groups.reduce((sum, item) => sum + item.fresh_local, 0)}/${total} fresh OFT cases saved` : "";
     $("evaluation-current").textContent = active && state.current
       ? `${groupLabel} · Case ${state.index}/${state.total} · ${state.current}${stage}`
-      : `${completed}/${total} ${state.archive_only ? "original" : "local"} cases saved${selectiveCount}${videoCount}${workspace !== "evaluation" ? settings : ""}${state.other_active ? " · Another evaluation is running" : ""}`;
+      : `${completed}/${total} ${state.archive_only ? "original" : "local"} cases saved${selectiveCount}${freshCount}${videoCount}${workspace !== "evaluation" ? settings : ""}${state.other_active ? " · Another evaluation is running" : ""}`;
     $("evaluation-progress").max = total || 1;
     $("evaluation-progress").value = completed;
     $("evaluation-start").textContent = state.archive_only ? "Saved benchmark"
