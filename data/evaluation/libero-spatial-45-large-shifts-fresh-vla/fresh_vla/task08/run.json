@@ -1,0 +1,134 @@
+{
+  "config": {
+    "variant_manifest": "data/manifests/variants/shift-15-20cm",
+    "nominal_run_id": "20261019T210917210892Z",
+    "episode_cap": 320,
+    "reset_match_tolerance": 1e-07,
+    "allow_provisional_references": false,
+    "config_sha256": "7b82545c9d0ad31a7a814b8c8c0544323f04442f679adf12f1e0a02203a4a1db"
+  },
+  "manifest": {
+    "name": "shift-15-20cm",
+    "manifest_sha256": "5c404165ea63baea716cb813c2b5e945bf2d8dd5b76f12029cf7f721fd2013a6",
+    "variant_config_sha256": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5"
+  },
+  "methods": {
+    "fresh_vla": {
+      "name": "fresh_vla",
+      "model": {
+        "repo_id": "moojink/openvla-7b-oft-finetuned-libero-spatial",
+        "revision": "6d0231af0e48c5985f1ff86908f4674b84bc049b",
+        "unnorm_key": "libero_spatial_no_noops"
+      },
+      "oft_revision": "e4287e94541f459edc4feabc4e181f537cd569a8",
+      "action_bounds": {
+        "low": [
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        "high": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "chunk_actions": 8
+    }
+  },
+  "runtime": {
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "packages": {
+      "mujoco": "3.8.1",
+      "robosuite": "1.4.0",
+      "hf-libero": "0.1.4",
+      "lerobot": "0.6.1",
+      "numpy": "2.2.6",
+      "torch": "2.11.0+cpu",
+      "bddl": "1.0.1",
+      "robomimic": "0.2.0"
+    },
+    "code_revision": "",
+    "code_dirty": false,
+    "source_sha256": {
+      "src/phase_mppi/evaluation/ledger.py": "bfb33a146f3cd919de96fb707264788aa1d12ab861af310706df553b05a04233",
+      "src/phase_mppi/evaluation/methods.py": "2d1ac79edc25d73f7791509468c4ce4eea8f05741b9ca1d953c6fd61987f85a8",
+      "src/phase_mppi/evaluation/runner.py": "2cda0428a021fcc882f286faced34b99e7da32c3ca8e8c749bb6bb2f12110fe3",
+      "src/phase_mppi/environment/cases.py": "ab8679c412c2366671361105688ca632a3b5d25ffb4734fc9b1c7825cc69960f",
+      "src/phase_mppi/environment/variants.py": "75bc4e6434086e0cfe43a0c263664aa303ece2fe55da805fb2b0338de24ed8bf",
+      "configs/evaluation/evaluation.json": "50da03c74a027c7812f581ad35aaab1a5e2354fbda5c99133fda77453f83ce29",
+      "configs/environment/variants.json": "1915e7c52523421e4fc76854e22cc72047be00df398a03d05fdcac51988540f5",
+      "scripts/evaluate_cases.py": "ec0782d6365e53fc7b5c84fd7014fc768937def4fd9e9ae65e0324d8a42fc165",
+      "src/phase_mppi/evaluation/traces.py": "ba2e9c8a880a348b159d8b9cf7eb8e846f216e2057926861d474089b1c3eb333",
+      "src/phase_mppi/vla/benchmark.py": "c6aba62ac0912bbe667d84d1878e2b7d3ddeb8af9c2b992d5bfc547012408793",
+      "configs/vla/model.json": "30092d00de25a0b104f2257c98d2c41d8191c080215581d83db0d3fb5dedf922",
+      "third_party/legacy_adapters/robometer_mppi/openvla/client.py": "09db356206dc95fed2628abb28e94214ecde07550dc62ccb43b19462bbeb4755",
+      "third_party/legacy_adapters/robometer_mppi/openvla/worker.py": "eda24057169d9f20056b7f6e85993b58e4691c36caf07bde8ab17d3a97ab995a"
+    }
+  },
+  "selection": {
+    "tasks": [
+      8
+    ],
+    "inits": [
+      0
+    ],
+    "seed": 0,
+    "variants": [
+      "valid"
+    ],
+    "cases": 5,
+    "case_keys": [
+      {
+        "task_id": 8,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "coordinated_layout/x-0.15",
+        "suite": "libero_spatial"
+      },
+      {
+        "task_id": 8,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "coordinated_layout/x-0.20",
+        "suite": "libero_spatial"
+      },
+      {
+        "task_id": 8,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "coordinated_layout/y-0.15",
+        "suite": "libero_spatial"
+      },
+      {
+        "task_id": 8,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "coordinated_layout/y-0.20",
+        "suite": "libero_spatial"
+      },
+      {
+        "task_id": 8,
+        "init_state_idx": 0,
+        "seed": 0,
+        "variant_id": "object_only/x+0.15",
+        "suite": "libero_spatial"
+      }
+    ]
+  },
+  "artifacts": {
+    "traces": true,
+    "videos": false,
+    "live_rgb": true
+  },
+  "started_utc": "2026-12-08T21:18:08+00:00"
+}
