@@ -1,0 +1,6 @@
+method,task_id,init_state_idx,seed,variant_id,family,axis,shift_m,status,reason,official_success,steps,end_reason,failure_phase,reset_match,reset_s,inference_s,fsm_s,map_s,planning_s,simulation_s,total_s,candidates,simulated_steps,fallbacks,violations
+fresh_vla,9,0,0,goal_only/x+0.15,goal_only,x,0.15,failure,episode_cap,False,320,episode_cap,,poses,9.175494,11.639825,0.0,0.0,0.0,87.978627,108.990869,0,0,0,0
+fresh_vla,9,0,0,goal_only/y+0.15,goal_only,y,0.15,failure,episode_cap,False,320,episode_cap,,poses,6.345375,10.745804,0.0,0.0,0.0,87.191806,104.446981,0,0,0,0
+fresh_vla,9,0,0,goal_only/y+0.16,goal_only,y,0.16,failure,episode_cap,False,320,episode_cap,,poses,6.306347,10.683853,0.0,0.0,0.0,87.273402,104.423195,0,0,0,0
+fresh_vla,9,0,0,goal_only/y+0.17,goal_only,y,0.17,failure,episode_cap,False,320,episode_cap,,poses,6.30719,10.665439,0.0,0.0,0.0,86.884179,104.018374,0,0,0,0
+fresh_vla,9,0,0,goal_only/y+0.20,goal_only,y,0.2,failure,episode_cap,False,320,episode_cap,,poses,6.32202,10.70348,0.0,0.0,0.0,86.879639,104.059714,0,0,0,0
