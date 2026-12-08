@@ -1,0 +1,100 @@
+{
+  "methods": {
+    "fresh_vla": {
+      "pooled": {
+        "cases": 5,
+        "status_counts": {
+          "success": 1,
+          "failure": 4
+        },
+        "valid_completed": 5,
+        "successes": 1,
+        "success_rate": 0.2,
+        "mean_steps": 279.4,
+        "task_weighted_success_rate": 0.2,
+        "tasks_with_completed_cases": 1
+      },
+      "by_task": {
+        "task00": {
+          "cases": 5,
+          "status_counts": {
+            "success": 1,
+            "failure": 4
+          },
+          "valid_completed": 5,
+          "successes": 1,
+          "success_rate": 0.2,
+          "mean_steps": 279.4
+        }
+      },
+      "by_family": {
+        "coordinated_layout": {
+          "cases": 4,
+          "status_counts": {
+            "failure": 4
+          },
+          "valid_completed": 4,
+          "successes": 0,
+          "success_rate": 0.0,
+          "mean_steps": 320.0
+        },
+        "goal_only": {
+          "cases": 1,
+          "status_counts": {
+            "success": 1
+          },
+          "valid_completed": 1,
+          "successes": 1,
+          "success_rate": 1.0,
+          "mean_steps": 117.0
+        }
+      },
+      "by_shift": {
+        "0.15": {
+          "cases": 3,
+          "status_counts": {
+            "success": 1,
+            "failure": 2
+          },
+          "valid_completed": 3,
+          "successes": 1,
+          "success_rate": 0.3333333333333333,
+          "mean_steps": 252.33333333333334
+        },
+        "0.20": {
+          "cases": 2,
+          "status_counts": {
+            "failure": 2
+          },
+          "valid_completed": 2,
+          "successes": 0,
+          "success_rate": 0.0,
+          "mean_steps": 320.0
+        }
+      },
+      "reasons": {},
+      "timings_s": {
+        "reset": 91.10641916500003,
+        "inference": 47.21681652400139,
+        "fsm": 0.0,
+        "map": 0.0,
+        "planning": 0.0,
+        "simulation": 376.5014844429995,
+        "total": 515.256810202
+      },
+      "counters": {
+        "candidates": 0,
+        "simulated_steps": 0,
+        "fallbacks": 0,
+        "violations": 0
+      },
+      "weighting": {
+        "success_rate": "every valid completed case equally",
+        "task_weighted_success_rate": "every task with a completed case equally"
+      }
+    }
+  },
+  "paired": [],
+  "finished_utc": "2026-12-08T20:22:40+00:00",
+  "ledger_sha256": "8f4e9c2076065e7f0a943445da7774f24452fe8018f55d593273eecaf2407344"
+}

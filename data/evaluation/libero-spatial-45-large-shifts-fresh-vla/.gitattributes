@@ -1,0 +1,3 @@
+# Preserve the exact bytes exported by Colab.
+/fresh_vla/** -text !eol
+/cases.json -text !eol

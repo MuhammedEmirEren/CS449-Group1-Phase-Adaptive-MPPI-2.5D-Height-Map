@@ -1,0 +1,17 @@
+[robosuite WARNING] No private macro file found! (__init__.py:7)
+WARNING:robosuite_logs:No private macro file found!
+[robosuite WARNING] It is recommended to use a private macro file (__init__.py:8)
+WARNING:robosuite_logs:It is recommended to use a private macro file
+[robosuite WARNING] To setup, run: python /content/cs449_sim_py312/venv/lib/python3.12/site-packages/robosuite/scripts/setup_macros.py (__init__.py:9)
+WARNING:robosuite_logs:To setup, run: python /content/cs449_sim_py312/venv/lib/python3.12/site-packages/robosuite/scripts/setup_macros.py
+Creating LIBERO envs | suites=['libero_spatial'] | n_envs(per task)=1 | init_states=True
+Restricting to task_ids=[0]
+[info] using task orders [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+Built vec env | suite=libero_spatial | task_id=0 | n_envs=1
+Local assets not found. Downloading from HuggingFace Hub...
+Assets already downloaded at /root/.cache/libero/assets
+Verified /content/drive/MyDrive/CS449/benchmarks/shift-15-20cm/fresh_vla/task00/videos/fresh_vla/task00_init000_seed0_coordinated_layout_x-0.15.mp4
+Verified /content/drive/MyDrive/CS449/benchmarks/shift-15-20cm/fresh_vla/task00/videos/fresh_vla/task00_init000_seed0_coordinated_layout_x-0.20.mp4
+Verified /content/drive/MyDrive/CS449/benchmarks/shift-15-20cm/fresh_vla/task00/videos/fresh_vla/task00_init000_seed0_coordinated_layout_y+0.15.mp4
+Verified /content/drive/MyDrive/CS449/benchmarks/shift-15-20cm/fresh_vla/task00/videos/fresh_vla/task00_init000_seed0_coordinated_layout_y+0.20.mp4
+4 completed trials selected for video.
