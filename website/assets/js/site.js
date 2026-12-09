@@ -365,7 +365,7 @@ function navHighlight() {
 
 main().catch((err) => {
   console.error(err);
-  const box = el("p", { class: "note-banner bad" }, `Some content could not be loaded (${err.message}). Build the site with scripts/website/build_site.py.`);
+  const box = el("p", { class: "note-banner bad", role: "alert" }, "Some project content could not load. Reload the page to try again.");
   document.querySelector(".title").append(box);
 });
 

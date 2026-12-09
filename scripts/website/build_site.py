@@ -457,10 +457,31 @@ def results(groups):
 
 # ---------------------------------------------------------------- build
 
+def version_scripts(out):
+    """Keep the HTML and its JavaScript modules from the same deployment."""
+    scripts = out / "assets" / "js"
+    files = sorted(scripts.glob("*.js"))
+    digest = hashlib.sha256()
+    for script in files:
+        digest.update(script.name.encode("utf-8"))
+        digest.update(hashlib.sha256(script.read_bytes()).digest())
+    version = digest.hexdigest()[:12]
+    versioned = scripts / version
+    versioned.mkdir()
+    for script in files:
+        shutil.copyfile(script, versioned / script.name)
+
+    for page, entry in (("index.html", "site.js"), ("explorer/index.html", "explorer.js")):
+        path = out / page
+        html = path.read_text(encoding="utf-8")
+        path.write_text(html.replace(f'assets/js/{entry}"', f'assets/js/{version}/{entry}"'), encoding="utf-8")
+
+
 def build(out):
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(SOURCE, out, ignore=shutil.ignore_patterns("_site", "README.md", "*.py"))
+    version_scripts(out)
     (out / ".nojekyll").write_text("", encoding="utf-8")
     groups = collect()
     catalog_cases, trace_count, video_count, media_bytes = [], 0, 0, 0
