@@ -1,0 +1,13 @@
+{
+  "finished_utc": "2026-12-09T08:31:28+00:00",
+  "initial_state_arrays_match": true,
+  "original_reset_hash": "a6a20f2dc2c5f31e9e83a320364628c080a6fc73403a63c77733595209ba40d3",
+  "reset_hash_equal": false,
+  "sha256": {
+    "ledger.jsonl": "7203bdbfd54b346c9720553a9bf9e8e8877e5b64f51014baf2cb7d0b3e1bf87b",
+    "run.json": "559beea8213316d1e2e19deda38fb44c1816acd231d16acb094e9c00ef654602",
+    "summary.json": "ddc90ce60f204f29c026b08b00dd8d6a781cab9c464042aab9b7150998957353",
+    "traces/gemini_decision_1/task00_init000_seed0_coordinated_layout_y+0.05.npz": "10f8f3489eafc6615cbbad759aa08ab4e2c1250540839163b7d6ce01ed69fe03"
+  },
+  "tolerance": 1e-07
+}

@@ -1,0 +1,19 @@
+{
+  "case": {
+    "init_state_idx": 0,
+    "seed": 0,
+    "suite": "libero_spatial",
+    "task_id": 6,
+    "variant_id": "object_only/y-0.05"
+  },
+  "gemini_reset_hash": "47254100b6c33e64b0e1215022355a1c6d30780052f5e044228d2f4c0b0e94d1",
+  "max_abs_reset_delta": {
+    "bowl_pose_wxyz": 7.771561172376096e-16,
+    "ee_quat_xyzw": 7.771561172376096e-16,
+    "ee_xyz": 4.440892098500626e-16,
+    "gripper_qpos": 0.0,
+    "plate_pose_wxyz": 3.3306690738754696e-16
+  },
+  "rule_reset_hash": "8584e8092d8d24fd1f2c88835512d64e4ff8acd6dd315fb13eade13e2353a365",
+  "tolerance": 1e-07
+}
