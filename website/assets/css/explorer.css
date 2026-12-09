@@ -1,5 +1,21 @@
 /* Experiment explorer layout. */
 .explorer { font-size: 15px; }
+.explorer:has(.ex-welcome[open]) { overflow: hidden; }
+.ex-welcome {
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: clamp(20px, 5vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 18%);
+}
+.ex-welcome::backdrop { background: rgb(32 36 40 / 55%); }
+.ex-welcome h2 { font-family: var(--serif); margin-bottom: .75rem; }
+.ex-welcome p:last-child { margin-bottom: 0; }
+.ex-welcome form { display: flex; justify-content: flex-end; margin-top: 1.25rem; }
+
 .ex-layout { display: grid; grid-template-columns: 330px 1fr; min-height: calc(100vh - 49px); }
 .ex-side { border-right: 1px solid var(--line); background: var(--bg-2); padding: 18px 16px; position: sticky; top: 49px; height: calc(100vh - 49px); overflow-y: auto; }
 .ex-title { font-size: 1.25rem; margin: 0 0 .3rem; }

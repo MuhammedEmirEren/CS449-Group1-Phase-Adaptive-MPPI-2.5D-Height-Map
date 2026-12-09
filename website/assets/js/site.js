@@ -330,12 +330,6 @@ function resources(config) {
   }
   list.append(el("li", {}, "Reproduction: ", el("code", {}, "docs/setup/benchmark_runs.md"), " in the repository; this site is rebuilt with ",
     el("code", {}, "python scripts/website/build_site.py"), "."));
-  document.getElementById("bibtex").textContent = `@misc{cs449group1_2026_phase_adaptive_mppi,
-  title  = {${config.title}},
-  author = {${config.authors.join(" and ")}},
-  note   = {CS449 course research project, Bilkent University},
-  year   = {2026}
-}`;
 }
 
 function renderMath() {

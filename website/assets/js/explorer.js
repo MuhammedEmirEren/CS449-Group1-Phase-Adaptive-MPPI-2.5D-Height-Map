@@ -32,6 +32,10 @@ function loadTrace(path) {
 // ---------- catalog, filters and case list ----------
 
 async function init() {
+  const welcome = $("ex-welcome");
+  welcome.addEventListener("close", () => $("f-group").focus());
+  welcome.showModal();
+
   try {
     S.catalog = await loadJSON("data/catalog.json");
   } catch (err) {
@@ -289,7 +293,7 @@ function bindTransport() {
     for (const v of [S.p?.video, S.c?.video]) if (v) v.playbackRate = S.speed;
   });
   document.addEventListener("keydown", (e) => {
-    if (!S.p || ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName) || e.target.closest?.(".case-list")) return;
+    if (!S.p || ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName) || e.target.closest?.(".case-list, dialog")) return;
     if (e.key === " ") { e.preventDefault(); S.playing ? stop() : play(); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); stop(); seek(S.i - 1); }
     else if (e.key === "ArrowRight") { e.preventDefault(); stop(); seek(S.i + 1); }

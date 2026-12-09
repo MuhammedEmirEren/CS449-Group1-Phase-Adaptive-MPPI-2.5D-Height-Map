@@ -158,7 +158,6 @@ details > :not(summary) { margin-left: 18px; }
 .slider-fig input[type="range"] { width: 100%; accent-color: var(--accent); }
 .refs { padding-left: 1.4rem; font-size: .93rem; }
 .refs li { margin-bottom: .5rem; }
-pre.bib { background: var(--bg-2); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: .82rem; }
 footer { border-top: 1px solid var(--line); color: var(--ink-2); font-size: .85rem; padding: 28px 20px 48px; text-align: center; }
 .btn { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .88rem; padding: 6px 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; text-decoration: none; }
 .btn:hover { border-color: var(--ink-2); }
