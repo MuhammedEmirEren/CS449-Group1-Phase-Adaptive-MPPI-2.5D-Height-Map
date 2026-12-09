@@ -1,5 +1,7 @@
-# VLA configuration
+# OpenVLA-OFT configuration
 
-model.json preserves the earlier exact Spatial checkpoint/normalization identity. nominal.json sets the pilot task/init/seed, cap, frequency and recording choices. source_revisions.json pins public source checkouts for fresh Colab setup; historical unrecorded branch SHAs are not reconstructed.
+[`model.json`](model.json) pins the frozen Spatial checkpoint and normalization key. [`source_revisions.json`](source_revisions.json) pins the public source checkouts used by Colab.
 
-Current collection defaults select all ten task IDs, init indices 0/1/2 and seed 0, with lossless camera arrays and full scene data enabled. A task-0-only pilot is optional.
+[`nominal.json`](nominal.json) sets the action cap, control rate, camera and scene recording options, and collection cases. The default collection covers all ten LIBERO-Spatial tasks, initializations 0, 1, and 2, with seed 0. The same frozen checkpoint powers the fresh-policy benchmarks.
+
+[Colab setup](../../docs/setup/colab.md) · [Recorded dataset](../../docs/setup/nominal_dataset.md)

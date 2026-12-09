@@ -1,225 +1,76 @@
-# CS449 Group 1: Phase-Adaptive MPPI with 2.5D Height-Map Costs
+# Phase-Adaptive MPPI with 2.5D Height-Map Costs
 
-Adapt successful frozen OpenVLA-OFT trajectories to controlled LIBERO-Spatial
-scene shifts, using manipulation phases to restrict MPPI perturbations and a
-2.5D height map to penalize insufficient clearance. Compare against fresh
-OpenVLA-OFT and full continuous-arm MPPI on the same cases.
+**Ata Eren Kılıç, Muhammed Emir Eren, Serdar Kara, Sude Ergün, and Yusuf Yiğit Korkmaz**
 
-**Current status:** the first Colab collection is imported and audited: 30 episodes,
-28 original task successes and 26 strictly replay-verified references. Task 5 init 2
-is additionally available through an explicit provisional MPPI-development opt-in.
-See [the dataset record](data/manifests/20261019T210917210892Z/README.md).
-Task 7 has reached native LIBERO success in a local MPPI trial with a +5 cm
-goal shift. See the [single-case trajectory inspector](docs/setup/inspect_case.md)
-to run and review selected scenes.
+Bilkent University · CS449 · Fall 2026
 
-2.5D height maps and phase-aware clearance features are implemented and validated
-offline on all 30 recorded episodes; see [the height-map contract](docs/architecture/heightmaps.md)
-and [its validation record](docs/reports/heightmaps/acceptance.md).
+Move the plate ten centimetres and a robot replaying a successful demonstration still puts the bowl where the plate used to be. Move the bowl and the same demonstration can miss the grasp. This project adapts recorded OpenVLA-OFT trajectories to those changes in **LIBERO-Spatial**. It uses the robot's current manipulation phase to decide which parts of the motion to adjust.
 
-Portable phase contracts, configuration validation, a composition facade and
-an all-case audit runner are implemented. The local evaluator uses live phase
-providers and current scene geometry. See [phase integration](docs/setup/phase_integration.md)
-and [its validation record](docs/reports/phases/acceptance.md).
+[Project website](https://muhammedemireren.github.io/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map/) · [Experiment explorer](https://muhammedemireren.github.io/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map/explorer/) · [Final project video](https://muhammedemireren.github.io/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map/#video)
 
-## Start here
+## How the controller works
 
-1. Read [the implementation roadmap](work_packages/README.md).
-2. Read [step 1](work_packages/01_vla_setup_and_nominal_trajectory_recording/README.md)
-   and [the Colab run guide](docs/setup/colab.md).
-3. Upload `notebooks/01_nominal_trajectory_recording.ipynb` to Google Colab.
-   Defaults cover all ten Spatial tasks, init states 0/1/2, seed 0, with full data.
-   A task-0-only pilot is optional. Use the same BF16-capable GPU class
-   as the previous working experiment; A100 is the intended first run.
-4. Download the complete run bundle, including failures and replay reports.
-   Load its public NPZ/JSON traces locally before implementing the FSM.
-5. Use [the study guide](docs/presentation/README.md) for presentation preparation.
+1. **Record a reference.** Frozen OpenVLA-OFT completes the task in the original scene. We save the executable commands, robot and object states, camera views, and simulator snapshots.
+2. **Track progress in the shifted scene.** A finite-state machine uses geometry and gripper measurements to detect phases such as approach, grasp, lift, transport, and placement. It aligns the live motion with the corresponding part of the reference.
+3. **Sample corrections for the active phase.** Model Predictive Path Integral (MPPI) control predicts candidate motions in isolated MuJoCo rollouts. The action mask allows, for example, vertical corrections during lift and horizontal corrections during transport while retaining nominal rotation and gripper commands.
+4. **Score clearance and replan.** A world-frame 2.5D height map gives the top occupied height in each cell so the controller can score clearance for the gripper and carried bowl. MPPI also scores target progress, smoothness, and deviation from the demonstration. It executes one action, observes the result, and replans.
 
-## Run the local inspector UI
+The conference presentation shows a bowl moved 5 cm in Task 3 and a plate moved 10 cm in Task 9. Both baselines fail on those two examples, and phase-adaptive MPPI completes both. [Conference presentation](docs/presentation/media/cs449-phase-adaptive-mppi-conference.mp4) · [English captions](docs/presentation/media/cs449-phase-adaptive-mppi-conference.vtt) · [Video walkthrough](docs/presentation/README.md) · [Architecture](docs/architecture/README.md)
 
-Use the setup and launch commands for your platform. To run new cases, install
-the simulator and [download the nominal dataset with Git LFS](#download-the-recorded-dataset).
-The inspector runs the simulation locally with cached OpenVLA actions.
+## Evaluation
 
-| Platform | How to use the inspector |
-| --- | --- |
-| Windows with WSL 2 | Run new cases in Ubuntu, then open the UI in your Windows browser. [Windows with WSL 2](docs/setup/inspect_case.md#windows-with-wsl-2) |
-| Native Windows PowerShell | Open completed recordings shared by a teammate. For new runs, use WSL 2. [Native Windows setup](docs/setup/inspect_case.md#native-windows-review-saved-recordings) |
-| Ubuntu Linux | Install the pinned Linux simulator and run the launcher from Bash. [Ubuntu setup](docs/setup/inspect_case.md#ubuntu-linux-and-wsl-runtime) |
-| Apple Silicon Mac | Install the simulator in a native Python 3.12 environment and run with CGL. [macOS setup](docs/setup/inspect_case.md#apple-silicon-macos) |
-| Intel Mac | Run new cases in an Ubuntu VM or on a Linux machine. [Intel Mac notes](docs/setup/inspect_case.md#intel-macs) |
+Each method starts from the same frozen case. **Nominal replay** executes saved actions open-loop. **Fresh OpenVLA-OFT** predicts new actions from the shifted scene. **Selective MPPI** uses a readiness rule or a Gemini selector to decide when to spend compute on replanning.
 
-### Inspect a case
+| Method | 5–10 cm shifts | 15–20 cm shifts |
+| --- | ---: | ---: |
+| Nominal VLA replay | 9/108 (8.3%) | 0/45 (0.0%) |
+| Fresh OpenVLA-OFT | 78/108 (72.2%) | 5/45 (11.1%) |
+| Phase-adaptive MPPI | **106/108 (98.1%)** | **41/45 (91.1%)** |
+| Readiness-based selective MPPI | 100/108 (92.6%) | 39/45 (86.7%) |
+| Gemini-selective MPPI | 102/108 (94.4%) | 39/45 (86.7%) |
 
-After setup, launch from the repository root.
+Success uses LIBERO's native predicate. The 108-case set contains ten Task 5 cases with a provisional reference and seven Task 7 cases scored after controller retuning. Task 4 was excluded because the top-height map cannot represent the free space inside the drawer. The controller uses simulator geometry and contacts. [Evaluation protocol and limitations](docs/presentation/evaluation_results.md) · [Published results](https://muhammedemireren.github.io/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map/#results)
 
-```powershell
-# Windows PowerShell, using WSL 2 for simulation
-wsl -d Ubuntu-22.04 -- bash scripts/run_local_libero.sh scripts/inspect_case.py --camera-free-worker
-```
+A separate set of 45 difficult **5–10 cm** cases tests six-axis full-space MPPI, warm starting, reference dependence, alignment, cost terms, and sample budgets. Those 45 cases are drawn from the original benchmark. [Full-space comparison](data/evaluation/libero-spatial-108-full-space/README.md) · [Published ablations](https://muhammedemireren.github.io/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map/#ablations)
+
+The warm-start rerun succeeded on 40/45 cases. Removing the height map and clearance cost raised the count to 43/45, and removing the nominal-deviation cost raised it to 42/45. Both ablations retained all 40 warm-start successes. [Cost ablation guide](docs/setup/cost_ablations.md)
+
+## Reproduce or inspect a run
+
+- **Browse existing results.** The [experiment explorer](https://muhammedemireren.github.io/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map/explorer/) shows saved trials, videos, and trajectory traces.
+- **Run a local case.** Install the compatible LIBERO runtime and fetch the nominal dataset with Git LFS. The [inspector guide](docs/setup/inspect_case.md) covers Ubuntu, WSL 2, Apple Silicon, and saved-recording review on native Windows.
+- **Run a benchmark.** Collect fresh OpenVLA-OFT runs in Colab and run replay and MPPI in the local simulator. Both use the frozen case lists. [Benchmark workflow](docs/setup/benchmark_runs.md) · [Notebooks](notebooks/README.md)
+
+On Ubuntu or WSL 2, launch the local inspector from the repository root. Then open [http://127.0.0.1:8765](http://127.0.0.1:8765) and choose a task, initialization, seed, variant, and method.
 
 ```bash
-# Ubuntu terminal, including Ubuntu under WSL
 bash scripts/run_local_libero.sh scripts/inspect_case.py --camera-free-worker
-
-# Apple Silicon macOS terminal
-MUJOCO_GL=cgl .venv-libero/bin/python scripts/inspect_case.py --camera-free-worker
 ```
 
-Leave the launch terminal open and visit [http://127.0.0.1:8765](http://127.0.0.1:8765).
-If port 8765 is already in use, append `--port 8766` and open port 8766 instead.
-Press **Ctrl+C** in the terminal to shut down the inspector.
+### Local core environment
 
-1. Pick a **Task**, **Initial state**, **Seed**, and **Variant**.
-2. Choose **Phase-adaptive MPPI** to run the controller or **VLA replay → MPPI**
-   to compare it with the cached nominal actions on the same scene.
-3. Click **Run selected case**. Use **Phase timeline** to inspect the annotated
-   video, active action mask, planner diagnostics, and phase path on the height map.
-   Saved recordings appear under **Recent runs** and in `outputs/inspection/`.
+Use Python 3.10 or later for portable trace analysis, plotting, and unit tests. Run these commands from the repository root on Linux or macOS.
 
-To reproduce the verified shifted run, select **Task 0**, **Initial state 0**,
-**Seed 0**, and **Coordinated layout · X +10 cm**. Set **Samples (K)** to 32,
-**Horizon (H)** to 8, and **CPU rollouts** to 8 workers. In **Advanced tuning**,
-set the goal cost weight to 5 and the **APPROACH** dx, dy, dz noise to 0.10,
-0.10, and 0.25. Keep the full step limit. **Render MPPI video after planning**
-defers video capture until the executed trajectory is available.
-
-See [the inspector guide](docs/setup/inspect_case.md) for the output files,
-tuning controls, and command-line use.
-
-## Download the recorded dataset
-
-The complete collection is shared through Git LFS: all 30 episodes, about 1.71 GiB.
-Install Git with Git LFS, then run:
-
-```powershell
-git lfs install
-git clone https://github.com/MuhammedEmirEren/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map.git cs449
-cd cs449
-git lfs pull
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e ".[dev,plots]"
+.venv/bin/python -m pytest
 ```
 
-For an existing checkout, run these commands from the repository root:
+On Windows, create the environment with `python -m venv .venv` and use `.venv\Scripts\python` for the other commands.
 
-```powershell
-git pull --ff-only
-git lfs install
-git lfs pull
-```
+### Download the recorded dataset
 
-The extracted files appear under `data/nominal/20261019T210917210892Z/`.
-After installing the [local core environment](#local-core-environment), verify them:
+After installing Git LFS, run `git lfs install` and `git lfs pull` to fetch the approximately 1.71 GiB nominal collection. Run `python scripts/verify_nominal_data.py` with the project environment to verify all 470 files. [Dataset and setup](data/README.md)
 
-```powershell
-.venv\Scripts\python scripts/verify_nominal_data.py
-```
+## Repository guide
 
-On Linux or macOS, run `.venv/bin/python scripts/verify_nominal_data.py`.
-
-Expect `passed: true` and `verified_files: 470`. No ZIP or Colab session is needed
-to download the existing collection. See
-[teammate setup](docs/setup/nominal_dataset.md#get-the-data-as-a-teammate) and
-[using the registered references](docs/setup/nominal_dataset.md) for loader examples,
-including the task-5 provisional policy. Successful references stay tied to their
-exact task/init/seed; missing cases are not replaced with a different initialization.
-
-Step 1 runs in **Google Colab**, as in the earlier project. The local core
-environment covers trajectory loading, tests and plotting. Use the
-[inspector setup](#run-the-local-inspector-ui) for live LIBERO execution.
-
-## Five work packages
-
-| Step | Folder | Owners from proposal | Main handoff |
-| --- | --- | --- | --- |
-| 1 | [VLA and nominal trajectories](work_packages/01_vla_setup_and_nominal_trajectory_recording/README.md) | Emir, Ata | Frozen baseline, synchronized successful and failed traces |
-| 2 | [Scene variations and environment](work_packages/02_scene_variations_and_environment_integration/README.md) | Yiğit, Serdar | Valid cases, repeatable reset, common evaluation |
-| 3 | [FSM and action masks](work_packages/03_manipulation_fsm_and_phase_action_masks/README.md) | Sude, Ata, Emir | Live phase, target, perturbation mask |
-| 4 | [Height maps and clearance](work_packages/04_2.5d_height_maps_and_clearance_costs/README.md) | Serdar, Yiğit | Current geometry grid, footprint clearance costs (implemented offline) |
-| 5 | [Phase-adaptive and full-space MPPI](work_packages/05_phase_adaptive_and_full_space_mppi/README.md) | Emir, Ata, Sude | Paired controllers, evaluation and plots |
-
-## Repository map
-
-| Path | Purpose |
+| Location | Contents |
 | --- | --- |
-| `work_packages/` | What to implement, dependencies, acceptance gates and study notes |
-| `src/phase_mppi/` | Shared contracts and trajectory IO; reserved module boundaries |
-| `notebooks/` | Generated, self-contained Colab step-1 notebook |
-| `scripts/` | Notebook builder and environment inspection |
-| `configs/` | Model identity, nominal-run settings and future component configs |
-| `docs/` | Architecture, setup, source provenance and presentation preparation |
-| `data/` | Reproducibility manifests and the complete nominal collection using Git LFS |
-| `outputs/` | Local videos, figures and metrics, ignored except README files |
-| `tests/` | Meaningful IO/alignment, recording and notebook-packaging checks |
-| `third_party/` | Minimal earlier environment/worker/state adapters with file hashes |
-| `experiments/` | Reproducible experiment protocols and result claims |
-
-## Local core environment
-
-Use Python 3.10+ (3.12 used for initialization checks):
-
-```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -e ".[dev,plots]"
-.venv\Scripts\python -m pytest
-.venv\Scripts\python scripts/build_nominal_notebook.py --check
-```
-
-On Linux or macOS, create the environment with `python3 -m venv .venv` and
-use `.venv/bin/python` for the remaining commands.
-
-The Colab environment is intentionally separate: the notebook preserves the
-previous project's Python 3.10 OFT child environment, Torch 2.8/cu128 pins,
-custom Transformers fork, Pillow preservation and Protobuf/W&B fixes.
-See [dependency provenance](docs/setup/dependencies.md).
-
-## Phase-adaptive MPPI core
-
-For experiments, see [Colab VLA and local LIBERO benchmark runs](docs/setup/benchmark_runs.md).
-The inspector's **15–20 cm evaluation** tab uses the separate
-[large-shift Colab notebook and workflow](docs/setup/benchmark_runs.md#1520-cm-evaluation).
-The shared evaluator can collect local nominal replay and phase-adaptive MPPI,
-then pair their case results with the fresh VLA runs from Colab.
-
-The separate [Selective Phase-Adaptive MPPI experiment](docs/setup/selective_mppi.md)
-monitors guarded reference replay and activates MPPI only in phases where the
-live detector requests adaptation.
-
-Two [MPPI cost ablations](docs/setup/cost_ablations.md) run on the 45 full-space
-hard cases. One removes the height map and clearance cost, and the other removes
-the nominal-deviation cost. Each has its own inspector tab. The warm-start rerun
-succeeds on 40 of 45 cases; without the height map, 43; without the nominal cost, 42.
-Neither ablation loses a case that the warm-start rerun solves.
-
-The [core controller](src/phase_mppi/controllers/README.md) implements masked
-Gaussian sampling, normalized task/map costs, stable weighted updates and
-one-action receding-horizon corrections. The local evaluator connects it to the
-live phase, alignment, mask and height-map providers. Candidate predictions run
-in a separate LIBERO simulator after an isolation preflight. The evaluator also
-supports a [six-axis MPPI timing comparison](docs/setup/benchmark_runs.md#six-axis-mppi-timing-on-510-cm-shifts).
-
-Read [the walkthrough](docs/setup/mppi.md) or open
-[the small diagnostic notebook](notebooks/05_phase_adaptive_mppi.ipynb). With the
-local environment and Git LFS data, run:
-
-```powershell
-.venv\Scripts\python scripts/check_mppi_core.py --task 0 --output outputs/mppi/task0_check
-```
-
-This is a real-reference/map interface check with a kinematic predictor, not a
-robot task-success measurement. Use a fresh output path for each run.
-
-## Scientific contract
-
-Case key: `(libero_spatial, task_id, init_state_idx, seed, variant_id)`.
-`state[t] --action[t]--> state[t+1]`; world positions are in metres.
-Only official LIBERO success counts. Fresh VLA uses new images on every varied
-scene; cached open-loop replay is a separate diagnostic. Failed runs stay in
-the ledger, invalid variants have reasons, and nominal-cache coverage is reported.
-OpenVLA stays frozen; costs are manually selected. The previous project's
-RoboMeter training/reward work is background, outside this proposal's method.
-
-See [shared interfaces](docs/architecture/contracts.md),
-[the saved-data inventory](docs/architecture/recorded_data.md),
-[source documents](docs/sources/README.md), and
-[initialization evidence](docs/setup/initialization.md).
-
+| [Source](src/phase_mppi/README.md) | Recording, scene variation, phase tracking, height maps, MPPI, and paired evaluation |
+| [Work packages](work_packages/README.md) | What each of the five project components delivers, with validation evidence |
+| [Configuration](configs/README.md) | Model, runtime, scene, phase, height-map, and controller settings |
+| [Data](data/README.md) | Nominal episodes, frozen manifests, and benchmark archives |
+| [Scripts](scripts/README.md) and [notebooks](notebooks/README.md) | Local inspection, validation, evaluation, and Colab inference |
+| [Documentation](docs/README.md) | Architecture, reproduction guides, presentation, and proposal |
+| [Tests](tests/README.md) | Portable checks and native LIBERO tests |

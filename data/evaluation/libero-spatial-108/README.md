@@ -1,39 +1,26 @@
-# LIBERO-Spatial evaluation data
+# LIBERO-Spatial benchmark on 108 matched 5–10 cm shifts
 
-The final comparison contains 108 matched shifted cases and 324 completed
-trials across nominal replay, fresh OpenVLA-OFT, and phase-adaptive MPPI.
-The 108 cases include the 10 provisional-reference Task 5 trials. The final
-MPPI outcomes use the seven tuned Task 7 reruns.
+This archive compares three methods on 108 shifted LIBERO-Spatial scenes, for 324 completed trials. Nominal replay executes the stored commands. Fresh OpenVLA-OFT responds to observations of the shifted scene. Phase-adaptive MPPI uses the nominal trajectory as a reference and replans from the current simulator state.
 
-| Method | Successes |
+| Method | Native successes |
 | --- | ---: |
-| Nominal VLA replay | 9/108 |
-| Fresh OpenVLA-OFT | 78/108 |
-| Phase-adaptive MPPI | 106/108 |
+| Nominal VLA replay | 9/108 (8.3%) |
+| Fresh OpenVLA-OFT | 78/108 (72.2%) |
+| Phase-adaptive MPPI | 106/108 (98.1%) |
 
-| File | Contents |
+The scored set includes ten Task 5 cases using a provisional reference and the seven tuned Task 7 reruns. The archive retains the original Task 7 outcomes and 13 fresh OpenVLA-OFT successes deferred during case selection. [Evaluation protocol and limitations](../../../docs/presentation/evaluation_results.md)
+
+## Saved artifacts
+
+| Artifact | Contents |
 | --- | --- |
-| [`ledger.csv`](ledger.csv) | Per-trial outcomes, step counts, and timings for spreadsheets |
-| [`ledger.jsonl`](ledger.jsonl) | Complete evaluation records with reset, reference, and planning metadata |
-| [`summary.json`](summary.json) | Results, paired comparisons, selection criteria, and settings by case |
-| [`configs/`](configs/) | Each of the three MPPI configurations used in the final comparison |
-| [`traces/`](traces/) | One compact NumPy trace per method and case |
-| [`heightmaps/`](heightmaps/) | Reset height maps and grid metadata for the two video comparisons |
-| [`audit/`](audit/) | The seven original Task 7 MPPI results and the 13 deferred fresh OpenVLA results, with their traces |
-| [`checksums.json`](checksums.json) | Byte sizes and SHA-256 hashes for the evaluation artifacts |
+| [CSV ledger](ledger.csv) and [JSONL ledger](ledger.jsonl) | Outcomes, steps, timing, reset and reference identity, and planning metadata |
+| [Summary](summary.json) and [configurations](configs/) | Case selection, paired comparisons, and the three controller configurations used |
+| [Trajectory traces](traces/) | One compact NumPy trace per method and case |
+| [Height maps](heightmaps/) | Reset maps and grid metadata for the two video demonstrations |
+| [Audit runs](audit/) | Original Task 7 MPPI and deferred fresh OpenVLA-OFT outcomes and traces |
+| [Checksums](checksums.json) | Artifact byte sizes and SHA-256 hashes |
 
-Load trace and map arrays with `numpy.load(path, allow_pickle=False)`. Trace
-arrays ending in `pose_wxyz` store world-frame object position followed by a
-quaternion. `ee_xyz` stores world-frame gripper position in meters. There is
-one state before the first action and one per executed action thereafter.
-`action_phase[i]` describes the action that moves the simulator from state
-`i` to state `i + 1`. The phase array is empty of labels for the baselines.
+Read arrays with `numpy.load(path, allow_pickle=False)`. `ee_xyz` stores world-frame gripper positions in metres. Arrays ending in `pose_wxyz` store world-frame position followed by a WXYZ quaternion. The trace has an initial state and one state after each executed action. `action_phase[i]` describes the action taking state `i` to state `i + 1`. The baseline traces leave these labels unassigned.
 
-The reset maps store occupied world-frame height at each XY cell. The matching
-JSON includes the grid origin, spacing, and table height. The video overlays
-gripper and bowl positions using the reset map for each scene as a shared
-background.
-
-The [evaluation section](../../../docs/presentation/evaluation_results.md)
-explains the case selection, the Task 7 tuning, and where the two MPPI failures
-occurred.
+Each map stores the top occupied world height per XY cell. Its metadata identifies the origin, spacing, and table height. The [presentation](../../../docs/presentation/README.md) uses the same reset map as a background for the gripper and bowl paths of the compared methods.

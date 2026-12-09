@@ -1,3 +1,11 @@
-# Minimal historical adapter bundle
+# Legacy adapter bundle
 
-provenance.json records original files and SHA-256 hashes. robometer_mppi/libero contains environment and repository snapshot code; robometer_mppi/openvla contains persistent worker/client; task0_trial/state.py adds sensor-cache/controller restoration. Only namespace initializers are new; the historic namespace is import compatibility.
+The nominal recorder and native rollout backend depend on simulator features that must match the original recording environment. This directory preserves the relevant LIBERO environment and snapshot adapters, the persistent OpenVLA-OFT worker, and a supplemental snapshot extension.
+
+| Component | Role |
+| --- | --- |
+| [LIBERO adapters](robometer_mppi/libero/README.md) | Cameras, proprioception, action bounds, and simulator snapshots |
+| [OpenVLA-OFT adapters](robometer_mppi/openvla/README.md) | Model process and conversion to executable actions |
+| [Snapshot extension](task0_trial/README.md) | Additional controller, sensor, and observation-cache state |
+
+[File origins and checksums](provenance.json)

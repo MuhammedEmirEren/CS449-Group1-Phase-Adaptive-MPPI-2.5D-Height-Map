@@ -1,5 +1,7 @@
-# Environment integration
+# LIBERO environment and scene variants
 
-The nominal runtime resolves installed task IDs, validates seven-action relative OSC semantics, selects fixed init states, reads poses/contact and checks repeated resets. `variants.py` (portable) defines variant IDs, families, movable groups and language relations; `cases.py` implements `reset_case`, `apply_variant`, `validate_variant` and the read-only `WorldState` in the live simulator. See [the contract](../../../docs/architecture/variants.md). Candidate-rollout isolation lives in `controllers/simulator.py`; its strict live tests on a shifted scene are in `tests/test_evaluation_live.py`. The paired evaluator is in `evaluation/`.
+[`nominal.py`](nominal.py) resolves the installed task, checks the relative seven-coordinate controller interface, and resets to the selected initialization. [`variants.py`](variants.py) defines shift families and their semantics. [`cases.py`](cases.py) applies a shift, settles the scene, checks validity, and exposes the resulting world state.
 
-archive.py additionally saves compiled scene geometry, per-state world transforms, contacts and complete runtime snapshots for the nominal collection.
+[`archive.py`](archive.py) records compiled collision geometry, per-state world transforms, contacts, and full simulator snapshots. The [paired evaluator](../evaluation/README.md) uses fixed resets, and the [controller simulator](../controllers/simulator.py) isolates hypothetical candidate rollouts from the live episode.
+
+[Scene variation and reset contract](../../../docs/architecture/variants.md) · [Recorded data format](../../../docs/architecture/recorded_data.md)

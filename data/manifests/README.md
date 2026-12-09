@@ -1,11 +1,9 @@
-# Frozen case manifests
+# Dataset and case manifests
 
-Versioned small manifests describe actual nominal runs: archive/file hashes,
-original outcomes, runtime identity, local validation and exact reference choices.
-The first imported collection is [20261019T210917210892Z](20261019T210917210892Z/README.md).
-The complete first collection is shared under `data/nominal/` using Git LFS for
-large files. Other run directories remain ignored until explicitly registered.
+| Manifest | What it records |
+| --- | --- |
+| [Nominal collection](20261019T210917210892Z/README.md) | File hashes, model and runtime identity, attempt outcomes, replay checks, and exact-case references |
+| [Scene variants](variants/README.md) | Requested and realized shifts, validity reasons, poses, reset identities, and frozen candidate lists |
+| [Phase development](phases/README.md) | The selected cases for phase calibration, consistency checks, and pilot requests |
 
-Step-2 [variant manifests](variants/README.md) freeze requested/realized scene shifts
-and validity reasons; paired evaluation cases will build on them. Nominal coverage and provisional
-development availability are distinct; keep original success/replay labels intact.
+The [nominal archive](../nominal/README.md) supplies the recording files through Git LFS. The [evaluation data guide](../README.md) links the measured benchmark outcomes.

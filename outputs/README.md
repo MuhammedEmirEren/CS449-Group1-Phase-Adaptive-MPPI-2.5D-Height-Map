@@ -1,3 +1,5 @@
 # Generated outputs
 
-Videos, figures and metrics from actual runs. Generated files are ignored except folder READMEs. Preserve large evidence externally and record its hash/location in an experiment report. Empty folders are not measured results.
+Scripts and the local inspector write run artifacts here. Typical outputs include ledgers, compact trajectory traces, rendered videos, phase timelines, and height-map overlays. Keep each experiment in its own output directory so the saved results match the recorded configuration and case list.
+
+The [data guide](../data/README.md) identifies the versioned benchmark archives. [Figures](figures/README.md) · [Metrics](metrics/README.md) · [Videos](videos/README.md)

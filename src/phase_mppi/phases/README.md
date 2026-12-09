@@ -1,21 +1,10 @@
-# Manipulation phase integration
+# Manipulation phases and reference alignment
 
-`contracts.py` implements immutable, finite, named-frame observations, phase
-decisions, reference alignment, held-object/contact records and outputs.
-`configuration.py` validates versioned configs and their effective task overrides.
-`service.py` provides `FSM.update` as a stateless composition/validation facade
-over explicit PhaseComponents. Episode context is carried in the returned output.
-See [the integration contract](../../../docs/architecture/phases.md).
+The phase system tracks approach, grasp, lift, transport, placement, release, and recovery from recorded or live observations. Its output carries the phase, target, action mask, aligned reference window, held-object geometry, transition reason, and episode context.
 
-`observations.py`, `guards.py`, `targets.py` and `fsm.py` are the live decision
-core. `annotation.py` replays that core over recorded episodes and exports
-labels/events/segments; `alignment.py` maps the live phase to a half-open
-reference segment with a monotonic, bounded cursor; `masks.py` builds
-name-resolved perturbation masks and applies `reference + mask * noise`.
-`providers.build_components` connects these implementations through the shared
-facade. Its recorded observer takes an episode directory and state index;
-`providers.project_observation` accepts an enriched live core observation.
-The adapter preserves planning vetoes, complete JSON-like FSM memory and full
-carried collision geometry. Reference segments are computed in memory with the
-current FSM and configuration from an exact permitted nominal source.
-No online manipulation success is claimed.
+- [Live phase logic](fsm.py) uses [observations](observations.py), [guards](guards.py), and [targets](targets.py) to respond to current object and gripper state.
+- [Annotation](annotation.py) applies the phase logic to saved episodes to label events and reference segments.
+- [Alignment](alignment.py) advances a bounded cursor within the relevant reference segment. [Masks](masks.py) select the coordinates MPPI can perturb.
+- [Providers](providers.py) connect the live and recorded implementations to the [composition service](service.py). [Contracts](contracts.py) and [configuration validation](configuration.py) keep the data and task overrides consistent across them.
+
+[Phase architecture](../../../docs/architecture/phases.md) · [Integration and audit guide](../../../docs/setup/phase_integration.md)

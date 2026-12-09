@@ -1,69 +1,25 @@
-# Presentation preparation
+# Project video and demonstrations
 
-Start with each numbered work-package README's questions, then use the sequence
-below. Distinguish a method hypothesis, implemented code and measured evidence.
+[Watch the 4:45 presentation](media/cs449-phase-adaptive-mppi-conference.mp4) · [English captions](media/cs449-phase-adaptive-mppi-conference.vtt) · [Project website](https://muhammedemireren.github.io/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map/)
 
-For a step-by-step explanation of the implemented contracts, context, reference
-policy, masks and audit statuses, read [understanding phase integration](phase_integration.md).
+The final research video is available on the project website. [Watch the final submission](https://muhammedemireren.github.io/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map/#video)
 
-## Demonstration video
+The video opens with a plate moved 10 cm. Nominal VLA replay still carries the bowl to the original location, and fresh OpenVLA-OFT reaches the step limit. The video then shows how the controller adapts the saved demonstration by detecting the manipulation phase, sampling corrections on selected axes, and scoring clearance with a 2.5D height map.
 
-The 4:45 presentation opens with both VLA baselines on a shifted scene. It
-explains phase-adaptive MPPI, shows the Task 3 and Task 9 demonstrations, and
-compares one matched failure-to-success example from each of the nine covered
-tasks in three groups. It closes with the benchmark, runtime, drawer limitation,
-and side-by-side gripper and bowl trajectories on measured height maps.
-[Video](media/cs449-phase-adaptive-mppi-conference.mp4) · [English captions](media/cs449-phase-adaptive-mppi-conference.vtt)
-
-The [evaluation section](evaluation_results.md) records the final combined
-108-case results, runtime, and limitations for the report and presentation.
-
-## Explain the project in a minute
-
-A frozen VLA provides a successful nominal manipulation trajectory. When object
-or goal geometry shifts, a controller adapts it online. A finite-state machine
-identifies the manipulation stage, and MPPI samples changes only in dimensions
-relevant to that stage. A world-frame 2.5D height map supplies clearance costs.
-The hypothesis is that this can recover shifted tasks with fewer rollouts or
-less planning time than full continuous-arm MPPI. We will test it against fresh
-VLA and full MPPI on matched valid LIBERO-Spatial cases.
-
-## Whiteboard exercise
-
-Draw the cached trajectory and a shifted plate. Explain why transport changes XY,
-why lift needs Z, and why GRASP retains nominal gripper timing initially. Write
-`u = u_ref + mask * noise`, the squared clearance violation and softmin weights.
-Then point to the feedback arrow: only one chosen action executes before the next
-observation, phase update and planning step.
-
-## Likely follow-up questions
-
-| Question | Answer and evidence to show |
+| Time | Demonstration |
 | --- | --- |
-| What is new? | The tested combination of phase-restricted adaptation and explicit 2.5D costs; not a new VLA or a claim to invent MPPI |
-| Is it learning? | Frozen pretrained OFT, hand-designed FSM and manually tuned costs |
-| What does nominal mean? | Original scene, exact task/init state/seed, officially successful recorded episode |
-| Does a recorded success prove baseline reliability? | No; show all attempt outcomes and the denominator |
-| Does replay failure prove VLA failure? | No; show fresh-policy results on shifted images separately |
-| Are map/phase inputs available on a real robot? | Current prototype uses privileged simulator geometry/contact; real sensing is future work |
-| Why less sampling? | Fewer irrelevant dimensions is a hypothesis; show matched-K and matched-time success curves |
-| How do we know rollouts are independent? | Full snapshot/controller/cache/RNG checks, candidate-order invariance and unchanged live state |
-| Why 2.5D, and where does it fail? | Efficient height clearance; cannot model cavities, undercuts or full-arm self-collision |
-| What about the drawer task? | Explicit exact-geometry/fallback handling or declared unsupported status |
-| How are costs selected? | Document units/normalization and tune manually on development cases, then freeze for held-out evaluation |
-| Why does the old code mention RoboMeter? | A small adapter namespace is retained for compatibility; this method uses no reward model |
+| 0:00 | Both VLA baselines on a shifted plate |
+| 0:36 | Live phase detection, action masks, 2.5D height maps, and MPPI rollouts |
+| 1:26 | Task 3, bowl moved 5 cm. MPPI adjusts the pickup and succeeds in 129 steps. |
+| 2:11 | Task 9, plate moved 10 cm along negative world X. MPPI adjusts transport and placement and succeeds in 125 steps. |
+| 2:56 | Matched examples from each of the nine supported tasks |
+| 3:40 | Results on 108 matched scenes, runtime, and limitations |
+| 4:30 | Gripper and bowl trajectories over the height maps |
 
-## Evidence checklist for a final presentation
+The [shorter Task 3 and Task 9 video](media/cs449-demo-task3-task9.mp4) focuses on the method and the two full demonstrations. [English captions](media/cs449-demo-task3-task9.vtt)
 
-- Proposal motivation, architecture and five ownership boundaries.
-- Frozen code/model/environment record; task-0 reset, gripper and replay reports.
-- Nominal and shifted paired videos with exact case keys.
-- Phase timeline and map/world-trace overlay, including a diagnosed failure.
-- Per-task/shift results with valid/invalid counts and missing-cache coverage.
-- Success vs rollout count and planning wall time; actual simulated steps/backend.
-- Limitations and scope: simulator truth, manual weights, 2.5D fidelity, cache dependence.
+## Read the results
 
-During initialization, show the design and notebook as prepared work. Add a result
-only after its actual run artifacts exist. A future unsupported task is a valid
-limitation to report; it must not disappear from the suite table.
+Phase-adaptive MPPI succeeds on **106 of 108** selected 5–10 cm shifts. Fresh OpenVLA-OFT succeeds on **78 of 108**, and nominal replay on **9 of 108**. The [evaluation notes](evaluation_results.md) explain case selection, the provisional Task 5 data, the tuned Task 7 reruns, and the two remaining failures. The [experiment explorer](https://muhammedemireren.github.io/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map/explorer/) also includes the 15–20 cm benchmark and controller ablations.
 
+See [phase integration](phase_integration.md) for how reference alignment and masks adapt to changing pickup and placement geometry. The drawer task illustrates the geometric limit of a top-height grid, and all reported controller trials use simulator geometry and contact observations.

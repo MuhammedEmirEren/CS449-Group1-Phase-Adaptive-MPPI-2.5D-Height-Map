@@ -1,29 +1,12 @@
 # Setup and reproduction
 
-For new experiments, follow [Colab VLA and local LIBERO benchmark runs](benchmark_runs.md).
-It covers the shared case selection, durable run folders, trajectory traces and
-offline comparison of independently collected results.
+| Goal | Guide |
+| --- | --- |
+| View a saved run or start a local LIBERO case | [Trajectory inspector](inspect_case.md) |
+| Download and verify the shared nominal dataset | [Nominal dataset](nominal_dataset.md) |
+| Record nominal demonstrations with OpenVLA-OFT | [Colab recording](colab.md) |
+| Collect and compare fresh OFT, replay, and MPPI on frozen shifts | [Benchmark workflow](benchmark_runs.md) |
+| Run the phase and map interfaces against a registered reference | [Phase integration](phase_integration.md) and [MPPI walkthrough](mppi.md) |
+| Reproduce selective planning and its held-out checks | [Selective MPPI](selective_mppi.md) and [Holdout evaluation](selective_holdout_evaluation.md) |
 
-Use [Colab](colab.md) for step-1 model inference and nominal recording. Use the
-local `.venv` for NumPy cache loading, development tests, notebook generation and
-plots. Read [dependency provenance](dependencies.md) before changing pins, and
-[initialization evidence](initialization.md) for what was actually tested here.
-
-The first completed collection is already imported. Read
-[using the nominal dataset](nominal_dataset.md) for exact-case reference loading,
-validation outcomes and the explicit task-5 provisional-development policy.
-
-[Phase integration](phase_integration.md) documents the portable contracts,
-component callbacks, frozen case audits, artifact schemas and strict acceptance
-exit codes. The current online mode is an explicit request preflight.
-
-Local full-simulator execution later should use a separate Linux/WSL environment.
-Ubuntu 22.04 WSL2 and GPU access are available on the development laptop, but no
-robotics stack was installed there during initialization. Do not use the default
-Docker WSL distribution or install OFT into the Windows development environment.
-
-[Phase-adaptive MPPI](mppi.md) explains the implemented core, private simulator
-preflight, phase-provider boundary, normalized costs and the small diagnostic
-notebook. Portable checks require only the local core environment; native rollout
-validation uses the existing compatible robotics runtime.
-
+The portable Python environment handles data loading, plotting, and unit tests. Native LIBERO runs use the compatible simulator setup for Ubuntu, WSL 2, or Apple Silicon. Fresh OpenVLA-OFT inference uses Colab with a separate CUDA policy environment. [Dependency provenance](dependencies.md) · [Environment initialization record](initialization.md)

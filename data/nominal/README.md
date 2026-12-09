@@ -1,16 +1,7 @@
-# Nominal trajectory cache
+# Nominal OpenVLA-OFT recordings
 
-Keep failed attempts, successes, snapshots, videos and replay reports together.
-`load_trajectory` reads all diagnostic traces; `load_nominal` accepts only complete
-successful replay-verified nominal cases.
+The registered collection preserves 30 LIBERO-Spatial attempts from the original scenes, including failed trials. Each episode stores synchronized actions and states, agent and wrist videos, snapshots, and a replay report. Compact traces can be read with NumPy and JSON. The reference loader defaults to exact, replay-verified cases.
 
-The first run is shared as extracted files through Git LFS. Run `git lfs install`
-and `git lfs pull` from the repository root; no archive extraction is needed.
-Follow [teammate setup](../../docs/setup/nominal_dataset.md#get-the-data-as-a-teammate)
-and run `python scripts/verify_nominal_data.py` after installing the local package.
-Other run directories are ignored until explicitly registered for sharing.
+After cloning, run `git lfs install` and `git lfs pull` from the repository root to obtain the extracted recordings under `20261019T210917210892Z/`. Then run `python scripts/verify_nominal_data.py` with the project environment to check the file inventory.
 
-Imported run: `20261019T210917210892Z/` (30 episodes). Its tracked provenance,
-file inventory and validation results are in
-`data/manifests/20261019T210917210892Z/`. Keep the original cache immutable;
-provisional reference selection is a separate explicit development-only decision.
+[Collection manifest and reference decisions](../manifests/20261019T210917210892Z/README.md) · [Download and loading guide](../../docs/setup/nominal_dataset.md)

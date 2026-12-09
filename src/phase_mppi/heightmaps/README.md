@@ -1,11 +1,7 @@
-# Height maps
+# 2.5D height maps
 
-Implemented (work package 4). `scene.py` reads world collision geometry from a recorded
-scene archive (`ArchiveScenes`) or a live simulator (`scene_from_sim`, lazy import) and
-resolves bowl/plate/support roles from the task predicates. `heightmap.py` rasterizes
-per-object 2.5D layers with validity and undercut flags (`build_map`, `refresh_map`).
-`clearance.py` scores batched MPPI rollouts with gripper and carried-object footprints
-and phase-specific margins/intended contacts (`clearance_features`). `diagnostics.py`
-provides camera overlays, MuJoCo contact agreement and shift tracking. `config.py`
-validates `configs/heightmaps/heightmap.json`. See
-[the contract](../../../docs/architecture/heightmaps.md).
+[`scene.py`](scene.py) reads recorded or live collision geometry and resolves task roles such as the bowl, plate, and support. [`heightmap.py`](heightmap.py) rasterizes per-object layers on a world-frame grid and refreshes moved geometry.
+
+[`clearance.py`](clearance.py) evaluates batches of candidate trajectories against the map. It samples the gripper and carried-object footprints and uses phase-specific margins and intended contact rules. [`diagnostics.py`](diagnostics.py) produces camera overlays and checks map alignment, shift tracking, and agreement with selected MuJoCo contacts. [`config.py`](config.py) validates the grid and clearance settings.
+
+[Map and clearance contract](../../../docs/architecture/heightmaps.md) · [Validation report](../../../docs/reports/heightmaps/acceptance.md)

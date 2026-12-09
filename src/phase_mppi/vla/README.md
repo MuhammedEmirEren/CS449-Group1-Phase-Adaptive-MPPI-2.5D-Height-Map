@@ -1,11 +1,7 @@
-# Nominal recording and IO
+# VLA recording, traces, and references
 
-The portable loader validates T actions/T+1 states and model-free NPZ/JSON caches. The Colab recorder uses the inherited persistent worker and complete snapshot extension, writes attempts and replay reports, and keeps failed runs. Future work: varied-scene run_vla entry point and coverage-based nominal selection. See work package 01.
+[`recording.py`](recording.py) uses the frozen OpenVLA-OFT worker to collect synchronized actions, states, camera observations, and replay reports. It retains both successful and failed attempts. [`benchmark.py`](benchmark.py) supports fresh-policy benchmark runs on shifted scenes.
 
-Full-data defaults cover all ten Spatial task IDs with lossless cameras, complete predicted chunks and per-state scene/runtime archives; see docs/architecture/recorded_data.md for fields and coverage limits.
+[`trajectory.py`](trajectory.py) reads portable NumPy and JSON traces and checks that `T` actions align with `T+1` states. [`dataset.py`](dataset.py) imports and audits exported runs. [`references.py`](references.py) resolves an exact task, initialization, and seed from the registry. Strict references are the default, and Task 5's provisional reference requires explicit opt-in.
 
-`dataset.py` imports and audits downloaded runs locally without a simulator/GPU.
-`references.py` provides an MPPI reference wrapper and exact-case registry lookup.
-Strict verified references are the default. A provisional reference requires a
-case/trajectory/replay-bound authorization and is excluded from benchmark eligibility.
-Neither module is embedded into the collection notebook's runtime.
+[Recorded data schema](../../../docs/architecture/recorded_data.md) · [Nominal dataset guide](../../../docs/setup/nominal_dataset.md) · [Colab notebooks](../../../notebooks/README.md)

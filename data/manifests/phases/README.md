@@ -1,21 +1,9 @@
-# Phase development cases and pilot requests
+# Phase development and pilot manifests
 
-`development_cases.json` freezes the 30 recorded cases against the exact original
-reference-index canonical JSON SHA-256. It assigns nine strict init-0 cases to development and
-17 other strict cases to consistency checks. The one provisional case is
-development-only; three unavailable references remain diagnostic cases.
-The manifest predates phase threshold tuning. It is a limited single-seed split,
-not an independent benchmark or a claim of unseen-task generalization.
+[`development_cases.json`](development_cases.json) records the 30 nominal cases used in the phase work. Nine strict Init 0 cases were selected for development, and 17 other strict cases were reserved for consistency checks. The provisional case and three unavailable references remain visible for diagnosis. These single-seed cases document component development.
 
-`reference_index_content_sha256` hashes UTF-8 canonical JSON (sorted keys,
-compact separators), so Git's Windows/Linux newline conversion cannot invalidate
-the frozen selection. Original raw-file checksums still hash exact bytes.
+The manifest binds the cases to the original reference index using a SHA-256 hash of canonical UTF-8 JSON with sorted keys and compact separators. Raw file checksums continue to identify exact bytes.
 
-`task0_pilot.json` freezes two requests: nominal and object-only +0.05 m world X,
-both task 0 init 0 seed 0. It explicitly contains no validated realized shift,
-reset hash or validity evidence. These requests must pass step-2 semantic and
-physical validation before real online comparisons. They are not valid cases
-merely because they are listed here.
+[`task0_pilot.json`](task0_pilot.json) records the nominal scene and a +5 cm world-X object shift for Task 0, Init 0, seed 0. The benchmark uses the realized shifts and reset evidence in the [frozen variant manifests](../variants/README.md).
 
-The original collection, successes, replay reports and reference decisions are
-unchanged. See [the integration guide](../../../docs/setup/phase_integration.md).
+[Phase integration and audit guide](../../../docs/setup/phase_integration.md)

@@ -1,11 +1,5 @@
-# Map and clearance configuration
+# Height-map and clearance configuration
 
-`heightmap.json` uses the same parameter envelope as the phase configs: every
-parameter has exactly value, unit, rationale and evidence. It sets the world grid
-(table bounds, 5 mm cells, 3x3 supersampling), height/undercut guards, query mode,
-out-of-bounds policy, measured gripper geometry in the EE frame, footprint spacing
-(must not exceed the cell size) and per-phase margins, weights and intended
-contacts (role -> maximum penetration in metres). Task 4 overrides `fidelity` to
-`cavity_fallback_required`. `load_config(task_id)` merges and validates;
-the file hash is saved with every map. Margins are unvalidated defaults pending
-online calibration; distances are metres and costs are m^2 before step-5 weights.
+[`heightmap.json`](heightmap.json) defines the world-frame grid with 5 mm cells and 3 × 3 supersampling. It also sets height and undercut guards, query and boundary behavior, gripper geometry in the end-effector frame, and footprint sample spacing.
+
+Each phase has contact margins, a clearance weight, and limits on intended penetration for specific object roles. Distances are in metres, and squared clearance violations are in square metres before normalization. The Task 4 override marks the drawer as requiring a cavity-aware fallback. Saved maps carry the configuration hash for reproducibility. [Height-map contract](../../docs/architecture/heightmaps.md)

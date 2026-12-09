@@ -1,3 +1,5 @@
-# Inherited LIBERO adapters
+# LIBERO environment and snapshots
 
-environment.py preserves LeRobot 0.6.1 cameras, proprioception and action bounds. state.py saves MuJoCo and controller/gripper bookkeeping. The task0_trial sensor-cache extension wraps these snapshots in step 1; strict MPPI rollout isolation is still a future runtime gate.
+[`environment.py`](environment.py) exposes the LeRobot 0.6.1 camera observations, proprioception, and action bounds used in the recorded runs. [`state.py`](state.py) captures MuJoCo and controller state, including gripper bookkeeping. The [snapshot extension](../../task0_trial/README.md) adds sensor and cache fields used when restoring nominal episodes.
+
+[Shared state and action contracts](../../../../docs/architecture/contracts.md)

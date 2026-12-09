@@ -1,27 +1,17 @@
-# Phase-adaptive MPPI reruns on 45 shifted LIBERO-Spatial cases
+# Phase-adaptive MPPI ablations on 45 difficult 5–10 cm shifts
 
-These reruns use the [frozen case order](../../../configs/evaluation/full-space-hard-cases.json)
-from the [full-space benchmark](../libero-spatial-108-full-space/README.md).
-Each trial uses K=32, H=5, and eight camera-free rollout workers.
+The original [six-axis comparison](../libero-spatial-108-full-space/README.md) defines these 45 difficult 5–10 cm cases. For the warm-start and cold-start comparison, the sampling profile uses 32 samples, a five-step horizon, and eight camera-free rollout workers.
 
-| Directory | Controller | Paired comparison |
-| --- | --- | --- |
-| `warm-start/` | Original phase-adaptive MPPI | Full-space MPPI |
-| `cold-start/` | Phase-adaptive MPPI with plan warm starting disabled | Warm-start phase-adaptive MPPI |
-| `reference-free/` | Phase-adaptive MPPI with live phase targets and no VLA trajectory | Warm-start phase-adaptive MPPI |
-| `no-heightmap/` | Phase-adaptive MPPI without the height map or clearance cost | Warm-start phase-adaptive MPPI |
-| `no-nominal-cost/` | Phase-adaptive MPPI without the nominal-deviation cost | Warm-start phase-adaptive MPPI |
+| Controller | What changes | Successes |
+| --- | --- | ---: |
+| [Warm-start phase-adaptive MPPI](warm-start/) | Uses the nominal reference and reuses the previous plan as a proposal | 40/45 |
+| [Cold-start phase-adaptive MPPI](cold-start/) | Uses the nominal reference and restarts planning at each control step | 37/45 |
+| [Reference-free phase-adaptive MPPI](reference-free/) | Plans from live phase targets without a VLA trajectory | 0/45 |
+| [No height map](no-heightmap/) | Disables the height map and clearance cost | 43/45 |
+| [No nominal-deviation cost](no-nominal-cost/) | Sets the reference-deviation weight to zero | 42/45 |
 
-The two cost ablations are described in [the cost ablation guide](../../../docs/setup/cost_ablations.md),
-which also lists their results. They ran with one rollout worker. Their archives
-contain `checksums.json` instead of `batches/`.
+The table uses the [published ablation totals](https://muhammedemireren.github.io/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map/#ablations). Each saved case includes settings, ledgers, a summary, a compact state/action trace, and WSL memory and swap snapshots where recorded. Batch manifests record case ordinals and file hashes. Paired summaries use identical live reset hashes.
 
-Each saved case contains its run settings, ledgers, summary, compact
-state/action trace, and WSL memory and swap snapshots. Files under
-`batches/` list the case ordinals and SHA-256 hashes for each checkpoint
-batch. A finished run includes a paired `comparison.json` and a combined
-`ledger.csv`. Paired comparisons require identical live reset hashes.
+The [reference-free archive](reference-free/) also records per-attempt evaluator logs and checkpoints. The published study additionally covers progress-based versus elapsed-step alignment, clearance and nominal-deviation costs, and sampling budget.
 
-The no-reference archive also includes the per-attempt evaluator logs under
-each case's `logs/` directory. Files under `reference-free/checkpoints/`
-record the saved progress and the next case when the worker was paused.
+The cost ablations used one rollout worker and archive their file hashes in `checksums.json`. [Cost ablation guide](../../../docs/setup/cost_ablations.md)

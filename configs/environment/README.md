@@ -1,9 +1,5 @@
-# Environment and variation settings
+# Scene variation configuration
 
-`variants.json` holds the variant families, requested +-0.05/+-0.10 m world-axis shifts,
-region-noun aliases and every validity threshold, each with its unit, rationale and
-evidence. It is loaded by `phase_mppi.environment.variants.load_variant_config`.
-Changing a value changes the manifest: regenerate it with
-`scripts/build_variant_manifest.py` and freeze a new version under `data/manifests/variants/`.
-Never encode invalid scene shifts as policy failures. See
-[the contract](../../docs/architecture/variants.md).
+[`variants.json`](variants.json) defines the three shift families, signed 5 cm and 10 cm world-axis offsets, language aliases, and validation thresholds. Each threshold records its unit, rationale, and supporting evidence. The environment loader validates the configuration before screening candidates.
+
+Use [`build_variant_manifest.py`](../../scripts/build_variant_manifest.py) to record a new manifest when the configuration changes. Saved manifests preserve the realized shifts, validity decisions, and reset identities used by each benchmark. [Scene-variation contract](../../docs/architecture/variants.md)

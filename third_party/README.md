@@ -1,3 +1,5 @@
-# Reused adapters
+# Reused simulator and inference adapters
 
-legacy_adapters contains only five earlier environment/inference/state modules and minimal namespace initializers. Files are byte-identical and identified in provenance.json. No private executor, reward model or training system is bundled. Review provenance and migrate deliberately rather than silently modifying compatibility code.
+The [adapter bundle](legacy_adapters/README.md) preserves the compatibility code used to run LIBERO, snapshot simulator state, and call the frozen OpenVLA-OFT worker. The [provenance manifest](legacy_adapters/provenance.json) identifies the source files and their SHA-256 hashes.
+
+[Reuse assessment](../docs/sources/legacy_review.md) · [Dependency provenance](../docs/setup/dependencies.md)

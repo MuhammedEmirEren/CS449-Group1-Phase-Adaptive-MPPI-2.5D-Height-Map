@@ -1,13 +1,14 @@
-# Architecture
+# System architecture
 
-The data flow is: installed LIBERO task/reset -> frozen OFT -> nominal cache;
-current scene -> FSM and height map -> MPPI candidates -> isolated simulation ->
-one real action -> new scene. One evaluator compares all methods on frozen cases.
-The [shared contracts](contracts.md) prevent unit/frame/timing mismatches between
-these components. The work-package READMEs own detailed implementation plans.
+The system records a successful OpenVLA-OFT trajectory in the original LIBERO scene and reuses it when the geometry changes. Each control step updates the manipulation phase and height map from the live scene. MPPI scores candidate corrections in isolated simulator rollouts, applies the first action, and repeats from the new observation.
 
+| Interface | Documentation |
+| --- | --- |
+| Case identity, coordinate frames, actions, and time alignment | [Shared contracts](contracts.md) |
+| Camera, policy, scene, contact, and snapshot records | [Recorded data](recorded_data.md) |
+| Fixed resets, shift families, and validity checks | [Scene variants](variants.md) |
+| Phase guards, live targets, reference alignment, and action masks | [Phase integration](phases.md) |
+| World grid, object layers, and clearance features | [Height maps](heightmaps.md) |
+| Method interface, matched resets, and trial ledger | [Paired evaluation](evaluation.md) |
 
-See [the saved-data inventory](recorded_data.md) for the concrete nominal archive and its downstream consumers.
-The [height-map contract](heightmaps.md) defines map layers, queries and clearance features.
-The [case and variant contract](variants.md) defines `reset_case`, variant families and validity checks.
-The [paired evaluation contract](evaluation.md) defines `evaluate`, the method interface and the ledger.
+See the [controller walkthrough](../setup/mppi.md) for the planning loop and [work packages](../../work_packages/README.md) for implementation and validation.

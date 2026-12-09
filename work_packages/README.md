@@ -1,42 +1,13 @@
-# Implementation roadmap
+# Project work packages
 
-The five numbered folders follow the five supplied PDFs. Each README defines the
-work, concrete handoffs, acceptance checks and presentation questions. Owners are
-copied from the proposal; they are not an assignment of new work by this repository.
+The five work packages follow the path from recording a nominal demonstration to evaluating the controller on shifted scenes. They share a case key, action convention, and simulator reset protocol so that recorded data can be reused across components.
 
-## Dependency order
-
-```mermaid
-flowchart LR
-  A[1: frozen VLA and nominal cache] --> C[3: phases and nominal alignment]
-  B[2: cases and reproducible environment] --> A
-  B --> D[4: height maps and clearance]
-  A --> E[5: MPPI]
-  C --> E
-  D --> E
-  E --> F[2: paired evaluation]
-```
-
-Start with the minimum environment/reset slice of step 2, then finish task-0
-recording/replay in step 1. Steps 3 and 4 can then be implemented independently
-against the shared trace/state contracts. Integrate step 5 incrementally, and use
-step 2's evaluator for every method. This is an integration order, not five
-independent programs with incompatible action conventions.
-
-## Milestones and evidence
-
-| Gate | Evidence required | Current status |
+| Work package | What it delivers | Validation |
 | --- | --- | --- |
-| G0: repository | Sources, provenance, component plans | Prepared |
-| G1: runtime | Colab import/CUDA report, installed versions and source revisions | First Colab run imported; actual runtime manifests saved |
-| G2: task-0 nominal | Official success, complete trace/video, repeated-reset and replay report | Init 0/1 strictly verified; init 2 remains unverified |
-| G3: suite coverage | IDs 0-9 smoke tests, coverage/missing-demo ledger | All ten tasks recorded; nine have strict references, task 5 init 2 provisional |
-| G4: cases | Frozen feasible nominal and ±5/±10 cm manifests with invalid reasons | Planned |
-| G5: geometry and FSM | Offline phase checks, live shifted targets, map overlays | Planned |
-| G6: task-0 integration | One valid shifted end-to-end MPPI run; state isolation verified | Planned |
-| G7: benchmark | Paired VLA/replay/reduced/full results and denominators | Planned |
+| [1. VLA and nominal trajectories](01_vla_setup_and_nominal_trajectory_recording/README.md) | A frozen OpenVLA-OFT setup and synchronized action, state, and video records | 30 recorded episodes, 28 original successes, and 26 strict replay references |
+| [2. Scene variations and environment](02_scene_variations_and_environment_integration/README.md) | Physics-settled object, goal, and layout shifts, plus matched resets and evaluation | 436 valid shifted cases in the original screen, with rejection reasons recorded for other candidates |
+| [3. Manipulation phases and action masks](03_manipulation_fsm_and_phase_action_masks/README.md) | Live phase detection, reference alignment, phase targets, and perturbation masks | Recorded phase audits and phase traces from the controller's live trials |
+| [4. 2.5D maps and clearance costs](04_2.5d_height_maps_and_clearance_costs/README.md) | Layered world-frame maps and clearance features for the gripper and carried bowl | Offline checks and live map checks across all 436 valid original variants |
+| [5. Phase-adaptive and full-space MPPI](05_phase_adaptive_and_full_space_mppi/README.md) | Receding-horizon control, six-axis comparison, and controller ablations | Matched evaluations on the 108-case and 45-case benchmarks |
 
-Do not advance by assuming an unchecked gate passed. Failed nominal attempts
-remain baseline observations; a successful nominal cache is a conditional input
-to adaptation, not a replacement denominator for VLA baseline success.
-
+For the combined results and project demonstrations, see the [project overview](../README.md) and [presentation](../docs/presentation/README.md).

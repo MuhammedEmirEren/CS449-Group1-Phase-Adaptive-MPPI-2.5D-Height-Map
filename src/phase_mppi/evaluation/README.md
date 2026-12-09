@@ -1,12 +1,15 @@
-# Paired evaluation
+# Paired evaluation and inspection
 
-`ledger.py` (portable): evaluation config, the frozen variant manifest, the ledger
-record schema, per-method summaries with denominators, method pairing and ledger
-comparison. `methods.py`: the method interface (`prepare/start/act/finish`,
-`Decision`, `MethodSkip`) with `NominalReplay` and `FreshVLA`. `runner.py` (live):
-`run_trial` and `evaluate`, which reset every case from the manifest, check the
-start state, step the environment and record one ledger row per method x case.
-MPPI methods plug in through the same interface once a live phase provider exists.
-See [the contract](../../../docs/architecture/evaluation.md).
+The evaluator starts each method from the same frozen LIBERO case. It records the native task outcome, stop reason, and available timing and trajectory data in a shared trial ledger.
 
-`phases.py` is the separate phase-component evaluation (package 3).
+| Module | Role |
+| --- | --- |
+| [`runner.py`](runner.py) | Reset matching, episode execution, and trial status |
+| [`methods.py`](methods.py) | Method interface, nominal replay, and fresh OpenVLA-OFT |
+| [`mppi_method.py`](mppi_method.py) | Live phase, reference, map, and MPPI driver |
+| [`selective_method.py`](selective_method.py) | Reference replay with a gate that can request online adaptation |
+| [`ledger.py`](ledger.py) | Frozen case loading, per-method denominators, pairing, and comparison |
+| [`traces.py`](traces.py) and [`inspection.py`](inspection.py) | Recorded trajectory data and single-case inspection |
+| [`phases.py`](phases.py) | Phase-component validation on saved episodes |
+
+[Evaluation contract](../../../docs/architecture/evaluation.md) · [Benchmark workflow](../../../docs/setup/benchmark_runs.md) · [Local inspector](../../../docs/setup/inspect_case.md)

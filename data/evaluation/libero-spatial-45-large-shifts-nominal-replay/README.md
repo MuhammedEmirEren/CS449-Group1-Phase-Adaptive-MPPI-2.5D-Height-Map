@@ -1,23 +1,25 @@
-# Standalone nominal VLA replay on 45 LIBERO-Spatial shifts
+# Nominal VLA replay on 45 LIBERO-Spatial shifts of 15–20 cm
 
-Native success was **0/45 (0.0%)**. Mean and median evaluator wall times were **2.69 s** and **2.70 s**. All 45 trials exhausted the recorded actions before reaching native success. Timing includes reset and real rollout. Videos were rendered afterward and checked against the recorded state/action traces.
+This run applies the stored nominal actions to the [45 frozen large-shift cases](cases.json). All 45 episodes exhausted the stored actions before LIBERO reported task completion. Mean and median evaluator wall times were 2.69 s and 2.70 s, including reset and execution. Videos were rendered afterward and verified against the saved state and action traces.
 
 | Method | Successes |
 | --- | ---: |
 | Nominal VLA replay | 0/45 |
 | Fresh OpenVLA-OFT | 5/45 |
 | Phase-adaptive MPPI | 41/45 |
-| Rule-based selective MPPI | 39/45 |
-| Gemini Decision 1 | 39/45 |
+| Readiness-based selective MPPI | 39/45 |
+| Gemini-selective MPPI | 39/45 |
 
-The run used the [immutable case list](cases.json), [manifest](manifest.jsonl) and [protocol](protocol.json) with the original nominal replay method and its native stop rules. Task 5 uses provisional Init 2 and Task 2 goal-only X +15 cm uses verified Init 1. All 45 replayed action prefixes match the recorded commands exactly. The original MPPI, rule-based selector and Gemini carry the same reference trajectory hashes on all 45 cases. All 180 comparisons to the four historical methods share the frozen manifest hashes and satisfy the **1e-7** initial pose tolerance across EE position/orientation, gripper joints and bowl/plate poses. Exact live reset hash counts are reported separately. [Reset audit](reset_verification.json)
+## Matching and artifacts
 
-- [Replay metrics by task, shift magnitude and family](replay_metrics.json)
-- [Replay ledger](ledger.jsonl), [CSV](ledger.csv) and [run identity](run.json)
+Task 5 uses the provisional Init 2 reference. Task 2's goal-only X +15 cm case uses verified Init 1. Every replayed prefix matches the recorded commands. The other reference-based methods use the same trajectory hashes. All 180 paired comparisons satisfy the shared frozen manifest and `1e-7` initial-pose tolerance for end-effector, gripper, bowl, and plate state. The reset audit reports exact live-reset hashes separately. Wall times reflect the compute environments of the individual runs.
+
+- [Frozen manifest](manifest.jsonl), [run protocol](protocol.json), and [reset audit](reset_verification.json)
+- [Replay metrics by task, shift, and family](replay_metrics.json), [replay ledger](ledger.jsonl), and [CSV](ledger.csv)
 - [Five-method comparison](comparison/comparison.json) and [combined CSV](comparison/ledger.csv)
-- [Checksums covering the ledgers, configurations, 45 traces and 45 verified videos](checksums.json)
+- [Checksums for ledgers, configuration, traces, and videos](checksums.json)
 
-The completed run used the existing evaluator with the frozen plan and camera-free flags. Rendering replayed the saved action traces with the existing renderer. The wall times from other runs reflect separate compute environments.
+## Reproduce the replay
 
 ```bash
 bash scripts/run_local_libero.sh scripts/evaluate_cases.py \
