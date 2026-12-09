@@ -184,7 +184,7 @@ function mainResults(results, methods) {
   const wall = ["Median wall (s)", (s) => fmt(s.median_wall_s, 1)];
   const cand = ["Median candidates", (s) => (s.median_candidates ? fmt(s.median_candidates, 0) : "–")];
   for (const [key, order] of [["small", ["replay", "fresh_oft", "original", "readiness", "gemini"]],
-    ["large", ["fresh_oft", "original", "readiness", "gemini"]]]) {
+    ["large", ["replay", "fresh_oft", "original", "readiness", "gemini"]]]) {
     const rows = order.map((m) => [m, results[key][m]]);
     barChart(document.getElementById(`chart-${key}`), rows.map(([m, s]) => ({
       label: methods[m].label, value: s.rate, color: methods[m].color, text: `${s.successes}/${s.total} · ${s.rate.toFixed(1)}%`,
@@ -193,12 +193,12 @@ function mainResults(results, methods) {
     scoreTable(table, rows, methods, [wall, cand]);
     table.append(el("caption", {}, key === "small"
       ? "Wall times come from different machines (Colab GPU for fresh OpenVLA-OFT, local CPUs for the others) and are not a controlled efficiency comparison."
-      : "Original and rule-based selective MPPI ran as matched pairs with identical resets; Gemini matched within the pose tolerance."));
+      : "Nominal replay, original MPPI and rule-based selective MPPI share exact live reset hashes. Fresh OFT and Gemini match within the pose tolerance."));
   }
 }
 
 function breakdown(results, methods) {
-  const benches = { small: ["replay", "fresh_oft", "original", "readiness", "gemini"], large: ["fresh_oft", "original", "readiness", "gemini"] };
+  const benches = { small: ["replay", "fresh_oft", "original", "readiness", "gemini"], large: ["replay", "fresh_oft", "original", "readiness", "gemini"] };
   const keys = { task: "Task", family: "Variant family", magnitude: "Shift magnitude", axis: "Axis and direction" };
   let bench = "small", key = "task";
   const benchSeg = document.getElementById("bd-bench"), keySeg = document.getElementById("bd-key");
@@ -245,8 +245,7 @@ const ABLATIONS = [
     question: "Same-budget reference for the full-space comparison." },
   { m: "cold", vs: "warm_cold", title: "Cold start",
     changed: "Clears the previous optimized correction before every planning call. The aligned VLA prior remains a candidate.",
-    question: "Does reusing the previous correction help?",
-    note: "The final local run solved 37/45. The public archive holds cases 1–40 (shown here); cases 41–45 are kept locally." },
+    question: "Does reusing the previous correction help?" },
   { m: "reference_free", vs: "warm_reference_free", title: "Reference-free MPPI",
     changed: "Replaces the recorded VLA actions with a live geometric prior and guarded gripper commands; no alignment and no reference-deviation cost. Live phases, warm start and other costs remain.",
     question: "Is the demonstrated trajectory needed?",

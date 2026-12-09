@@ -1,0 +1,424 @@
+{
+  "files": {
+    ".gitattributes": {
+      "bytes": 130,
+      "sha256": "c9cbcc1d13daece6074cc371c0b20da563344685994d32b30a25097d5f7628f6"
+    },
+    "cases.json": {
+      "bytes": 7651,
+      "sha256": "6250bdf40c8647700f33d2675a4f27b03f0ca175df589b6b575eec0a81a57592"
+    },
+    "comparison/comparison.json": {
+      "bytes": 33214,
+      "sha256": "420efd213a45a85ab5443f95654a6727bb275bc766759946054fe514740271ac"
+    },
+    "comparison/ledger.csv": {
+      "bytes": 39466,
+      "sha256": "cd6553a06d8b1ec13d6a99492c64d443cc1073d4b6229e55d9eb6abed09e608b"
+    },
+    "comparison/ledger.jsonl": {
+      "bytes": 1529899,
+      "sha256": "d6394fa86a75d305c2f1acc16b32356a2cf8ddd9879b65ee283a4bd11b2a995a"
+    },
+    "ledger.csv": {
+      "bytes": 7923,
+      "sha256": "d006818af4d27b3a1d8dd44b2c60f3dd6a8c1e1ad467d70060df694e0f5e664a"
+    },
+    "ledger.jsonl": {
+      "bytes": 56580,
+      "sha256": "8ed8fe663ea30067a8e7159f7342ff9f8dcb5278fd4a745e4664fb1b8584c2ef"
+    },
+    "manifest.jsonl": {
+      "bytes": 114341,
+      "sha256": "5c404165ea63baea716cb813c2b5e945bf2d8dd5b76f12029cf7f721fd2013a6"
+    },
+    "protocol.json": {
+      "bytes": 1222,
+      "sha256": "7b82545c9d0ad31a7a814b8c8c0544323f04442f679adf12f1e0a02203a4a1db"
+    },
+    "README.md": {
+      "bytes": 2354,
+      "sha256": "c4e52b74b85a8ad8b223e039de4590df3a285acf73addc6593862eb003052890"
+    },
+    "replay_metrics.json": {
+      "bytes": 4584,
+      "sha256": "8cccf6e658a3d8a61459843aec48d6bcda9d5d33094c244c4a5d6bd9a0a39d04"
+    },
+    "reset_verification.json": {
+      "bytes": 114693,
+      "sha256": "bf4e0171f667b47f240f30ecfbd27ff96c5b23367319e493e00b4675b2e3aef1"
+    },
+    "run.json": {
+      "bytes": 17624,
+      "sha256": "9ad7ae6ee874d06238efc39872de7982f3659ec8bdda355c618b5c3591ecd537"
+    },
+    "summary.json": {
+      "bytes": 5292,
+      "sha256": "0f392641794d45407827aa0bf0012213d35eaeb7326a82bc74c86be0326ff8a9"
+    },
+    "traces/nominal_replay/task00_init000_seed0_coordinated_layout_x-0.15.npz": {
+      "bytes": 15153,
+      "sha256": "c0ce4a6bfb79855d5dc508d4b8cebd6ac73f5900a38b77720d83d2c17e4d2a6a"
+    },
+    "traces/nominal_replay/task00_init000_seed0_coordinated_layout_x-0.20.npz": {
+      "bytes": 14019,
+      "sha256": "bf68d2ca744199d071476ecfed1a98c8f3240cc21e827257da43e15c7d74aa2c"
+    },
+    "traces/nominal_replay/task00_init000_seed0_coordinated_layout_y+0.15.npz": {
+      "bytes": 12968,
+      "sha256": "e0c29c9292bfd8835c2324bfbfe4c82dc466c8af3fb04660f582884fd12d8dab"
+    },
+    "traces/nominal_replay/task00_init000_seed0_coordinated_layout_y+0.20.npz": {
+      "bytes": 12965,
+      "sha256": "4ebe6a5817f4c0441e39d8852d58a990bc8bf0ecf9c8a537fdbf3111ef3cfd99"
+    },
+    "traces/nominal_replay/task00_init000_seed0_goal_only_x+0.15.npz": {
+      "bytes": 14679,
+      "sha256": "e96b774ebb265c80dd0677dba5b1ffdbd52d69caba636bd8d27a67348f9b9286"
+    },
+    "traces/nominal_replay/task01_init000_seed0_coordinated_layout_x-0.20.npz": {
+      "bytes": 16206,
+      "sha256": "e8e60255ee77c2b6ea76273e0ad0698f6751ddb38b178aae7a57e90db8cb5450"
+    },
+    "traces/nominal_replay/task01_init000_seed0_goal_only_x+0.15.npz": {
+      "bytes": 18687,
+      "sha256": "d8fa422946fd60c664770c8923602ccecab0e85f6402aa76e677b48c9df45364"
+    },
+    "traces/nominal_replay/task01_init000_seed0_goal_only_y+0.15.npz": {
+      "bytes": 18669,
+      "sha256": "df85615d6880b4c965d29611dd0dc754a2d5f0e5471b126e8e47a20c982245b0"
+    },
+    "traces/nominal_replay/task01_init000_seed0_goal_only_y+0.20.npz": {
+      "bytes": 18664,
+      "sha256": "1a27443da9f707de3ee72b968e7b02605c8c40e940f764b040d21e2210bef964"
+    },
+    "traces/nominal_replay/task01_init000_seed0_object_only_x+0.15.npz": {
+      "bytes": 16269,
+      "sha256": "632a4acb3155e45ce12bc55a1b622e8da4c7ca9ba871feec1871f3afecb9d5dc"
+    },
+    "traces/nominal_replay/task02_init000_seed0_goal_only_x-0.15.npz": {
+      "bytes": 17160,
+      "sha256": "c1be9ad33627986d3af3c9011cecf02bd9d3d384c271f8b62586745284bf6e6e"
+    },
+    "traces/nominal_replay/task02_init000_seed0_goal_only_x-0.16.npz": {
+      "bytes": 17156,
+      "sha256": "f1d5f2992d2c3e7ee227c094caee1959c4d4eb1a7dc92ff78fab4576b9b68a81"
+    },
+    "traces/nominal_replay/task02_init000_seed0_goal_only_y+0.19.npz": {
+      "bytes": 17096,
+      "sha256": "aac4063d2b1f4ce741a08845ddba78a103d069c04856b4b2797f1e1293c24fa7"
+    },
+    "traces/nominal_replay/task02_init000_seed0_goal_only_y+0.20.npz": {
+      "bytes": 17167,
+      "sha256": "5b60d75ffb52a20bce1ccd7ba5b1f8158560341028f9f16289c5bc8a509b9d78"
+    },
+    "traces/nominal_replay/task02_init001_seed0_goal_only_x+0.15.npz": {
+      "bytes": 17654,
+      "sha256": "fe52e0f2b3d6866a1a6041c8225090c3a28e50f87fef29a40f1cc1e9f57fd474"
+    },
+    "traces/nominal_replay/task03_init000_seed0_coordinated_layout_y+0.15.npz": {
+      "bytes": 15281,
+      "sha256": "b3a1a6f3beb1ae2a652f783f87524c98d9af5cf61922512838e62525d8e06219"
+    },
+    "traces/nominal_replay/task03_init000_seed0_goal_only_x-0.15.npz": {
+      "bytes": 15971,
+      "sha256": "355ab23e4ef23e2349f3d3710fd38b6862980914d13a7a69d659fb19afb6e3f6"
+    },
+    "traces/nominal_replay/task03_init000_seed0_goal_only_y+0.15.npz": {
+      "bytes": 15956,
+      "sha256": "908fcdb3e945a855c9df00332d0b7873f85b456bbcb9e44913c9a2bbb34f007a"
+    },
+    "traces/nominal_replay/task03_init000_seed0_goal_only_y+0.20.npz": {
+      "bytes": 15970,
+      "sha256": "a728098b71304fcee9347e0e02e89c591fe6c5e1caebb238c3d0c88f9b780dc8"
+    },
+    "traces/nominal_replay/task03_init000_seed0_object_only_x-0.20.npz": {
+      "bytes": 14751,
+      "sha256": "74e7d893885706e6343d7db112af482e9fe825ad74e34983f9117a8591ef5f7c"
+    },
+    "traces/nominal_replay/task05_init002_seed0_coordinated_layout_y+0.20.npz": {
+      "bytes": 17456,
+      "sha256": "0782303372138f3754be6eb46f366c90217b4a879d189fe417e0bf8f3fa2eadb"
+    },
+    "traces/nominal_replay/task05_init002_seed0_goal_only_x+0.15.npz": {
+      "bytes": 19609,
+      "sha256": "58085ce7751d10b8fa50174d0943a559b6463fa96d12969126683dcfb0671be4"
+    },
+    "traces/nominal_replay/task05_init002_seed0_goal_only_y+0.15.npz": {
+      "bytes": 19620,
+      "sha256": "a547f55d76ca653e79922a67f96c8542fdf7252e2bb2d6229182a822c7be630d"
+    },
+    "traces/nominal_replay/task05_init002_seed0_goal_only_y+0.20.npz": {
+      "bytes": 19613,
+      "sha256": "9d884a9201276e24fcd3ab54df1bb0452c8191ec693dc16af057f1ca9dbac189"
+    },
+    "traces/nominal_replay/task05_init002_seed0_object_only_y-0.15.npz": {
+      "bytes": 18915,
+      "sha256": "6cc90f4d5d81aff7994e184251532dae7a20fb252964d0b56673858fd76ffb55"
+    },
+    "traces/nominal_replay/task06_init000_seed0_coordinated_layout_y+0.15.npz": {
+      "bytes": 18757,
+      "sha256": "cf43f9234ce8cfd3c9307cd200fd20c2493542082cf5699620de5db5c9bb5024"
+    },
+    "traces/nominal_replay/task06_init000_seed0_goal_only_x-0.15.npz": {
+      "bytes": 18781,
+      "sha256": "38da8aff696c3471286baaa1832e4cb1c283c881125bc0b84e83275120ba23ee"
+    },
+    "traces/nominal_replay/task06_init000_seed0_goal_only_y+0.15.npz": {
+      "bytes": 18795,
+      "sha256": "8f1e08003b9b47f9df5ba5ee567bb1b1918e844dfa4fdb5a952cfa1b6910c216"
+    },
+    "traces/nominal_replay/task06_init000_seed0_goal_only_y+0.20.npz": {
+      "bytes": 18781,
+      "sha256": "d8ea3478d590bfb46348674bbb4ad01ef6c80e6fe6f8cb8102635015d1a34eb4"
+    },
+    "traces/nominal_replay/task06_init000_seed0_object_only_x-0.20.npz": {
+      "bytes": 16281,
+      "sha256": "324c0fcdf1687761ddfb67290f99807e1f9352dcde3040c5b6b4cdbea5148dc3"
+    },
+    "traces/nominal_replay/task07_init000_seed0_goal_only_x+0.15.npz": {
+      "bytes": 21308,
+      "sha256": "df4a7f4566620d8bed378645e9a309c62f593e872f3112b73282c7ddfc51eee4"
+    },
+    "traces/nominal_replay/task07_init000_seed0_goal_only_y+0.15.npz": {
+      "bytes": 21321,
+      "sha256": "3e0b3637ae1c703502335265e7e9cba387577545163f450df5c8aea0e6b8d78c"
+    },
+    "traces/nominal_replay/task07_init000_seed0_goal_only_y+0.16.npz": {
+      "bytes": 21304,
+      "sha256": "76deb85dc1af72ddafe72bffbdde5c42f7d859c717f59a9189d968daa780787b"
+    },
+    "traces/nominal_replay/task07_init000_seed0_goal_only_y+0.17.npz": {
+      "bytes": 21297,
+      "sha256": "80ffc2b67fb2a42d92c98983cd29f2de3f6ff20b5eba7297713b8b8270cb7ca1"
+    },
+    "traces/nominal_replay/task07_init000_seed0_goal_only_y+0.20.npz": {
+      "bytes": 21318,
+      "sha256": "634cc2362575e31b7a5acd73e70014d828a590d0d190cedf62a3469789c64d5e"
+    },
+    "traces/nominal_replay/task08_init000_seed0_coordinated_layout_x-0.15.npz": {
+      "bytes": 15475,
+      "sha256": "2c53f200d4d20aecf3cf89147e29f8ec70a3038cf8cd972bdb73c92fa6fe0c18"
+    },
+    "traces/nominal_replay/task08_init000_seed0_coordinated_layout_x-0.20.npz": {
+      "bytes": 15507,
+      "sha256": "6212456862241ca0f56446bc532f08248b98e425bf7c7855a085745b31233932"
+    },
+    "traces/nominal_replay/task08_init000_seed0_coordinated_layout_y-0.15.npz": {
+      "bytes": 16687,
+      "sha256": "2dd38a3450f9815409e75e97091b3ec0c7c12c2813e6639a1fb2ac5c637fbc3f"
+    },
+    "traces/nominal_replay/task08_init000_seed0_coordinated_layout_y-0.20.npz": {
+      "bytes": 16170,
+      "sha256": "e2b8a14e353b6e5b0982d7c744db318a7feb835b88d3b8837b0cd77248ada3f8"
+    },
+    "traces/nominal_replay/task08_init000_seed0_object_only_x+0.15.npz": {
+      "bytes": 16215,
+      "sha256": "ef5e30caa48666f23a8a1b704a934c6ab726913ea30df57ffb7758bc724269a7"
+    },
+    "traces/nominal_replay/task09_init000_seed0_goal_only_x+0.15.npz": {
+      "bytes": 20204,
+      "sha256": "d5b8a4397f6636b29675a9828329e1106ae6da41c0630914b4e145cae14d1962"
+    },
+    "traces/nominal_replay/task09_init000_seed0_goal_only_y+0.15.npz": {
+      "bytes": 20219,
+      "sha256": "873e94f954d926a40955f771187db2054af844cf81c6ba7193fbcfa3bdf56665"
+    },
+    "traces/nominal_replay/task09_init000_seed0_goal_only_y+0.16.npz": {
+      "bytes": 20208,
+      "sha256": "220ec19e8fdb751d76dcf42c11d7c0614cb7a0ba81a1f0ea0e25789d76f31d1f"
+    },
+    "traces/nominal_replay/task09_init000_seed0_goal_only_y+0.17.npz": {
+      "bytes": 20224,
+      "sha256": "6e1e77318f9b440b27c0054167134c40139f64f24b358a956fd1b52ed4f91613"
+    },
+    "traces/nominal_replay/task09_init000_seed0_goal_only_y+0.20.npz": {
+      "bytes": 20185,
+      "sha256": "d696022b21bd8ae19824e93cb7128e77fe5bfbf28fb3bddab04080b15731f8f7"
+    },
+    "video_errors.json": {
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    "videos/nominal_replay/task00_init000_seed0_coordinated_layout_x-0.15.mp4": {
+      "bytes": 54027,
+      "sha256": "214091bdd85276faaa040cceb91c5b9187bc227325f762de248b50a014c06a20"
+    },
+    "videos/nominal_replay/task00_init000_seed0_coordinated_layout_x-0.20.mp4": {
+      "bytes": 52593,
+      "sha256": "7a2c9aa94e9c7646a984ddddd1b6f515210db73d92dbc7481ce1b8a6d2c88b66"
+    },
+    "videos/nominal_replay/task00_init000_seed0_coordinated_layout_y+0.15.mp4": {
+      "bytes": 50880,
+      "sha256": "c5abdfb0562c75b3b24247b9d70464dff7977046790b3854a7f8ed9c92c6c15e"
+    },
+    "videos/nominal_replay/task00_init000_seed0_coordinated_layout_y+0.20.mp4": {
+      "bytes": 49534,
+      "sha256": "a7089ec99e0dfa119b9ecb6c8d19930f83a4149a90608c35be91c420654bfa74"
+    },
+    "videos/nominal_replay/task00_init000_seed0_goal_only_x+0.15.mp4": {
+      "bytes": 55292,
+      "sha256": "1e89c68a59e148f33affab0640fe91d31658deb005bac73c4e2c3dbacedcdceb"
+    },
+    "videos/nominal_replay/task01_init000_seed0_coordinated_layout_x-0.20.mp4": {
+      "bytes": 55961,
+      "sha256": "74a18065883ba404a3372ead9f412ca5a9fa78eae8d78803f1866f2c452b72ab"
+    },
+    "videos/nominal_replay/task01_init000_seed0_goal_only_x+0.15.mp4": {
+      "bytes": 60113,
+      "sha256": "a4ebc7c5e14240813cb7c653fb8d7b0023cb08a31615be62764f6db14076e870"
+    },
+    "videos/nominal_replay/task01_init000_seed0_goal_only_y+0.15.mp4": {
+      "bytes": 60100,
+      "sha256": "daf85284254ad223149c01de314bc9e469fe6c6400f902eef480b973ba996aa8"
+    },
+    "videos/nominal_replay/task01_init000_seed0_goal_only_y+0.20.mp4": {
+      "bytes": 59940,
+      "sha256": "e2d4ad59506729a51abae51b2306edd32952290a6d8ea0798173325c47727ca1"
+    },
+    "videos/nominal_replay/task01_init000_seed0_object_only_x+0.15.mp4": {
+      "bytes": 57182,
+      "sha256": "28f984d26be6c40d04fed669fdb0fbbee965f8423c4dadc7a9c57657f7e18d98"
+    },
+    "videos/nominal_replay/task02_init000_seed0_goal_only_x-0.15.mp4": {
+      "bytes": 66929,
+      "sha256": "0d1529ef36b868fc4f720a30f2982d7bbfbabbd6e8e8963518d4ccebbc52b48f"
+    },
+    "videos/nominal_replay/task02_init000_seed0_goal_only_x-0.16.mp4": {
+      "bytes": 66950,
+      "sha256": "aba534451c58672a35c6c80cb72e8539f40d3da5d9417d0c69b3d265f5998296"
+    },
+    "videos/nominal_replay/task02_init000_seed0_goal_only_y+0.19.mp4": {
+      "bytes": 66535,
+      "sha256": "3e26560a7ce232afb8916d2d8e7487d9db5bd12de2088147252be2d6af2c6169"
+    },
+    "videos/nominal_replay/task02_init000_seed0_goal_only_y+0.20.mp4": {
+      "bytes": 66399,
+      "sha256": "89fc9f3809c7bf021dda01db9c45275f597d6bc13638e8d2f570598d68492259"
+    },
+    "videos/nominal_replay/task02_init001_seed0_goal_only_x+0.15.mp4": {
+      "bytes": 70340,
+      "sha256": "e8f9cfa822ee8e6a536130e0fa3487511e51a19565015ea34406a08460981955"
+    },
+    "videos/nominal_replay/task03_init000_seed0_coordinated_layout_y+0.15.mp4": {
+      "bytes": 62933,
+      "sha256": "4da2151604dbcd59ce7a99426d82f380f4bae7b15cca81b6b4b3eb32955dd387"
+    },
+    "videos/nominal_replay/task03_init000_seed0_goal_only_x-0.15.mp4": {
+      "bytes": 66504,
+      "sha256": "8ca2d716875f3757d04e0019ce30a22b91feb226f444c9584ae84413f26a247d"
+    },
+    "videos/nominal_replay/task03_init000_seed0_goal_only_y+0.15.mp4": {
+      "bytes": 65532,
+      "sha256": "11a3c209a300c7206049ea7fee1dabcfcb2537d48ce5c9a0f0e7b5ad27d8ea30"
+    },
+    "videos/nominal_replay/task03_init000_seed0_goal_only_y+0.20.mp4": {
+      "bytes": 65336,
+      "sha256": "7cc8d53c32540d4c92ce9850ed5a60dba8502151be251f2794fe86ff71c4d557"
+    },
+    "videos/nominal_replay/task03_init000_seed0_object_only_x-0.20.mp4": {
+      "bytes": 61968,
+      "sha256": "a74ee92dfcfd01b051cf2c02e2ea6e0405bcf7f45313d254ca2977ecdcacf1d8"
+    },
+    "videos/nominal_replay/task05_init002_seed0_coordinated_layout_y+0.20.mp4": {
+      "bytes": 53073,
+      "sha256": "a2bb12da50ac665b3ecf82cd893fd1d07a703a07b1a72dbb91dae49f25dbd242"
+    },
+    "videos/nominal_replay/task05_init002_seed0_goal_only_x+0.15.mp4": {
+      "bytes": 63842,
+      "sha256": "a2e9ed74dbef51c6c512461f2dc26598ceb42c22f337f2518a8267d49bc2a586"
+    },
+    "videos/nominal_replay/task05_init002_seed0_goal_only_y+0.15.mp4": {
+      "bytes": 63719,
+      "sha256": "589a002007c9263167602ed3ea071d0514b0fdf15de0bb5bdacae7ce09538c26"
+    },
+    "videos/nominal_replay/task05_init002_seed0_goal_only_y+0.20.mp4": {
+      "bytes": 63419,
+      "sha256": "7ceaeaf7831c0200ba01dda1a5e9ec9aed25ed92fc1ff650f1fb9096dfd37b87"
+    },
+    "videos/nominal_replay/task05_init002_seed0_object_only_y-0.15.mp4": {
+      "bytes": 57163,
+      "sha256": "8cd73d5da2dd5ce477ee5e22b2595c60951d49265b0b6154fb2c0e370dfda7a7"
+    },
+    "videos/nominal_replay/task06_init000_seed0_coordinated_layout_y+0.15.mp4": {
+      "bytes": 83349,
+      "sha256": "3c171c14d8464528e51866c92d508d5decbaa3a628804fe2055b55cdf20cadbb"
+    },
+    "videos/nominal_replay/task06_init000_seed0_goal_only_x-0.15.mp4": {
+      "bytes": 85020,
+      "sha256": "0f9c1c6d488687364adad43826fbaa7c008934d3e1c436dd3aa9b3ef06118536"
+    },
+    "videos/nominal_replay/task06_init000_seed0_goal_only_y+0.15.mp4": {
+      "bytes": 84824,
+      "sha256": "37f907089caad3f7bc4154ce8e97eb515f16e0b782122f1dd86871bc95cf2ba0"
+    },
+    "videos/nominal_replay/task06_init000_seed0_goal_only_y+0.20.mp4": {
+      "bytes": 84819,
+      "sha256": "d94d8c7e00a2e60c247adf6e697031a728bc5d0191acb556dacc45221621fafd"
+    },
+    "videos/nominal_replay/task06_init000_seed0_object_only_x-0.20.mp4": {
+      "bytes": 79162,
+      "sha256": "2844a47ee8d3515687c93ef47755fd59218fa7fdb58b031d0de5962bfe768498"
+    },
+    "videos/nominal_replay/task07_init000_seed0_goal_only_x+0.15.mp4": {
+      "bytes": 73425,
+      "sha256": "3569913526af0ca4ca502675321ebe7304bbd0decb2a1cd5eb652b74675efbae"
+    },
+    "videos/nominal_replay/task07_init000_seed0_goal_only_y+0.15.mp4": {
+      "bytes": 73172,
+      "sha256": "e6d908613fa7664a74f08646495208b4848440bf3855072cf7df62457ee0cd04"
+    },
+    "videos/nominal_replay/task07_init000_seed0_goal_only_y+0.16.mp4": {
+      "bytes": 73217,
+      "sha256": "b728540c8418d7600dc21123851794aa69cdee2b9ce9d6dbbc3ef95ac1550ef7"
+    },
+    "videos/nominal_replay/task07_init000_seed0_goal_only_y+0.17.mp4": {
+      "bytes": 73307,
+      "sha256": "de5e5d5253f1743bb9a60597d62a234d314dd324798b17b20b4b50e5f6bf5861"
+    },
+    "videos/nominal_replay/task07_init000_seed0_goal_only_y+0.20.mp4": {
+      "bytes": 72998,
+      "sha256": "8aa4faf68f9602f1401c62b73628fc98b4d1bd3a41c4115a9771aa39e8c7d9d2"
+    },
+    "videos/nominal_replay/task08_init000_seed0_coordinated_layout_x-0.15.mp4": {
+      "bytes": 69778,
+      "sha256": "fa6a7766ff43b5c027eddcbf210d1680afbaad43227dd68df74d48863dde8a73"
+    },
+    "videos/nominal_replay/task08_init000_seed0_coordinated_layout_x-0.20.mp4": {
+      "bytes": 69925,
+      "sha256": "4150273be399e0747c5f8c3574c0eaf23eee31efe3f396b66b242e7fe3b3d2cf"
+    },
+    "videos/nominal_replay/task08_init000_seed0_coordinated_layout_y-0.15.mp4": {
+      "bytes": 73056,
+      "sha256": "7bc6b69b715320588152a29af669752ec6b81fd5bea12648b6fa6e4da5dc0cb2"
+    },
+    "videos/nominal_replay/task08_init000_seed0_coordinated_layout_y-0.20.mp4": {
+      "bytes": 70168,
+      "sha256": "c2a45ace84442393ec3b2124f21369a89c99ce551664c731cbb8bb746b4c15ad"
+    },
+    "videos/nominal_replay/task08_init000_seed0_object_only_x+0.15.mp4": {
+      "bytes": 69942,
+      "sha256": "aa34e27cb7bb9fdb9fb863af7db6191c71a631005975a19a555ea57ae2de2233"
+    },
+    "videos/nominal_replay/task09_init000_seed0_goal_only_x+0.15.mp4": {
+      "bytes": 71215,
+      "sha256": "2285d31b25841a14ff04971bbc1127e52def36f60fbb913189517b93a002e544"
+    },
+    "videos/nominal_replay/task09_init000_seed0_goal_only_y+0.15.mp4": {
+      "bytes": 70911,
+      "sha256": "0c15415be8e2f5e10414fccdd5e1fcc3df18da77e5dfa84d36fdb56c354b6e07"
+    },
+    "videos/nominal_replay/task09_init000_seed0_goal_only_y+0.16.mp4": {
+      "bytes": 70901,
+      "sha256": "aa00cac04a9c7c17243f4c3b09e80be5e967eeb33b27726ff7260d735f3b71a9"
+    },
+    "videos/nominal_replay/task09_init000_seed0_goal_only_y+0.17.mp4": {
+      "bytes": 70963,
+      "sha256": "a0414b0461c9fbece888644095abc97af4b22067883c05417084ab342b7a0ab4"
+    },
+    "videos/nominal_replay/task09_init000_seed0_goal_only_y+0.20.mp4": {
+      "bytes": 70798,
+      "sha256": "9b1c3e4ba6a62950386f32ca54f8b2ce2efa7c4bb484503fb526bff0848aab3e"
+    }
+  }
+}

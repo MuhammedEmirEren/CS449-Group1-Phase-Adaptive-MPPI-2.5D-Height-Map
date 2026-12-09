@@ -25,6 +25,29 @@ const ablationGroups = {
   },
 };
 const evaluationWorkspaces = ["evaluation", "large-shifts", "selective", fullSpaceGroup, ...Object.keys(ablationGroups)];
+const adaptiveRerunMethod = "phase_adaptive_rerun";
+const coldStartMethod = "phase_adaptive_cold_start";
+const referenceFreeMethod = "phase_adaptive_reference_free";
+const fullSpaceRerunPanels = {
+  [adaptiveRerunMethod]: {
+    title: "Phase-adaptive timing rerun", methodLabel: "phase-adaptive", referenceLabel: "full-space",
+    path: "rerun",
+  },
+  [coldStartMethod]: {
+    title: "Phase-adaptive without warm starts", methodLabel: "cold start", referenceLabel: "original phase-adaptive",
+    path: "cold-start", queuedNote: "Starts after the warm-start rerun finishes.",
+  },
+  [referenceFreeMethod]: {
+    title: "Phase-adaptive MPPI without a VLA reference", methodLabel: "reference-free",
+    referenceLabel: "original phase-adaptive", path: "reference-free",
+    queuedNote: "Starts after the cold-start run finishes.",
+    description: "Live phase targets and geometry drive motion and gripper commands.",
+  },
+};
+const evaluationStateLabels = {
+  ready: "Ready", queued: "Queued", running: "Running", pausing: "Finishing current case",
+  paused: "Paused", interrupted: "Interrupted", error: "Needs attention", complete: "Complete", saved: "Saved results",
+};
 const expandedEvaluationTasks = new Set([
   "task5/5", "init0/9", `${task7RerunGroup}/7`, "selective/0", `${fullSpaceGroup}/1`,
   ...Object.keys(ablationGroups).map(group => `${group}/1`),
@@ -38,11 +61,25 @@ const selectiveEvaluationMethods = [
   ["selective_phase_adaptive_mppi", "Selective phase-adaptive MPPI"],
   ...evaluationMethods,
 ];
-const fullSpaceEvaluationMethods = [["full_space_mppi", "Full-space MPPI"], ...evaluationMethods];
+const largeShiftEvaluationMethods = [
+  ["nominal_replay", "Nominal VLA replay"],
+  ...evaluationMethods.filter(([method]) => method !== "nominal_replay"),
+  ["selective_phase_adaptive_mppi", "Rule-based selective MPPI"],
+  ["gemini_decision_1", "Gemini Decision 1"],
+];
+const fullSpaceEvaluationMethods = [
+  ["full_space_mppi", "Full-space MPPI"],
+  [adaptiveRerunMethod, "Phase-adaptive MPPI (warm start)"],
+  [coldStartMethod, "Phase-adaptive MPPI (cold start)"],
+  [referenceFreeMethod, "Phase-adaptive MPPI (no VLA reference)"],
+  ["phase_adaptive_mppi", "Phase-adaptive MPPI (archived)"],
+  ...evaluationMethods.filter(([method]) => method !== "phase_adaptive_mppi"),
+];
 
 function methodsFor(group) {
   if (isGemini(group)) return [["gemini_decision_1", "Gemini Decision 1"], ["selective_phase_adaptive_mppi", "Rule-based selective MPPI"]];
   if (group === "selective") return selectiveEvaluationMethods;
+  if (group === "large-shifts") return largeShiftEvaluationMethods;
   if (group === fullSpaceGroup) return fullSpaceEvaluationMethods;
   const ablation = ablationGroups[group];
   if (ablation) {
@@ -162,6 +199,7 @@ function showWorkspace() {
       [fullSpaceGroup]: "Full-space MPPI",
     })[selected] ?? ablationGroups[selected]?.title ?? "Evaluation";
     $("evaluation-subtitle").textContent = ({
+      "large-shifts": "Frozen 45-case benchmark with nominal replay, fresh OFT, and MPPI comparisons",
       selective: "The original 108 shifted cases with the selective controller, compared with saved baseline results.",
       [fullSpaceGroup]: "Six-axis MPPI on 45 challenging cases from the 108-case benchmark",
     })[selected] ?? ablationGroups[selected]?.subtitle ?? "Fresh OpenVLA-OFT, nominal replay, and phase-adaptive MPPI";
@@ -219,10 +257,56 @@ function fullSpaceScores(group, scores) {
   return container;
 }
 
+function timingRerunPanel(rerun, {title, methodLabel, referenceLabel, path, queuedNote, description}) {
+  const url = `${evaluationUrl(fullSpaceGroup)}/${path}`;
+  const panel = node("section", undefined, "evaluation-rerun");
+  const heading = node("div", undefined, "panel-title");
+  heading.append(node("h3", title),
+                 node("span", evaluationStateLabels[rerun.state] ?? rerun.state, "chip"));
+  const progress = node("progress");
+  progress.max = rerun.total;
+  progress.value = rerun.saved;
+  progress.setAttribute("aria-label", `${title} cases saved`);
+  panel.append(heading, node("p", `${rerun.saved}/${rerun.total} cases saved · K=32, H=5`), progress);
+  if (description) panel.append(node("p", description));
+  if (rerun.state === "queued" && queuedNote) panel.append(node("p", queuedNote));
+  if (rerun.state === "running" && rerun.current) {
+    const current = rerun.current.replace(
+      /^task(\d+)_init\d+_seed\d+_(.+)_([xy][+-][\d.]+)$/,
+      (_, task, family, shift) => `Task ${Number(task)} · ${family.replaceAll("_", " ")} / ${shift}`,
+    );
+    panel.append(node("p", `Case ${rerun.index}/${rerun.total} · ${current}`));
+  }
+  if (rerun.paired_timings) {
+    const {adaptive, reference} = rerun.paired_timings;
+    panel.append(node("p", `Median wall time across ${rerun.paired_cases} exact-reset pairs · ` +
+      `${adaptive.total.toFixed(1)} s ${methodLabel} · ${reference.total.toFixed(1)} s ${referenceLabel}`));
+    panel.append(node("p", `Median planning time · ${adaptive.planning.toFixed(1)} s ${methodLabel} · ` +
+      `${reference.planning.toFixed(1)} s ${referenceLabel}`));
+    panel.append(node("p", "The methods were measured in separate sessions."));
+  }
+  if (rerun.error) panel.append(node("p", rerun.error, "error"));
+  const links = node("div", undefined, "links");
+  const artifacts = [];
+  if (rerun.has_log) artifacts.push(["log", "Rerun log"]);
+  if (rerun.has_report) artifacts.push(["comparison.json", "Timing report"], ["ledger.csv", "Timing ledger"]);
+  for (const [name, label] of artifacts) {
+    const link = node("a", label);
+    link.href = `${url}/${name}`;
+    link.target = "_blank";
+    link.rel = "noopener";
+    links.append(link);
+  }
+  if (links.childElementCount) panel.append(links);
+  return panel;
+}
+
 function evaluationGroup(group) {
   const section = node("section", undefined, "panel evaluation-group");
+  if (group.published) section.classList.add("evaluation-three-methods");
   const heading = node("div", undefined, "panel-title");
-  heading.append(node("h2", group.label), node("span", `${group.local}/${group.total} ${group.id === "selective" || group.archive_only ? "scored" : "local cases"}`, "chip"));
+  const counted = group.published || group.archive_only || group.id === "selective" ? "scored" : "local cases";
+  heading.append(node("h2", group.label), node("span", `${group.local}/${group.total} ${counted}`, "chip"));
   section.append(heading);
   if (isGemini(group.id) && group.comparison) {
     const report = group.comparison;
@@ -298,7 +382,10 @@ function evaluationGroup(group) {
     section.classList.add("evaluation-full-space");
     section.append(node("p", "All 30 fresh OFT failures and the 15 successful fresh OFT runs with the most control steps. " +
       "Local six-axis MPPI uses K=32, H=5. Saved baselines use their original settings and runtimes.", "evaluation-subtitle"));
-    if (group.scores) section.append(fullSpaceScores(group, group.comparison?.methods ?? group.scores));
+    for (const [method, panel] of Object.entries(fullSpaceRerunPanels)) {
+      if (group.reruns?.[method]) section.append(timingRerunPanel(group.reruns[method], panel));
+    }
+    if (group.scores) section.append(fullSpaceScores(group, group.scores));
   } else if (group.fresh_success != null) {
     const results = node("div", undefined, "evaluation-results");
     const values = [
@@ -357,6 +444,7 @@ function evaluationGroup(group) {
         }
       } else {
         button.append(node("span", `OFT ${entry.fresh}`, `evaluation-outcome ${entry.fresh}`));
+        if (entry.replay) button.append(node("span", `Replay ${entry.replay}`, `evaluation-outcome ${entry.replay}`));
         if (fullSpace) {
           button.append(node("span", `${ablation ? "Warm" : "Adaptive"} ${entry.adaptive}`, `evaluation-outcome ${entry.adaptive}`));
         }
@@ -390,7 +478,7 @@ function evaluationGroup(group) {
   if (group.comparison) {
     const links = node("div", undefined, "links");
     const reportPath = `/api/evaluation/${group.id}${group.includes_task7_rerun ? "/final" : ""}`;
-    const reports = group.id === "selective" || isGemini(group.id)
+    const reports = group.id === "selective" || isGemini(group.id) || group.published
       ? [["comparison.json", "Comparison report"], ["ledger.csv", "Combined ledger"]]
       : [["comparison.json", "Comparison report"], ["ledger.csv", "Combined ledger"], ["examples.json", "Matched examples"]];
     for (const [name, label] of reports) {
@@ -488,6 +576,13 @@ function caseMethod(label, row, url, clip, canRender = true) {
                   `${row.counters.fallbacks} fallbacks`);
     }
     if (timing.length) card.append(node("p", timing.join(" · ")));
+  }
+  if (row.same_reset != null) {
+    const reset = `${row.same_reset ? "Same reset as" : "Different reset from"} ${row.reset_reference}`;
+    card.append(node("p", reset));
+  }
+  if (row.swap_pages) {
+    card.append(node("p", `WSL swap pages · ${row.swap_pages.pswpin} in · ${row.swap_pages.pswpout} out`));
   }
   if (row.error) card.append(node("p", row.error, "error"));
   if (row.selective) {
@@ -634,21 +729,18 @@ async function refreshEvaluation() {
     if (workspace !== evaluationWorkspace) return;
     const groups = state.groups.map(group => withDeferredCases(group, state.deferred_cases?.[group.id]));
     if (workspace === "large-shifts") {
-      $("evaluation-subtitle").textContent = state.archive_only
+      $("evaluation-subtitle").textContent = state.archive_only || groups.some(group => group.published)
         ? "Saved results on 45 frozen cases with 15–20 cm shifts"
         : "Fresh OpenVLA-OFT, nominal replay, and phase-adaptive MPPI";
     }
     const completed = groups.reduce((sum, group) => sum + group.local, 0);
     const total = groups.reduce((sum, group) => sum + group.total, 0);
     const active = ["running", "pausing"].includes(state.state);
-    evaluationActive = active || state.other_active;
+    const reruns = workspace === fullSpaceGroup ? Object.values(groups[0]?.reruns ?? {}) : [];
+    evaluationActive = active || state.other_active ||
+      reruns.some(run => ["queued", "running", "pausing"].includes(run.state));
     evaluationClip = state.video_job;
-    $("evaluation-state").textContent = ({
-      ready: "Ready", running: "Running", pausing: "Finishing current case",
-      paused: "Paused", interrupted: "Interrupted", error: "Needs attention",
-      complete: "Complete",
-      saved: "Saved results",
-    })[state.state] ?? state.state;
+    $("evaluation-state").textContent = evaluationStateLabels[state.state] ?? state.state;
     const group = groups.find(item => item.id === state.group);
     const groupLabel = group?.label ?? (state.group === task7RerunGroup ? "Task 7 rerun" : "");
     const budget = state.mppi_budget;

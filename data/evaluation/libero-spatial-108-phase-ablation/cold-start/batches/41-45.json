@@ -1,0 +1,164 @@
+{
+  "first_case": 41,
+  "last_case": 45,
+  "completed_cases": 5,
+  "successes": 4,
+  "median_wall_time_s": 164.375937883,
+  "cases": [
+    {
+      "ordinal": 41,
+      "case": "task09_init000_seed0_goal_only_y+0.05",
+      "official_success": true,
+      "files": {
+        "ledger.csv": {
+          "bytes": 430,
+          "sha256": "d814282ec382dbdd7dbc297c8f7d25af7e2c06e91916f18ec2e180d494238d7d"
+        },
+        "ledger.jsonl": {
+          "bytes": 2363,
+          "sha256": "75ddb5fefb5b1ee6562c5cfa41980fe60481927b6a58d36278fd37c9327e6d55"
+        },
+        "memory.json": {
+          "bytes": 470,
+          "sha256": "cb1d7fd4efabcc7172cf3bab5d4e5fd2305c393069dd5ccaeb3bb3e7ddd819fb"
+        },
+        "run.json": {
+          "bytes": 7276,
+          "sha256": "797e0e5e47416d62d17b95a3f2bc2c9ef022564a7811c7724824a32e9de532c9"
+        },
+        "summary.json": {
+          "bytes": 1931,
+          "sha256": "dd672ebfe777b9e19c3e985612e0430ef89a19465ef0905b44c1f1bde3f2f3eb"
+        },
+        "traces/phase_adaptive_cold_start/task09_init000_seed0_goal_only_y+0.05.npz": {
+          "bytes": 22315,
+          "sha256": "7062b6b846c213e7688070b3308045d6f27bb7009340d65cf5dc12a6b6241cb9"
+        }
+      }
+    },
+    {
+      "ordinal": 42,
+      "case": "task07_init000_seed0_goal_only_x+0.05",
+      "official_success": false,
+      "files": {
+        "ledger.csv": {
+          "bytes": 454,
+          "sha256": "72da026a1d72aeb13a6277abb522c7d065039001d0e285a441bd6a92a8a6282e"
+        },
+        "ledger.jsonl": {
+          "bytes": 2248,
+          "sha256": "4e9c83cb482e9dd701890f66c82d4c61b60583ba6e24a453af0dc38275cc32d8"
+        },
+        "memory.json": {
+          "bytes": 470,
+          "sha256": "212041a98a9babf3d6dd61aac00df7f7ad841c49a6ffc302a7188a7be4c33a0d"
+        },
+        "run.json": {
+          "bytes": 7276,
+          "sha256": "9ca7abfcd4eb4a4ccba56f10495eab5c4d4f191d8a517649898802b48822b773"
+        },
+        "summary.json": {
+          "bytes": 1923,
+          "sha256": "5d8b1f25f8538218f648bfb11903cecd225787c3bb58eb0398a758d85bdc03f2"
+        },
+        "traces/phase_adaptive_cold_start/task07_init000_seed0_goal_only_x+0.05.npz": {
+          "bytes": 13870,
+          "sha256": "20b299aaa7121e8a134606da333322a8b92b17dba396781039bb22077b0b527e"
+        }
+      }
+    },
+    {
+      "ordinal": 43,
+      "case": "task01_init000_seed0_goal_only_y+0.10",
+      "official_success": true,
+      "files": {
+        "ledger.csv": {
+          "bytes": 430,
+          "sha256": "8cc8e1d85476b1cee1acec2705e68a105f8edfcfbeb5517e813d38ef8e14ee1f"
+        },
+        "ledger.jsonl": {
+          "bytes": 2355,
+          "sha256": "4a7339dcf605ad5ea45bd812b3f4e89581eb4c062297946dd76b609b65dd5621"
+        },
+        "memory.json": {
+          "bytes": 470,
+          "sha256": "e62aac1b7205502e507d1aa0e20ca9e349f8b5120de4e6a96a27fda52903d2c8"
+        },
+        "run.json": {
+          "bytes": 7276,
+          "sha256": "4a311de8631fb82129c43fbc817815085464b367dece485926226dcf1ccca20c"
+        },
+        "summary.json": {
+          "bytes": 1930,
+          "sha256": "7ac898ad46b675786866711b4728dfe84c9816054426ecb13a596ac7f7162ba8"
+        },
+        "traces/phase_adaptive_cold_start/task01_init000_seed0_goal_only_y+0.10.npz": {
+          "bytes": 22248,
+          "sha256": "d773fe23e563467b7fe594a152edd4dfb16be8f6287a9871c73c47c18fa91e4f"
+        }
+      }
+    },
+    {
+      "ordinal": 44,
+      "case": "task09_init000_seed0_goal_only_y-0.05",
+      "official_success": true,
+      "files": {
+        "ledger.csv": {
+          "bytes": 432,
+          "sha256": "90e7a3405ab07177215d09245535bcabc28dc0203cf9ec37da2cf17c169203bb"
+        },
+        "ledger.jsonl": {
+          "bytes": 2276,
+          "sha256": "94b98c50a5f9b1c3651aa7a7d4ae1a987ddf1a494a27e405ecc949f5225f3307"
+        },
+        "memory.json": {
+          "bytes": 470,
+          "sha256": "1b8675ae23304291a2ff9380f9afcdd5634442c646470df649073bba93546ea7"
+        },
+        "run.json": {
+          "bytes": 7276,
+          "sha256": "696911a2a620bd01ac58aea751bdfe7ae962d8628c72dbf72c2cffc9f426b8e0"
+        },
+        "summary.json": {
+          "bytes": 1931,
+          "sha256": "5eddb6fef10efc612d73c1aeb043403601f76afdf9037905d6813e3a21edc0ed"
+        },
+        "traces/phase_adaptive_cold_start/task09_init000_seed0_goal_only_y-0.05.npz": {
+          "bytes": 22008,
+          "sha256": "4bf8957af1ae5e41239affc571345ea8bc1e3497b2813bd63ea40e73519afebe"
+        }
+      }
+    },
+    {
+      "ordinal": 45,
+      "case": "task09_init000_seed0_goal_only_x+0.05",
+      "official_success": true,
+      "files": {
+        "ledger.csv": {
+          "bytes": 430,
+          "sha256": "38cc75d79126b852572dc2f4638f64a269a1c3ed47a1cda92a24f609e71d6288"
+        },
+        "ledger.jsonl": {
+          "bytes": 2349,
+          "sha256": "c9f258ac463df6704a6a4686347ce5fb85509472aab1743814aa8365e0b4ffaf"
+        },
+        "memory.json": {
+          "bytes": 470,
+          "sha256": "58eedaf395d27319cae9673051c3be8e1260d91368c87108cba5e2eb7bcd57a3"
+        },
+        "run.json": {
+          "bytes": 7276,
+          "sha256": "5e98c7d934ed479c081ce3eb69dcd1b535e35844df7c5ebd3d12bcbda304973b"
+        },
+        "summary.json": {
+          "bytes": 1925,
+          "sha256": "afb57a29b6472a4e3266a2b8f0eb60a79b0448b791addb4baad3b8a80d5c6796"
+        },
+        "traces/phase_adaptive_cold_start/task09_init000_seed0_goal_only_x+0.05.npz": {
+          "bytes": 22260,
+          "sha256": "2915ab0e13390421f4019ea8ad4d27153addf845f52579312ad07c1a82fc12c0"
+        }
+      }
+    }
+  ]
+}
