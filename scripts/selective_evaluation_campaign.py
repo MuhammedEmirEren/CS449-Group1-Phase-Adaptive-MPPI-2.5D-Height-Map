@@ -72,6 +72,10 @@ def scoring_sources():
 class SelectiveEvaluationCampaign(EvaluationCampaign):
     """The tracked case directories are the checkpoints and the portable UI data."""
 
+    method = SELECTIVE_METHOD
+    group = GROUP
+    baseline_method = BASELINE
+
     def __init__(self, root=ROOT, *, source=SOURCE, control=CONTROL):
         self.root, self.source, self.control = Path(root), Path(source), Path(control)
         self.state_path = self.control / "state.json"
@@ -141,7 +145,7 @@ class SelectiveEvaluationCampaign(EvaluationCampaign):
         if not checkpoint.is_file():
             return None
         files = (checkpoint, directory / "run.json", directory / "summary.json", directory / "ledger.jsonl",
-                 directory / "traces" / SELECTIVE_METHOD / f"{name}.npz")
+                 directory / "traces" / self.method / f"{name}.npz")
         signature = tuple((path.stat().st_mtime_ns, path.stat().st_size) for path in files)
         if not verify and directory == self.case_directory(name) and self._records_cache.get(name, (None,))[0] == signature:
             return self._records_cache[name][1]
@@ -151,8 +155,8 @@ class SelectiveEvaluationCampaign(EvaluationCampaign):
             if not path.is_relative_to(directory.resolve()) or sha(path) != digest:
                 raise ValueError(f"{name}: saved artifact checksum mismatch ({relative}).")
         rows = read_jsonl(directory / "ledger.jsonl")
-        if (len(rows) != 1 or rows[0]["method"] != SELECTIVE_METHOD
-                or rows[0]["case"] != self.by_case[name][BASELINE]["case"]
+        if (len(rows) != 1 or rows[0]["method"] != self.method
+                or rows[0]["case"] != self.by_case[name][self.baseline_method]["case"]
                 or rows[0]["status"] not in COMPLETED):
             raise ValueError(f"{name}: invalid saved selective trial.")
         self.validate_run_identity(read_json(directory / "run.json"), name)
@@ -249,7 +253,7 @@ class SelectiveEvaluationCampaign(EvaluationCampaign):
     def video_ready(self, name, *, verify=False):
         directory = self.case_directory(name)
         checkpoint = directory / "video.json"
-        video = self.case_artifact(GROUP, name, SELECTIVE_METHOD, "video")
+        video = self.case_artifact(self.group, name, self.method, "video")
         if not checkpoint.is_file() or not video.is_file():
             return False
         info = read_json(checkpoint)
@@ -265,9 +269,9 @@ class SelectiveEvaluationCampaign(EvaluationCampaign):
         directory = self.case_directory(name)
         if self._checkpoint(name) is None:
             raise ValueError("Complete the scored case before rendering its video.")
-        video = self.case_artifact(GROUP, name, SELECTIVE_METHOD, "video")
+        video = self.case_artifact(self.group, name, self.method, "video")
         command = [sys.executable, "-u", str(REPO / "scripts/render_benchmark_videos.py"),
-                   str(directory), "--method", SELECTIVE_METHOD]
+                   str(directory), "--method", self.method]
         started = perf_counter()
         with self.log_path.open("wb") as log:
             process = subprocess.run(command, cwd=REPO, stdout=log, stderr=subprocess.STDOUT)
@@ -348,15 +352,15 @@ class SelectiveEvaluationCampaign(EvaluationCampaign):
             raise ValueError(f"{name}: trial worker or optimizer options changed.")
 
     def _validate_trial(self, directory, name):
-        rows = self.read_shard(directory, [self.by_case[name][BASELINE]["case"]], [SELECTIVE_METHOD])
+        rows = self.read_shard(directory, [self.by_case[name][self.baseline_method]["case"]], [self.method])
         row, run = rows[0], read_json(directory / "run.json")
         self.validate_run_identity(run, name)
-        original = self.by_case[name][BASELINE]
+        original = self.by_case[name][self.baseline_method]
         if (row["manifest_reset_hash"] != original["manifest_reset_hash"]
                 or row["method_case"]["trajectory_sha256"] != original["method_case"]["trajectory_sha256"]):
             raise ValueError(f"{name}: scene or nominal reference differs from the original experiment.")
-        trace_path = directory / "traces" / SELECTIVE_METHOD / f"{name}.npz"
-        source_path = self.source / "traces" / BASELINE / f"{name}.npz"
+        trace_path = directory / "traces" / self.method / f"{name}.npz"
+        source_path = self.case_artifact(self.group, name, self.baseline_method, "trace")
         with np.load(trace_path, allow_pickle=False) as actual, np.load(source_path, allow_pickle=False) as expected:
             for key in RESET_ARRAYS:
                 if not np.allclose(actual[key][0], expected[key][0], rtol=0,
@@ -389,15 +393,15 @@ class SelectiveEvaluationCampaign(EvaluationCampaign):
             destination.parent.mkdir(parents=True, exist_ok=True)
             previous.replace(destination)
             return row
-        case = self.by_case[name][BASELINE]["case"]
+        case = self.by_case[name][self.baseline_method]["case"]
         attempt = attempts / uuid4().hex
         attempt.mkdir()
         output = attempt / "run"
         command = [sys.executable, "-u", str(REPO / "scripts/evaluate_cases.py"),
                    "--tasks", str(case["task_id"]), "--inits", str(case["init_state_idx"]),
                    "--seed", str(case["seed"]), "--variants", case["variant_id"],
-                   "--methods", SELECTIVE_METHOD, "--mppi-config", str(self.config_for(name)),
-                   "--gate-config", str(self.root / "configs/selective-readiness.json"),
+                   "--methods", self.method, "--mppi-config", str(self.config_for(name)),
+                   *self.selector_args(),
                    "--rollout-workers", str(self.settings[name]["workers"]),
                    "--camera-free-worker", "--no-rgb", "--traces", "--profile-mppi", "--output", str(output)]
         if case["task_id"] == 5:
@@ -411,6 +415,9 @@ class SelectiveEvaluationCampaign(EvaluationCampaign):
         destination.parent.mkdir(parents=True, exist_ok=True)
         output.replace(destination)
         return row
+
+    def selector_args(self):
+        return ["--gate-config", str(self.root / "configs/selective-readiness.json")]
 
     def export(self):
         selective = [row for name in self.by_case if (row := self._checkpoint(name, verify=True)) is not None]
@@ -453,16 +460,16 @@ class SelectiveEvaluationCampaign(EvaluationCampaign):
                         save(self.state_path, dict(state="paused"))
                         return
                     settings = self.settings[name]
-                    save(self.state_path, dict(state="running", group=GROUP, current=name, index=index, total=108,
+                    save(self.state_path, dict(state="running", group=self.group, current=name, index=index, total=len(self.cases),
                                               mppi_budget=dict(samples=settings["samples"], horizon=settings["horizon"],
                                                                workers=settings["workers"])))
                     if self._checkpoint(name) is None:
-                        print(f"{utc()} [{index}/108] {name}", flush=True)
+                        print(f"{utc()} [{index}/{len(self.cases)}] {name}", flush=True)
                         row = self.run_case(name)
                         self.export()
                         print(f"{utc()} {row['status']} steps={row['steps']} wall={row['timings_s']['total']:.1f}s", flush=True)
-                    save(self.state_path, dict(state="running", stage="rendering", group=GROUP,
-                                              current=name, index=index, total=108))
+                    save(self.state_path, dict(state="running", stage="rendering", group=self.group,
+                                              current=name, index=index, total=len(self.cases)))
                     print(f"{utc()} verifying saved video for {name}", flush=True)
                     self.render_video(name)
                     self.export()

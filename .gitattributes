@@ -14,6 +14,7 @@ data/evaluation/**/*.jsonl text eol=lf
 data/evaluation/**/*.csv text eol=lf
 # The selective evaluator writes CSV hashes before Git sees the files.
 data/evaluation/libero-spatial-108-selective/**/*.csv -text !eol
+data/evaluation/gemini-decision-1/**/*.csv -text !eol
 
 # Preserve every imported byte; large recordings are stored in Git LFS.
 data/nominal/20261019T210917210892Z/** -text

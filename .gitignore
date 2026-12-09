@@ -21,6 +21,10 @@ data/evaluation/libero-spatial-108-selective/**/*.tmp
 data/evaluation/libero-spatial-108-selective/**/*.pending.mp4
 data/evaluation/libero-spatial-108-selective/**/video_errors.json
 data/evaluation/libero-spatial-108-selective/**/*.log
+data/evaluation/gemini-decision-1/**/*.log
+data/evaluation/gemini-decision-1/**/*.tmp
+data/evaluation/gemini-decision-1/**/*.pending.mp4
+data/evaluation/gemini-decision-1/**/video_errors.json
 *.pt
 *.pth
 *.safetensors
