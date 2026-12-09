@@ -61,22 +61,22 @@ mapping from archive folders to groups and method names is `GROUPS` in `build_si
 
 ## Deploying with GitHub Pages
 
-Do not deploy before the group has approved the content and assets. A Pages site is
-public even if the repository is private, and Pages on a private repository requires a
-GitHub plan that supports it.
+A Pages site is public even if the repository is private, and Pages on a private
+repository requires a GitHub plan that supports it. Pages must be enabled once by a
+repository admin: *Settings → Pages → Build and deployment → Source: GitHub Actions*.
 
-1. A repository admin enables Pages: *Settings → Pages → Build and deployment → Source:
-   GitHub Actions*.
-2. Run the **Project website** workflow (`.github/workflows/pages.yml`) from the Actions
-   tab. With `deploy` unchecked it only builds and uploads the site as an artifact for
-   review; with `deploy` checked it publishes it.
+The **Project website** workflow (`.github/workflows/pages.yml`) deploys automatically
+whenever a push to `main` (including a merged pull request) changes `website/`,
+`scripts/website/`, `data/evaluation/`, `data/nominal/`, `docs/presentation/media/` or the
+workflow itself. Anything merged into `main` there goes live within a few minutes, so
+review website changes in the pull request before merging.
+
+It can also be run by hand from the Actions tab: with `deploy` unchecked it only builds
+and uploads the site as an artifact for review; with `deploy` checked it publishes it.
 
 All paths in the site are relative, so it works under a repository subpath such as
 `https://<owner>.github.io/<repository>/`. The built site is about 75 MB: 33 MB of
 archived case videos and 40 MB of trace JSON.
-
-Changes merged into `main` do not appear on the live site by themselves: run the workflow
-again (with `deploy` checked) after each merge you want to publish.
 
 ## Native MuJoCo replay (optional, local only)
 

@@ -1,9 +1,19 @@
 # Builds the project website from the archived results and deploys it to GitHub Pages.
-# Manual only: nothing is published until someone runs this workflow from the Actions tab.
+# Deploys automatically when a push to main changes anything the site is built from.
+# It can also be run by hand from the Actions tab (with or without deploying).
 # A GitHub Pages site is public, even when the repository is private.
 name: Project website
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - "scripts/website/**"
+      - "data/evaluation/**"
+      - "data/nominal/**"
+      - "docs/presentation/media/**"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
     inputs:
       deploy:
@@ -38,7 +48,7 @@ jobs:
           path: _site
 
   deploy:
-    if: ${{ inputs.deploy }}
+    if: ${{ github.event_name == 'push' || inputs.deploy }}
     needs: build
     runs-on: ubuntu-latest
     permissions:
