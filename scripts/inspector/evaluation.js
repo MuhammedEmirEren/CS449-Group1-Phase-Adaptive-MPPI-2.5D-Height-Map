@@ -9,6 +9,9 @@ let evaluationActive = false;
 let evaluationClip;
 const task7RerunGroup = "task7-rerun-k32-h5";
 const fullSpaceGroup = "full-space";
+const geminiQueues = {selective: "gemini-small", "large-shifts": "gemini-large"};
+const queueChoice = {};
+const isGemini = group => Object.values(geminiQueues).includes(group);
 const ablationGroups = {
   "no-heightmap": {
     method: "phase_adaptive_no_heightmap", label: "No height map MPPI", short: "No map",
@@ -38,6 +41,7 @@ const selectiveEvaluationMethods = [
 const fullSpaceEvaluationMethods = [["full_space_mppi", "Full-space MPPI"], ...evaluationMethods];
 
 function methodsFor(group) {
+  if (isGemini(group)) return [["gemini_decision_1", "Gemini Decision 1"], ["selective_phase_adaptive_mppi", "Rule-based selective MPPI"]];
   if (group === "selective") return selectiveEvaluationMethods;
   if (group === fullSpaceGroup) return fullSpaceEvaluationMethods;
   const ablation = ablationGroups[group];
@@ -139,6 +143,9 @@ function updateEvaluationSelection() {
 function showWorkspace() {
   const hash = location.hash.slice(1);
   const selected = evaluationWorkspaces.includes(hash) ? hash : "trajectory";
+  const queue = queueChoice[selected] === "gemini" ? geminiQueues[selected] : selected;
+  $("selector-label").hidden = !geminiQueues[selected];
+  $("selector-method").value = queueChoice[selected] ?? "original";
   $("trajectory-workspace").hidden = selected !== "trajectory";
   evaluationView.hidden = selected === "trajectory";
   for (const name of ["trajectory", ...evaluationWorkspaces]) {
@@ -147,8 +154,8 @@ function showWorkspace() {
     else tab.removeAttribute("aria-current");
   }
   clearTimeout(evaluationTimer);
-  if (selected !== evaluationWorkspace) {
-    evaluationWorkspace = selected;
+  if (queue !== evaluationWorkspace) {
+    evaluationWorkspace = queue;
     evaluationSelection = evaluationGroupsKey = evaluationDetailsKey = undefined;
     $("evaluation-title").textContent = ({
       "large-shifts": "15–20 cm evaluation", selective: "5–10 cm · Selective MPPI",
@@ -168,7 +175,8 @@ function showWorkspace() {
     $("evaluation-progress").value = 0;
     $("evaluation-start").disabled = true;
     $("evaluation-pause").hidden = $("evaluation-log").hidden = true;
-    if (selected !== "trajectory") $("evaluation-log").href = `${evaluationUrl(selected)}/log`;
+    if (isGemini(queue)) $("evaluation-subtitle").textContent = "Gemini and the rule-based selector on matched scenes and optimizer settings.";
+    if (selected !== "trajectory") $("evaluation-log").href = `${evaluationUrl(queue)}/log`;
   }
   if (!evaluationView.hidden) refreshEvaluation();
 }
@@ -216,6 +224,32 @@ function evaluationGroup(group) {
   const heading = node("div", undefined, "panel-title");
   heading.append(node("h2", group.label), node("span", `${group.local}/${group.total} ${group.id === "selective" || group.archive_only ? "scored" : "local cases"}`, "chip"));
   section.append(heading);
+  if (isGemini(group.id) && group.comparison) {
+    const report = group.comparison;
+    const rule = report.matched.selective_phase_adaptive_mppi;
+    const model = report.matched.gemini_decision_1;
+    section.append(node("p", `${report.matched_cases} matching resets · ${report.saved_videos}/${group.total} verified videos. ` +
+      "Times are historical measurements, not a controlled speedup."));
+    const tolerant = report.tolerance_matched_cases || 0;
+    const unmatched = report.reset_hash_mismatches.length - tolerant;
+    if (tolerant) section.append(node("p",
+      `${tolerant} matched within the 1e-7 pose tolerance (reset hash differs only by floating-point rounding).`));
+    if (unmatched) section.append(node("p",
+      `${unmatched} reset mismatches; see comparison report for case IDs.`, "error"));
+    const table = node("table", undefined, "evaluation-cohorts");
+    const head = table.createTHead().insertRow();
+    for (const title of ["Matched cases", "Rule-based", "Gemini Decision 1"]) head.append(node("th", title));
+    const body = table.createTBody();
+    for (const [key, label] of [["successes", "Native successes"], ["total_wall_s", "Wall time (s)"],
+        ["mppi_planning_s", "MPPI planning (s)"], ["candidate_sequences", "Candidate sequences"],
+        ["hypothetical_steps", "Hypothetical steps"], ["activated_phase_percent", "Eligible phases activated (%)"],
+        ["api_latency_s", "API time (s)"], ["api_queries", "API queries"], ["api_fallbacks", "API fallbacks"],
+        ["rule_fallback_steps", "Rule-decided fallback steps"]]) {
+      body.insertRow().append(node("th", label), ...[rule, model].map(m => node("td",
+        m[key] == null ? "–" : m[key].toLocaleString(undefined, {maximumFractionDigits: 2}))));
+    }
+    section.append(table);
+  }
   if (group.archive_only) {
     const result = group.scores?.phase_adaptive_mppi?.pooled;
     section.append(node("p", `Original MPPI: ${result?.successes ?? 0}/${result?.valid_completed ?? 0} completed cases succeeded · ${group.videos}/${group.total} videos saved.`));
@@ -296,7 +330,10 @@ function evaluationGroup(group) {
       const variant = entry.provisional ? `${entry.variant} · provisional Init ${entry.init}`
         : multipleInits ? `${entry.variant} · Init ${entry.init}` : entry.variant;
       button.append(node("span", variant));
-      if (group.id === "selective") {
+      if (isGemini(group.id)) {
+        button.append(node("span", `Rule-based ${entry.selective}`, `evaluation-outcome ${entry.selective}`),
+                      node("span", `Gemini ${entry.gemini}`, `evaluation-outcome ${entry.gemini}`));
+      } else if (group.id === "selective") {
         const outcome = entry.selective ?? "pending";
         button.append(node("span", `Baseline ${entry.mppi ?? "pending"}`, `evaluation-outcome ${entry.mppi ?? "pending"}`),
                       node("span", `Selective ${outcome}`, `evaluation-outcome ${outcome}`));
@@ -340,7 +377,7 @@ function evaluationGroup(group) {
   if (group.comparison) {
     const links = node("div", undefined, "links");
     const reportPath = `/api/evaluation/${group.id}${group.includes_task7_rerun ? "/final" : ""}`;
-    const reports = group.id === "selective"
+    const reports = group.id === "selective" || isGemini(group.id)
       ? [["comparison.json", "Comparison report"], ["ledger.csv", "Combined ledger"]]
       : [["comparison.json", "Comparison report"], ["ledger.csv", "Combined ledger"], ["examples.json", "Matched examples"]];
     for (const [name, label] of reports) {
@@ -459,6 +496,13 @@ function caseMethod(label, row, url, clip, canRender = true) {
           : phase.eligible ? "Reference only" : "No sampled planning";
         const item = node("li");
         item.append(node("strong", `${label} · ${state}`));
+        for (const event of phase.gemini_queries ?? []) {
+          const decision = event.fallback ? `Rule fallback: ${event.reason}` : `p(correction) ${event.adaptation_score.toFixed(2)} · ${event.reason_key ?? event.reason}` +
+            (event.reason_probability == null ? "" : ` (${event.reason_probability.toFixed(2)})`);
+          const tries = event.attempts > 1 ? `, ${event.attempts} attempts` : "";
+          item.append(node("p", `Step ${event.step + 1} · ${event.trigger} · ${decision} (${event.latency_s.toFixed(2)} s${tries})`));
+        }
+        if (phase.gemini_fallback_steps) item.append(node("p", `${phase.gemini_fallback_steps} steps decided by the rule fallback`));
         if (phase.activation_reasons?.length) {
           item.append(node("p", phase.activation_reasons.map(reason => reason.replaceAll("_", " ")).join(" · ")));
         }
@@ -545,7 +589,7 @@ async function refreshCaseDetails() {
     const task = `Task ${task_id}${selection.group === task7RerunGroup ? " rerun" : ""}`;
     panel.replaceChildren(node("h2", variant_id),
                           node("p", `${task} · Init ${init_state_idx} · Seed ${seed}`));
-    if (selection.group === "selective") {
+    if (selection.group === "selective" || isGemini(selection.group)) {
       if (detail.settings) {
         const {samples, horizon, workers} = detail.settings;
         panel.append(node("p", `Shared MPPI settings · K=${samples} · H=${horizon} · ${workers} rollout workers`));
@@ -597,7 +641,7 @@ async function refreshEvaluation() {
     const settings = budget && group?.id !== task7RerunGroup ? ` · K=${budget.samples}, H=${budget.horizon}` : "";
     const stage = state.stage === "rendering" ? " · Verifying saved video"
       : `${settings} · ${state.rollout_workers} rollout workers`;
-    const videoCount = workspace === "selective"
+    const videoCount = workspace === "selective" || isGemini(workspace)
       ? ` · ${groups.reduce((sum, item) => sum + (item.videos ?? 0), 0)}/${total} verified videos` : "";
     const selectiveCount = state.selective_available
       ? ` · ${groups.reduce((sum, item) => sum + item.selective_local, 0)}/${total} selective cases saved` : "";
@@ -661,6 +705,10 @@ async function changeEvaluation(action) {
 }
 
 window.addEventListener("hashchange", showWorkspace);
+$("selector-method").addEventListener("change", event => {
+  queueChoice[location.hash.slice(1)] = event.target.value;
+  showWorkspace();
+});
 $("evaluation-start").addEventListener("click", () => changeEvaluation("start"));
 $("evaluation-pause").addEventListener("click", () => changeEvaluation("pause"));
 showWorkspace();
