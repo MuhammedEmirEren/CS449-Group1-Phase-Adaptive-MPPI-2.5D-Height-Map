@@ -1,0 +1,13 @@
+{
+  "model": "gemini-decision-1",
+  "context": "A robot arm performs a tabletop pick-and-place task: pick up a bowl and place it on a plate. It replays actions recorded from a vision-language-action policy in the original scene, guarded by safety checks. The live scene may be shifted, so the live target can differ from the recording. A sampling planner (MPPI) can take over for the rest of the current phase at extra computation cost. The measurements below describe the current manipulation phase.",
+  "instructions": "Is MPPI correction needed now, because continuing to replay the recorded motion is unlikely to complete this phase's objective reliably? Answer yes when replay is predicted to end outside the goal band, progress has stalled, the scene changed in a way that matters for this phase, or the approaching handoff looks misaligned. Answer no when replay is predicted to finish inside the goal band, even if the current error is still large.",
+  "measurements": "phase_specific",
+  "representation": "text",
+  "interval_steps": 8,
+  "query_at_handoff": true,
+  "threshold": 0.5,
+  "timeout_s": 8,
+  "max_attempts": 3,
+  "fallback_retry_steps": 4
+}

@@ -34,6 +34,7 @@ from phase_mppi.evaluation.runner import (  # noqa: E402
 )
 from phase_mppi.controllers.simulator import MAX_CPU_WORKERS, disable_candidate_cameras  # noqa: E402
 from phase_mppi.evaluation.selective_method import SELECTIVE_METHOD  # noqa: E402
+from phase_mppi.evaluation.gemini_decision import DEV_CONFIG, METHOD as GEMINI_METHOD  # noqa: E402
 
 SOURCES = ("src/phase_mppi/evaluation/ledger.py", "src/phase_mppi/evaluation/methods.py",
            "src/phase_mppi/evaluation/runner.py", "src/phase_mppi/environment/cases.py",
@@ -47,7 +48,7 @@ MPPI_SOURCES = tuple(str(p.relative_to(REPO).as_posix()) for pattern in (
 ELAPSED_REFERENCE_METHOD = "phase_adaptive_mppi_elapsed_reference"
 COST_ABLATION_METHODS = ("phase_adaptive_no_heightmap", "phase_adaptive_no_nominal_cost")
 MPPI_METHODS = ("phase_adaptive_mppi", "full_space_mppi", SELECTIVE_METHOD, ELAPSED_REFERENCE_METHOD,
-                *COST_ABLATION_METHODS)
+                *COST_ABLATION_METHODS, GEMINI_METHOD)
 
 
 def build_methods(names, config, args):
@@ -72,6 +73,10 @@ def build_methods(names, config, args):
             cls, options = PhaseAdaptiveMPPI, {}
             if name == SELECTIVE_METHOD:
                 cls, options = SelectivePhaseAdaptiveMPPI, {"gate_config_path": args.gate_config}
+            elif name == GEMINI_METHOD:
+                from phase_mppi.evaluation.gemini_method import GeminiDecisionMPPI
+
+                cls, options = GeminiDecisionMPPI, {"selector_path": args.gemini_config or DEV_CONFIG}
             elif name == "full_space_mppi":
                 cls = FullSpaceMPPI
             elif name == ELAPSED_REFERENCE_METHOD:
@@ -116,6 +121,7 @@ def main(argv=None):
     parser.add_argument("--mppi-config", type=Path,
                         help="shared MPPI settings; full_space_mppi requires six positive noise scales")
     parser.add_argument("--gate-config", type=Path, help="separate selective MPPI detector settings")
+    parser.add_argument("--gemini-config", type=Path, help="Gemini Decision 1 selector configuration")
     parser.add_argument("--profile-mppi", action="store_true",
                         help="record timing breakdowns for the selected MPPI methods")
     parser.add_argument("--rollout-workers", type=int, choices=range(1, MAX_CPU_WORKERS + 1),
@@ -154,6 +160,10 @@ def main(argv=None):
         return 0
     if args.output.exists():
         raise SystemExit(f"output directory exists: {args.output}")
+    if args.gemini_config and GEMINI_METHOD not in args.methods:
+        parser.error("--gemini-config requires gemini_decision_1")
+    if GEMINI_METHOD in args.methods and not os.environ.get("GEMINI_API_KEY"):
+        parser.error("Set GEMINI_API_KEY in the evaluator environment before running Gemini Decision 1")
     if not cases:
         raise SystemExit("no manifest case matches the selection")
     if len(set(args.methods)) != len(args.methods):
@@ -185,9 +195,11 @@ def main(argv=None):
         parser.error(str(error))
     args.output.mkdir(parents=True)
     sources = SOURCES + (MPPI_SOURCES if any(name in MPPI_METHODS for name in args.methods) else ())
-    if SELECTIVE_METHOD in args.methods:
+    if SELECTIVE_METHOD in args.methods or GEMINI_METHOD in args.methods:
         sources += tuple(f"src/phase_mppi/evaluation/{file}.py" for file in (
             "adaptation_gate", "selective_method", "selective_analysis", "transition_readiness"))
+    if GEMINI_METHOD in args.methods:
+        sources += tuple(f"src/phase_mppi/evaluation/{name}.py" for name in ("gemini_method", "gemini_decision"))
     if "fresh_vla" in args.methods:
         sources += ("src/phase_mppi/vla/benchmark.py", "configs/vla/model.json",
                     "third_party/legacy_adapters/robometer_mppi/openvla/client.py",

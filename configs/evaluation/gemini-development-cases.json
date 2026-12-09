@@ -1,0 +1,12 @@
+{
+  "small": [
+    {"suite":"libero_spatial", "task_id":0, "init_state_idx":1, "seed":0, "variant_id":"object_only/y-0.05"},
+    {"suite":"libero_spatial", "task_id":1, "init_state_idx":1, "seed":0, "variant_id":"coordinated_layout/x+0.10"},
+    {"suite":"libero_spatial", "task_id":2, "init_state_idx":1, "seed":0, "variant_id":"goal_only/x-0.10"}
+  ],
+  "large": [
+    {"suite":"libero_spatial", "task_id":0, "init_state_idx":0, "seed":0, "variant_id":"coordinated_layout/x+0.15"},
+    {"suite":"libero_spatial", "task_id":3, "init_state_idx":0, "seed":0, "variant_id":"object_only/x+0.15"},
+    {"suite":"libero_spatial", "task_id":7, "init_state_idx":0, "seed":0, "variant_id":"goal_only/y+0.19"}
+  ]
+}
