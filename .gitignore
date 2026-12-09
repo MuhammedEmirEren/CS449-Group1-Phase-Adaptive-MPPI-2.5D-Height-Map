@@ -32,3 +32,6 @@ data/evaluation/gemini-decision-1/**/video_errors.json
 
 project_specs/
 
+
+# Built project website (scripts/website/build_site.py)
+website/_site/
