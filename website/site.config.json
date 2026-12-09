@@ -1,38 +1,37 @@
 {
-  "_comment": "Edit this file to update links, the presentation video and the demonstration cases. Numbers come from data/results.json, which build_site.py recomputes from the archives.",
+  "_comment": "Edit this file to update links, the video and the demonstration cases. A null link or video is simply not shown. Numbers come from data/results.json, which build_site.py recomputes from the archives.",
   "title": "Phase-Adaptive MPPI with 2.5D Height-Map Costs for Adapting VLA Trajectories to Spatial Variations",
   "authors": ["Ata Eren Kılıç", "Muhammed Emir Eren", "Serdar Kara", "Sude Ergün", "Yusuf Yiğit Korkmaz"],
-  "affiliation": ["Bilkent University", "Department of Computer Engineering", "CS449 — Intelligent Interaction · Fall 2026"],
+  "affiliation": ["Bilkent University", "Department of Computer Engineering", "CS449 · Fall 2026"],
   "links": {
     "paper": null,
     "code": "https://github.com/MuhammedEmirEren/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map",
-    "video": "#video",
+    "video": null,
     "explorer": "explorer/",
     "data": "https://github.com/MuhammedEmirEren/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map/tree/main/data/evaluation"
   },
   "presentation": {
-    "src": "media/presentation/cs449-phase-adaptive-mppi-conference.mp4",
-    "captions": "media/presentation/cs449-phase-adaptive-mppi-conference.vtt",
-    "status": "current cut",
-    "note": "Current presentation cut from docs/presentation/media. Replace src and captions with the final video when it is ready."
+    "_comment": "To show a video section, put the file in docs/presentation/media/ and set src (and optionally captions) to media/presentation/<file name>. Also set links.video to \"#video\".",
+    "src": null,
+    "captions": null
   },
   "hero": {
     "group": "large", "stem": "task01_init000_seed0_goal_only_y+0.20",
     "left": "fresh_oft", "right": "original",
-    "caption": "The plate is moved 20 cm along the simulator's y axis. Both runs start from the same frozen scene. Fresh OpenVLA-OFT reaches the 320-step limit without placing the bowl; phase-adaptive MPPI adapts the recorded OpenVLA-OFT trajectory to the new plate position and succeeds."
+    "caption": "The plate is moved 20 cm. Fresh OpenVLA-OFT runs out of steps; phase-adaptive MPPI adapts the recorded trajectory and succeeds."
   },
   "demos": [
-    {"title": "Shifted destination, 20 cm", "group": "large", "stem": "task02_init000_seed0_goal_only_y+0.20", "methods": ["fresh_oft", "original"],
-     "text": "Only the plate moves. The recorded transport ends where the plate used to be; MPPI corrects the transport and placement toward the live plate."},
-    {"title": "Coordinated layout, 20 cm", "group": "large", "stem": "task01_init000_seed0_coordinated_layout_x-0.20", "methods": ["fresh_oft", "original"],
-     "text": "Bowl and plate move together. The grasp and the placement both need new positions."},
-    {"title": "Shifted pickup, 10 cm", "group": "small", "stem": "task03_init000_seed0_object_only_x+0.10", "methods": ["readiness", "gemini"],
-     "text": "The bowl and its support move 10 cm toward the camera. Open-loop replay stops when its reference runs out; fresh OpenVLA-OFT, original MPPI and both selective controllers succeed. Only the selective runs have archived videos on this benchmark; the other traces are in the explorer."},
+    {"title": "Plate moved 20 cm", "group": "large", "stem": "task02_init000_seed0_goal_only_y+0.20", "methods": ["fresh_oft", "original"],
+     "text": "MPPI redirects transport and placement to the new plate."},
+    {"title": "Bowl and plate moved 20 cm", "group": "large", "stem": "task01_init000_seed0_coordinated_layout_x-0.20", "methods": ["fresh_oft", "original"],
+     "text": "Both the grasp and the placement need new positions."},
+    {"title": "Bowl moved 10 cm", "group": "small", "stem": "task03_init000_seed0_object_only_x+0.10", "methods": ["readiness", "gemini"],
+     "text": "Both selective controllers succeed."},
     {"title": "Selection changes the outcome", "group": "large", "stem": "task00_init000_seed0_coordinated_layout_x-0.20", "methods": ["original", "gemini"],
-     "text": "The original controller exhausts its reference during RELEASE; both selective controllers succeed on this scene."},
-    {"title": "Failure: possession lost", "group": "large", "stem": "task00_init000_seed0_coordinated_layout_x-0.15", "methods": ["original", "readiness"],
-     "text": "All three MPPI variants lose the bowl after the grasp and stop in RECOVER at step 82; fresh OpenVLA-OFT also fails, at the 320-step limit."},
-    {"title": "Failure: provisional Task 5 reference", "group": "small", "stem": "task05_init002_seed0_object_only_x+0.10", "methods": ["readiness", "gemini"],
-     "text": "Task 5 uses a provisional reference. Every MPPI variant exhausts the reference during GRASP on this scene, while fresh OpenVLA-OFT succeeds in 69 steps."}
+     "text": "The original controller runs out of reference during release; Gemini-selective MPPI succeeds."},
+    {"title": "Failure: bowl dropped", "group": "large", "stem": "task00_init000_seed0_coordinated_layout_x-0.15", "methods": ["original", "readiness"],
+     "text": "All MPPI variants lose the bowl after the grasp."},
+    {"title": "Failure: Task 5 reference", "group": "small", "stem": "task05_init002_seed0_object_only_x+0.10", "methods": ["readiness", "gemini"],
+     "text": "The provisional Task 5 reference runs out during the grasp."}
   ]
 }

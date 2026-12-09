@@ -1,96 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 470" font-family="Inter, 'Segoe UI', system-ui, sans-serif" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1160" font-family="'DejaVu Sans', Verdana, 'Segoe UI', sans-serif" role="img" aria-labelledby="t d">
   <title id="t">System overview</title>
-  <desc id="d">Offline: OpenVLA-OFT demonstration, recorded actions and simulator states, phase annotation. Online loop: current simulator state, live FSM, live phase target, progress-based reference alignment, phase-specific action mask, candidate generation, MuJoCo rollouts, cost evaluation using the height map, MPPI update, execute first optimized action, then the next observed state.</desc>
+  <desc id="d">OpenVLA-OFT turns the instruction and camera observations into a nominal trajectory, which is the reference for phase-adaptive MPPI. The shifted scene gives a 2.5D height map for collision clearance. MPPI optimizes different coordinates in each FSM phase (move xy, approach xyz, grasp gripper, lift z, transport xy, place xyz) with goal, clearance, smoothness and deviation costs, and outputs adapted actions that are evaluated by success, rollouts and time.</desc>
   <defs>
-    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#626970"/></marker>
-    <marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#23675F"/></marker>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#444"/></marker>
     <style>
-      .box{fill:#fff;stroke:#C9CFCC;stroke-width:1.2}
-      .key{fill:#E6EFED;stroke:#23675F;stroke-width:1.4}
-      .t{font-size:14px;fill:#202428;text-anchor:middle}
-      .s{font-size:11.5px;fill:#626970;text-anchor:middle}
-      .h{font-size:13px;font-weight:600;fill:#626970;letter-spacing:.06em}
-      .l{stroke:#626970;stroke-width:1.4;fill:none}
-      .lt{stroke:#23675F;stroke-width:1.6;fill:none}
+      .b{fill:#fff;stroke:#555;stroke-width:4}
+      .t{font-size:50px;fill:#000;text-anchor:middle}
+      .s{font-size:40px;fill:#444;text-anchor:middle}
+      .ar{stroke:#444;stroke-width:4;fill:none;marker-end:url(#a)}
+      .cell{fill:#fff;stroke:#6A55A3;stroke-width:3}
+      .cn{font-size:48px;fill:#000;text-anchor:middle}
+      .ca{font-size:42px;fill:#6A55A3;font-style:italic;text-anchor:middle}
     </style>
   </defs>
 
-  <!-- Offline -->
-  <rect x="10" y="10" width="1160" height="96" rx="10" fill="#F7F8F7"/>
-  <text class="h" x="28" y="34">OFFLINE PREPARATION</text>
-  <rect class="box" x="210" y="40" width="230" height="52" rx="7"/>
-  <text class="t" x="325" y="63">OpenVLA-OFT demonstration</text>
-  <text class="s" x="325" y="81">frozen policy, unshifted scene</text>
-  <rect class="box" x="500" y="40" width="250" height="52" rx="7"/>
-  <text class="t" x="625" y="63">Recorded actions and states</text>
-  <text class="s" x="625" y="81">T actions, T+1 simulator states</text>
-  <rect class="box" x="810" y="40" width="230" height="52" rx="7"/>
-  <text class="t" x="925" y="63">Phase annotation</text>
-  <text class="s" x="925" y="81">recorded phase segments</text>
-  <path class="l" d="M440 66H497" marker-end="url(#a)"/>
-  <path class="l" d="M750 66H807" marker-end="url(#a)"/>
+  <!-- top row -->
+  <rect class="b" x="15" y="25" width="525" height="185" rx="22"/>
+  <text class="t" x="277" y="102">Instruction +</text>
+  <text class="t" x="277" y="170">camera obs.</text>
+  <path class="ar" d="M540 117H630"/>
+  <rect x="636" y="25" width="525" height="185" rx="22" fill="#E5EFF9" stroke="#3A6EA5" stroke-width="5"/>
+  <text x="898" y="137" font-size="56" font-weight="bold" text-anchor="middle">OpenVLA-OFT</text>
+  <path class="ar" d="M1161 117H1253"/>
+  <rect class="b" x="1260" y="25" width="525" height="185" rx="22"/>
+  <text class="t" x="1522" y="102">Nominal</text>
+  <text class="t" x="1522" y="170">trajectory</text>
+  <path class="ar" d="M1522 210V308"/>
+  <text class="s" x="1492" y="278" style="text-anchor:end">reference</text>
 
-  <!-- Online -->
-  <rect x="10" y="122" width="1160" height="338" rx="10" fill="#fff" stroke="#E2E5E3"/>
-  <text class="h" x="28" y="146">ONLINE CLOSED LOOP, EVERY CONTROL STEP</text>
+  <!-- scene and height map -->
+  <rect x="15" y="323" width="525" height="205" rx="22" fill="#E9F4E9" stroke="#4A8A4A" stroke-width="5"/>
+  <text class="t" x="277" y="410">Shifted scene</text>
+  <text class="s" x="277" y="478">5–10 / 15–20 cm shifts</text>
+  <path class="ar" d="M277 528V642"/>
+  <rect x="15" y="648" width="525" height="205" rx="22" fill="#E9F4E9" stroke="#4A8A4A" stroke-width="5"/>
+  <text class="t" x="277" y="735">2.5D height map</text>
+  <text class="s" x="277" y="803">collision clearance</text>
+  <path class="ar" d="M540 750H630"/>
 
-  <!-- row 1 -->
-  <rect class="box" x="30" y="166" width="170" height="56" rx="7"/>
-  <text class="t" x="115" y="190">Current simulator</text>
-  <text class="t" x="115" y="208">state</text>
-  <rect class="box" x="240" y="166" width="150" height="56" rx="7"/>
-  <text class="t" x="315" y="190">Live FSM</text>
-  <text class="s" x="315" y="208">geometry, contact, grip</text>
-  <rect class="box" x="430" y="166" width="160" height="56" rx="7"/>
-  <text class="t" x="510" y="190">Live phase target</text>
-  <text class="s" x="510" y="208">in live coordinates</text>
-  <rect class="key" x="630" y="166" width="220" height="56" rx="7"/>
-  <text class="t" x="740" y="190">Progress-based alignment</text>
-  <text class="s" x="740" y="208">recorded index by progress p(t)</text>
-  <rect class="key" x="890" y="166" width="260" height="56" rx="7"/>
-  <text class="t" x="1020" y="190">Phase-specific action mask</text>
-  <text class="s" x="1020" y="208">which of Δx … ΔRz may be perturbed</text>
-  <path class="l" d="M200 194H237" marker-end="url(#a)"/>
-  <path class="l" d="M390 194H427" marker-end="url(#a)"/>
-  <path class="l" d="M590 194H627" marker-end="url(#a)"/>
-  <path class="l" d="M850 194H887" marker-end="url(#a)"/>
-  <!-- recorded reference feeds alignment -->
-  <path class="l" d="M925 92V130H740V163" stroke-dasharray="4 4" marker-end="url(#a)"/>
-  <text class="s" x="832" y="124" style="text-anchor:middle">recorded segments</text>
+  <!-- MPPI -->
+  <rect x="636" y="315" width="1150" height="545" rx="26" fill="#EFECF8" stroke="#6A55A3" stroke-width="5"/>
+  <text x="676" y="398" font-size="56" font-weight="bold">Phase-adaptive MPPI</text>
+  <text class="s" x="1745" y="398" style="text-anchor:end">FSM phases</text>
+  <rect class="cell" x="672" y="435" width="345" height="150" rx="18"/>
+  <text class="cn" x="844" y="500">move</text><text class="ca" x="844" y="560">xy</text>
+  <rect class="cell" x="1038" y="435" width="345" height="150" rx="18"/>
+  <text class="cn" x="1210" y="500">approach</text><text class="ca" x="1210" y="560">xyz</text>
+  <rect class="cell" x="1404" y="435" width="345" height="150" rx="18"/>
+  <text class="cn" x="1576" y="500">grasp</text><text class="ca" x="1576" y="560">gripper</text>
+  <rect class="cell" x="672" y="603" width="345" height="150" rx="18"/>
+  <text class="cn" x="844" y="668">lift</text><text class="ca" x="844" y="728">z</text>
+  <rect class="cell" x="1038" y="603" width="345" height="150" rx="18"/>
+  <text class="cn" x="1210" y="668">transport</text><text class="ca" x="1210" y="728">xy</text>
+  <rect class="cell" x="1404" y="603" width="345" height="150" rx="18"/>
+  <text class="cn" x="1576" y="668">place</text><text class="ca" x="1576" y="728">xyz</text>
+  <text x="1211" y="827" font-size="42" text-anchor="middle">cost: goal, clearance, smoothness, deviation</text>
 
-  <!-- row 2 (right to left) -->
-  <rect class="box" x="890" y="268" width="260" height="56" rx="7"/>
-  <text class="t" x="1020" y="292">Candidate generation</text>
-  <text class="s" x="1020" y="310">prior, warm start, K−2 masked samples</text>
-  <rect class="key" x="630" y="268" width="220" height="56" rx="7"/>
-  <text class="t" x="740" y="292">MuJoCo rollouts</text>
-  <text class="s" x="740" y="310">isolated workers, same snapshot, H steps</text>
-  <rect class="box" x="430" y="268" width="160" height="56" rx="7"/>
-  <text class="t" x="510" y="292">Cost evaluation</text>
-  <text class="s" x="510" y="310">goal, clearance, smooth, ref.</text>
-  <rect class="box" x="240" y="268" width="150" height="56" rx="7"/>
-  <text class="t" x="315" y="292">MPPI update</text>
-  <text class="s" x="315" y="310">exponential weights</text>
-  <rect class="key" x="30" y="268" width="170" height="56" rx="7"/>
-  <text class="t" x="115" y="292">Execute first</text>
-  <text class="t" x="115" y="310">optimized action</text>
-  <path class="l" d="M1020 222V265" marker-end="url(#a)"/>
-  <path class="l" d="M890 296H853" marker-end="url(#a)"/>
-  <path class="l" d="M630 296H593" marker-end="url(#a)"/>
-  <path class="l" d="M430 296H393" marker-end="url(#a)"/>
-  <path class="l" d="M240 296H203" marker-end="url(#a)"/>
-
-  <!-- height map -->
-  <rect class="key" x="430" y="370" width="160" height="56" rx="7"/>
-  <text class="t" x="510" y="394">2.5D height map</text>
-  <text class="s" x="510" y="412">from collision geometry</text>
-  <path class="lt" d="M510 370V327" marker-end="url(#at)"/>
-  <path class="l" d="M115 194m0 28" />
-  <path class="l" d="M740 222V240H510V265" stroke-dasharray="4 4" marker-end="url(#a)"/>
-  <text class="s" x="625" y="236" style="text-anchor:middle">live target</text>
-
-  <!-- feedback -->
-  <path class="lt" d="M115 324V440H20V194H27" marker-end="url(#at)"/>
-  <text class="s" x="250" y="450" style="text-anchor:start;fill:#23675F">next observed simulator state (receding horizon)</text>
-  <path class="lt" d="M115 440H240"/>
+  <!-- bottom row -->
+  <path class="ar" d="M898 860V953"/>
+  <rect class="b" x="636" y="960" width="525" height="185" rx="22"/>
+  <text class="t" x="898" y="1037">Adapted</text>
+  <text class="t" x="898" y="1105">actions</text>
+  <path class="ar" d="M1161 1053H1253"/>
+  <rect x="1260" y="960" width="525" height="185" rx="22" fill="#F2F2F2" stroke="#555" stroke-width="4"/>
+  <text class="t" x="1522" y="1037">Evaluation</text>
+  <text class="s" x="1522" y="1105">success, rollouts, time</text>
 </svg>

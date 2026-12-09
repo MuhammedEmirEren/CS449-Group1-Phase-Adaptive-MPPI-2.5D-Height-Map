@@ -77,21 +77,21 @@ for k in (4, 8, 16, 32):
 
 GROUPS = {
     "small": dict(
-        label="5–10 cm main benchmark", short="5–10 cm", cases=108,
+        label="Main benchmark, 5–10 cm (108)", short="5–10 cm", cases=108,
         description="108 shifted scenes across nine LIBERO-Spatial tasks (±5 or ±10 cm on one world axis).",
         sources=[("libero-spatial-108", {"nominal_replay": "replay", "fresh_vla": "fresh_oft",
                                          "phase_adaptive_mppi": "original"}),
                  ("libero-spatial-108-selective", {"selective_phase_adaptive_mppi": "readiness"}),
                  ("gemini-decision-1/shift-5-10cm", {"gemini_decision_1": "gemini"})]),
     "large": dict(
-        label="15–20 cm main benchmark", short="15–20 cm", cases=45,
+        label="Main benchmark, 15–20 cm (45)", short="15–20 cm", cases=45,
         description="45 frozen scenes with 15–20 cm shifts, five per supported task.",
         sources=[("libero-spatial-45-large-shifts-fresh-vla", {"fresh_vla": "fresh_oft"}),
                  ("libero-spatial-45-large-shifts", {"phase_adaptive_mppi": "original"}),
                  ("libero-spatial-45-large-shifts-selective", {"selective_phase_adaptive_mppi": "readiness"}),
                  ("gemini-decision-1/shift-15-20cm", {"gemini_decision_1": "gemini"})]),
     "hard": dict(
-        label="Architectural ablations (45 hard 5–10 cm scenes)", short="45 hard 5–10 cm", cases=45,
+        label="Ablations (45 hard scenes)", short="45 hard 5–10 cm", cases=45,
         description="All 30 fresh OpenVLA-OFT failures and the 15 longest fresh OpenVLA-OFT successes "
                     "from the 5–10 cm benchmark. Not the same scenes as the 15–20 cm benchmark.",
         sources=[("libero-spatial-108-full-space", {"nominal_replay": "replay", "fresh_vla": "fresh_oft",
@@ -107,14 +107,14 @@ GROUPS = {
                  ("libero-spatial-108-phase-ablation/no-nominal-cost",
                   {"phase_adaptive_no_nominal_cost": "no_nominal"})]),
     "budget": dict(
-        label="Sampling-budget experiment (K = 4, 8, 16, 32)", short="Sampling budget", cases=45,
+        label="Sampling budget (45 hard scenes)", short="Sampling budget", cases=45,
         description="The 45 hard 5–10 cm scenes at four sampling budgets with H = 5, for full-space and "
                     "phase-adaptive MPPI (360 scored trials).",
         sources=[(f"libero-spatial-108-sampling-budget/k{k}",
                   {"full_space_mppi": f"full_k{k}", "phase_adaptive_mppi": f"adaptive_k{k}"})
                  for k in (4, 8, 16, 32)]),
     "nominal": dict(
-        label="Nominal demonstrations", short="Nominal", cases=30,
+        label="Unshifted demonstrations (30)", short="Nominal", cases=30,
         description="The 30 unshifted OpenVLA-OFT recordings that serve as references.", sources=[]),
 }
 
@@ -540,12 +540,19 @@ def resolve_demos(catalog):
 
 
 def copy_presentation_media(out):
+    """Copy only the video (and captions) that site.config.json names, from docs/presentation/media."""
+    config = json.loads((SOURCE / "site.config.json").read_text(encoding="utf-8"))
     media = REPO / "docs" / "presentation" / "media"
-    target = out / "media" / "presentation"
-    target.mkdir(parents=True, exist_ok=True)
-    for path in sorted(media.glob("*")):
-        if path.suffix in (".mp4", ".vtt"):
-            shutil.copyfile(path, target / path.name)
+    for key in ("src", "captions"):
+        rel_path = (config.get("presentation") or {}).get(key)
+        if not rel_path:
+            continue
+        source = media / Path(rel_path).name
+        if not source.is_file():
+            raise SystemExit(f"site.config.json presentation.{key} names a missing file: {source}")
+        target = out / rel_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
 
 
 def serve(out, port):

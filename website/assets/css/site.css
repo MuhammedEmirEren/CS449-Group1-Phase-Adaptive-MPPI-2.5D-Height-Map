@@ -175,3 +175,4 @@ div.chart { overflow-x: auto; }
   .table-wrap table { min-width: 520px; }
   .section { padding: 40px 16px; }
 }
+.arch { max-width: 760px; margin: 1.2rem auto 2rem; }

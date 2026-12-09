@@ -36,7 +36,7 @@ straight from disk does not work, because the pages load JSON with `fetch`.
   of its trace and video.
 - `data/traces/...json`: browser copies of the saved `.npz` traces (actions, end-effector,
   gripper, bowl and plate states, live FSM phases, selector decisions and Gemini scores).
-- `media/...`: copies of the archived per-case videos and the presentation video.
+- `media/...`: copies of the archived per-case videos (and the video named in `site.config.json`, if any).
 
 Groups: the 108-scene 5–10 cm benchmark, the 45-scene 15–20 cm benchmark, the 45 hard
 5–10 cm ablation scenes, the sampling-budget study and the nominal demonstrations. The
@@ -45,11 +45,11 @@ mapping from archive folders to groups and method names is `GROUPS` in `build_si
 ## Updating content
 
 - **Report, code or data links**: edit `links` in `site.config.json`. A `null` link is
-  shown as "coming soon" text, never as a dead button.
-- **Final presentation video**: put the file under `docs/presentation/media/` (or any
-  path the build copies), then point `presentation.src` and `presentation.captions` in
-  `site.config.json` at it. The build copies `docs/presentation/media/*.mp4` and `*.vtt`
-  to `media/presentation/`.
+  not shown at all.
+- **Video section**: hidden while `presentation.src` is `null`. To add a video, put the
+  file in `docs/presentation/media/`, set `presentation.src` (and optionally
+  `presentation.captions`) to `media/presentation/<file name>`, and set `links.video` to
+  `"#video"`. The build copies only the files named there.
 - **Hero and demonstration videos**: edit `hero` and `demos` in `site.config.json`. Each
   entry names a group, a case stem and the methods to show; the build fails if a case or
   method does not exist, so a typo cannot produce a broken video.
@@ -72,8 +72,11 @@ GitHub plan that supports it.
    review; with `deploy` checked it publishes it.
 
 All paths in the site are relative, so it works under a repository subpath such as
-`https://<owner>.github.io/<repository>/`. The built site is about 100 MB: 33 MB of
-archived case videos, 24 MB of presentation media and 40 MB of trace JSON.
+`https://<owner>.github.io/<repository>/`. The built site is about 75 MB: 33 MB of
+archived case videos and 40 MB of trace JSON.
+
+Changes merged into `main` do not appear on the live site by themselves: run the workflow
+again (with `deploy` checked) after each merge you want to publish.
 
 ## Native MuJoCo replay (optional, local only)
 

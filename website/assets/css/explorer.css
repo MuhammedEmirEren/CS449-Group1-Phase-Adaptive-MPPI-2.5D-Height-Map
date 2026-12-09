@@ -76,3 +76,8 @@
   .ex-side { max-height: none; }
   .case-list { max-height: 45vh; overflow-y: auto; }
 }
+
+.facets { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+.facets [hidden] { display: none; }
+.case-head { display: block; }
+.method-bar [hidden] { display: none; }

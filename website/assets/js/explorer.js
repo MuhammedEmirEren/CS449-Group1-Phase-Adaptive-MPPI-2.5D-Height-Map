@@ -13,7 +13,7 @@ const phaseName = (p) => p.toLowerCase().replace(/_/g, " ").replace(/^./, (c) =>
 
 const S = {
   catalog: null, group: null, caseObj: null, primaryKey: null, compareKey: "", sync: "step",
-  p: null, c: null, i: 0, j: 0, acc: 0, last: 0, playing: false, speed: 1, cIndep: 0, bounds: null, plots: [],
+  p: null, c: null, i: 0, j: 0, acc: 0, last: 0, playing: false, speed: 1, bounds: null, plots: [],
 };
 const traceCache = new Map();
 const $ = (id) => document.getElementById(id);
@@ -44,20 +44,20 @@ async function init() {
   const counts = {};
   for (const c of S.catalog.cases) counts[c.group] = (counts[c.group] || 0) + 1;
   for (const [key, g] of Object.entries(groups)) {
-    if (counts[key]) $("f-group").append(el("option", { value: key }, `${g.label} (${counts[key]})`));
+    if (counts[key]) $("f-group").append(el("option", { value: key }, g.label));
   }
   S.group = requested && requested.includes("/") ? requested.split("/")[0] : "small";
   if (!counts[S.group]) S.group = Object.keys(counts)[0];
   $("f-group").value = S.group;
   S.primaryKey = params.get("method");
   S.compareKey = params.get("compare") || "";
-  S.sync = ["step", "phase", "independent"].includes(params.get("sync")) ? params.get("sync") : "step";
+  S.sync = params.get("sync") === "phase" ? "phase" : "step";
 
   $("f-group").addEventListener("change", () => { S.group = $("f-group").value; resetFacets(); refreshList(true); });
   for (const id of ["f-task", "f-init", "f-family", "f-shift", "f-outcome"]) $(id).addEventListener("change", () => refreshList(false));
   $("m-primary").addEventListener("change", () => { S.primaryKey = $("m-primary").value; openCase(S.caseObj, { keepStep: true }); });
   $("m-compare").addEventListener("change", () => { S.compareKey = $("m-compare").value; openCase(S.caseObj, { keepStep: true }); });
-  for (const [v, label] of [["step", "Sync by step"], ["phase", "Sync by phase"], ["independent", "Independent"]]) {
+  for (const [v, label] of [["step", "Same step"], ["phase", "Same phase"]]) {
     const b = el("button", { type: "button", "data-v": v, "aria-pressed": String(v === S.sync) }, label);
     b.addEventListener("click", () => { S.sync = v; openCase(S.caseObj, { keepStep: true }); });
     $("sync-seg").append(b);
@@ -86,7 +86,6 @@ const FACETS = {
 
 function resetFacets() {
   for (const id of Object.keys(FACETS)) $(id).value = "all";
-  $("group-desc").textContent = S.catalog.groups[S.group]?.description || "";
 }
 
 function caseMatches(c, skip) {
@@ -105,6 +104,8 @@ function updateFacetOptions() {
     values.sort((a, b) => (Number.isNaN(+a) || Number.isNaN(+b) ? a.localeCompare(b, "en", { numeric: true }) : a - b));
     sel.replaceChildren(el("option", { value: "all" }, "All"), ...values.map((v) => el("option", { value: v }, label(v))));
     sel.value = values.includes(current) ? current : "all";
+    // A filter with a single possible value adds nothing: hide it.
+    document.querySelector(`[data-facet="${id}"]`).hidden = values.length <= 1;
   }
 }
 
@@ -121,9 +122,9 @@ function visibleCases() {
 }
 
 function caseLabel(c) {
-  if (!c.family || c.family === "nominal" || !c.axis) return `Task ${c.task} · nominal, unshifted · init ${c.init}`;
-  const shift = c.shift_cm == null ? "" : ` ${c.axis}${c.direction}${c.shift_cm} cm`;
-  return `Task ${c.task} · ${c.family.replace(/_/g, "-")}${shift} · init ${c.init}`;
+  const init = c.init ? ` · init ${c.init}` : "";
+  if (!c.family || c.family === "nominal" || !c.axis) return `Task ${c.task} · no shift${init}`;
+  return `Task ${c.task} · ${c.family.replace(/_/g, "-")} ${c.axis}${c.direction}${c.shift_cm} cm${init}`;
 }
 
 function refreshList(groupChanged) {
@@ -172,10 +173,8 @@ async function openCase(c, { keepStep = false, step = 0 } = {}) {
   $("m-compare").replaceChildren(el("option", { value: "" }, "None"),
     ...methods.filter((m) => m !== S.primaryKey).map((m) => el("option", { value: m }, `${label(m)} (${c.runs[m].success ? "success" : "failure"})`)));
   $("m-compare").value = S.compareKey;
-  $("sync-seg").querySelectorAll("button").forEach((b) => {
-    b.setAttribute("aria-pressed", String(b.dataset.v === S.sync));
-    b.disabled = !S.compareKey;
-  });
+  $("o-differ").hidden = !S.compareKey;
+  if (!S.compareKey && $("f-outcome").value === "differ") $("f-outcome").value = "any";
 
   caseHeader(c);
   $("ex-empty").hidden = true;
@@ -186,7 +185,12 @@ async function openCase(c, { keepStep = false, step = 0 } = {}) {
   S.token = token;
   const [p, q] = await Promise.all([runView(c, S.primaryKey), S.compareKey ? runView(c, S.compareKey) : null]);
   if (S.token !== token) return; // a newer selection replaced this one
-  S.p = p; S.c = q; S.cIndep = 0;
+  S.p = p; S.c = q;
+  // Phase alignment only makes sense when both runs have FSM phases.
+  const phased = q && p.trace?.phases?.length && q.trace?.phases?.length;
+  if (!phased) S.sync = "step";
+  $("sync-seg").hidden = !phased;
+  $("sync-seg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === S.sync)));
   S.pMax = p.states - 1;
   S.bounds = sceneBounds([p, q].filter(Boolean));
   warnings();
@@ -214,14 +218,8 @@ async function runView(c, key) {
 }
 
 function caseHeader(c) {
-  const g = S.catalog.groups[c.group];
   $("case-title").textContent = caseLabel(c);
   $("case-instruction").textContent = `“${S.catalog.tasks[c.task] ?? S.catalog.tasks[String(c.task)]}”`;
-  const anyRun = Object.values(c.runs)[0];
-  const facts = [["Experiment", g?.short || c.group], ["Task", c.task], ["Initial state", c.init], ["Seed", c.seed ?? "–"],
-    ["Variant", c.variant || "nominal"], ["Episode cap", anyRun?.episode_cap ?? "–"]];
-  if (c.cohort) facts.push(["Cohort", c.cohort.replace(/_/g, " ")]);
-  $("case-facts").replaceChildren(...facts.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, String(v))]));
 }
 
 function warnings() {
@@ -230,19 +228,12 @@ function warnings() {
   const note = (t) => host.append(el("p", {}, t));
   for (const v of [S.p, S.c].filter(Boolean)) {
     if (v.error) note(`${label(v.key)}: the trace could not be loaded (${v.error}).`);
-    else if (!v.trace) note(`${label(v.key)}: no trace was archived for this run; only the episode outcome${v.run.video ? " and the video" : ""} are available.`);
-    if (v.run.trace_note) note(`${label(v.key)}: ${v.run.trace_note}`);
+    else if (!v.trace) note(`${label(v.key)}: no trace archived, so no plots for this run.`);
   }
   if (!S.c) return;
   const a = S.p.run, b = S.c.run;
   const plan = (r) => (r.K ? `K=${r.K}, H=${r.H}, ${r.workers} worker${r.workers === 1 ? "" : "s"}` : null);
-  if (plan(a) && plan(b) && plan(a) !== plan(b)) note(`Planner settings differ: ${label(S.p.key)} ${plan(a)}; ${label(S.c.key)} ${plan(b)}. Wall times are not directly comparable.`);
-  if ((a.internal_method === "fresh_vla") !== (b.internal_method === "fresh_vla") && (a.wall_s || b.wall_s)) {
-    note("Fresh OpenVLA-OFT ran on a Colab GPU and the MPPI methods on local CPUs; wall times are not a controlled comparison.");
-  }
-  if (a.reset_hash && b.reset_hash && a.reset_hash !== b.reset_hash) {
-    note("The two runs start from the same case, but their live reset hashes differ; initial poses match within the evaluation tolerance.");
-  }
+  if (plan(a) && plan(b) && plan(a) !== plan(b)) note(`Different planner settings: ${plan(a)} vs ${plan(b)}.`);
 }
 
 // ---------- panes (video or recorded-state view) ----------
@@ -253,7 +244,7 @@ function buildPanes() {
   for (const [v, role] of [[S.p, "p"], [S.c, "c"]]) {
     if (!v) continue;
     const r = v.run;
-    const mode = r.video ? "Archived video" : v.trace ? "Recorded-state view (no video archived for this run)" : "No video or trace";
+    const mode = r.video ? "" : v.trace ? "No video archived; drawn from the recorded states." : "No video or trace archived.";
     const head = el("div", { class: "pane-head" },
       el("b", {}, el("span", { class: "swatch", style: `background:${color(v.key)}` }), label(v.key)),
       el("span", { class: r.success ? "ok" : "bad" }, `${r.success ? "Success" : "Failure"}${r.steps != null ? ` · ${r.steps} steps` : ""}${r.failure_phase ? ` · ended in ${phaseName(r.failure_phase)}` : ""}`));
@@ -262,10 +253,6 @@ function buildPanes() {
     if (r.video) {
       const video = el("video", { src: ROOT + r.video, preload: "auto", muted: true, playsinline: true, "aria-label": `${label(v.key)} video` });
       video.muted = true;
-      if (role === "c" && S.sync === "independent") {
-        video.controls = true;
-        video.addEventListener("timeupdate", () => { S.cIndep = frameOf(video, S.c.states - 1); render(); });
-      }
       // timeupdate keeps the clock moving when animation frames are throttled (background tab).
       if (role === "p") video.addEventListener("timeupdate", () => { if (S.playing) { S.i = frameOf(video, S.pMax); render(); } });
       if (role === "p") video.addEventListener("ended", () => { if (S.playing) { S.i = S.pMax; stop(); render(); } });
@@ -278,12 +265,7 @@ function buildPanes() {
     } else {
       box.append(el("p", { style: "color:#ddd;padding:1rem" }, "Nothing to play back for this run."));
     }
-    const pane = el("div", { class: "pane" }, head, box, el("div", { class: "mode" }, mode));
-    if (role === "c" && S.sync === "independent" && !r.video && v.trace) {
-      const slider = el("input", { type: "range", class: "indep", min: 0, max: v.states - 1, value: 0, "aria-label": "Comparison step" });
-      slider.addEventListener("input", () => { S.cIndep = Number(slider.value); render(); });
-      pane.append(slider);
-    }
+    const pane = el("div", { class: "pane" }, head, box, mode ? el("div", { class: "mode" }, mode) : "");
     host.append(pane);
   }
 }
@@ -301,16 +283,10 @@ function setFrame(video, k, force = false) {
 function bindTransport() {
   $("b-play").addEventListener("click", () => (S.playing ? stop() : play()));
   $("b-restart").addEventListener("click", () => seek(0));
-  $("b-back").addEventListener("click", () => { stop(); seek(S.i - 1); });
-  $("b-fwd").addEventListener("click", () => { stop(); seek(S.i + 1); });
   $("seek").addEventListener("input", () => seek(Number($("seek").value)));
   $("speed").addEventListener("change", () => {
     S.speed = Number($("speed").value);
     for (const v of [S.p?.video, S.c?.video]) if (v) v.playbackRate = S.speed;
-  });
-  $("b-full").addEventListener("click", () => {
-    const stage = $("stage");
-    if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen?.();
   });
   document.addEventListener("keydown", (e) => {
     if (!S.p || ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName) || e.target.closest?.(".case-list")) return;
@@ -340,20 +316,20 @@ function stop() {
   S.playing = false;
   $("b-play").textContent = "Play";
   S.p?.video?.pause();
-  if (S.c?.video && S.sync !== "independent") S.c.video.pause();
+  S.c?.video?.pause();
   if (S.p?.video) { S.i = frameOf(S.p.video, S.pMax); render(); }
   updateURL();
 }
 
 function tick(now) {
   if (!S.playing) return;
-  const dt = (now - S.last) / 1000;
+  const dt = Math.max(0, (now - S.last) / 1000); // rAF time can precede the play() timestamp
   S.last = now;
   if (S.p.video) {
     S.i = frameOf(S.p.video, S.pMax);
   } else {
     S.acc += dt * FPS * S.speed;
-    S.i = Math.min(S.pMax, Math.floor(S.acc));
+    S.i = Math.max(0, Math.min(S.pMax, Math.floor(S.acc)));
     if (S.i >= S.pMax) { render(); stop(); return; }
   }
   render();
@@ -372,7 +348,6 @@ function seek(k) {
 function compareIndex(i) {
   if (!S.c) return null;
   const n = S.c.states - 1;
-  if (S.sync === "independent") return Math.min(S.cIndep, n);
   if (S.sync === "phase") {
     const ps = S.p.trace?.phases, cs = S.c.trace?.phases;
     if (ps?.length && cs?.length) {
@@ -400,7 +375,7 @@ function render() {
   $("step-read").textContent = `step ${i} / ${S.pMax}`;
   S.j = compareIndex(i);
   const cv = S.c?.video;
-  if (cv && S.sync !== "independent") {
+  if (cv) {
     const cMax = S.c.states - 1;
     if (S.playing && S.sync === "step" && S.p.video && S.j < cMax) {
       cv.playbackRate = S.speed;
@@ -415,7 +390,6 @@ function render() {
   if (S.c?.canvas) drawScene(S.c.canvas, [[S.c, S.j, false]], { big: true });
   drawScene($("p-xy"), [[S.p, i, false], ...(S.c ? [[S.c, S.j, true]] : [])], {});
   for (const plot of S.plots) plot.set(i, S.j);
-  readout();
 }
 
 let urlTimer = 0;
@@ -519,7 +493,6 @@ function phaseAt(trace, k) {
 
 // ---------- synchronized plots ----------
 
-const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const distXY = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 function buildPlots() {
@@ -529,12 +502,9 @@ function buildPlots() {
   S.plots.push(phaseTimeline($("p-phase"), n));
   const series = (fn, extra = {}) => views.map((v) => ({ key: v.key, dash: v === S.c, values: fn(v.trace), ...extra }));
   const defs = [
-    ["p-z", [...series((t) => t.ee.map((p) => p[2]), { label: "EE" }), ...series((t) => t.bowl.map((p) => p[2]), { label: "bowl", thin: true })], {}],
+    ["p-z", [...series((t) => t.ee.map((p) => p[2]), { label: "gripper" }), ...series((t) => t.bowl.map((p) => p[2]), { label: "bowl", thin: true })], {}],
     ["p-grip", series((t) => t.finger_opening, { label: "opening" }), {}],
-    ["p-ee-bowl", series((t) => t.ee.map((p, k) => dist(p, t.bowl[k])), { label: "distance" }), { yMin: 0 }],
     ["p-bowl-plate", series((t) => t.bowl.map((p, k) => distXY(p, t.plate[k])), { label: "distance" }), { yMin: 0 }],
-    ["p-act", views.flatMap((v) => [0, 1, 2].map((a) => ({ key: v.key, dash: v === S.c, axis: a, label: ["Δx", "Δy", "Δz"][a],
-      values: v.trace.actions.map((u) => u[a]) }))), { yMin: -1, yMax: 1 }],
   ];
   for (const [id, s, opts] of defs) S.plots.push(tsPlot($(id), s, n, opts));
 }
@@ -656,34 +626,6 @@ function phaseTimeline(host, n) {
   };
 }
 
-// ---------- current-state readout ----------
-
-function readout() {
-  const host = $("readout");
-  host.replaceChildren();
-  for (const [v, k] of [[S.p, S.i], [S.c, S.j]]) {
-    if (!v) continue;
-    const t = v.trace;
-    const table = el("table");
-    table.append(el("caption", {}, el("span", { class: "swatch", style: `background:${color(v.key)}` }), `${label(v.key)} · state ${k}`));
-    const body = el("tbody");
-    const row = (a, b) => body.append(el("tr", {}, el("td", {}, a), el("td", { class: "mono" }, b)));
-    if (!t) { row("Trace", "not archived"); table.append(body); host.append(table); continue; }
-    const xyz = (p) => p.map((q) => q.toFixed(3)).join(", ");
-    row("Phase", phaseAt(t, k) ? phaseName(phaseAt(t, k)) : "– (no FSM)");
-    row("EE position (m)", xyz(t.ee[k]));
-    row("Finger opening (m)", t.finger_opening[k].toFixed(4));
-    row("Bowl position (m)", xyz(t.bowl[k]));
-    row("Plate position (m)", xyz(t.plate[k]));
-    row("Bowl–plate XY (m)", distXY(t.bowl[k], t.plate[k]).toFixed(3));
-    row("Action at this state", k < t.actions.length ? t.actions[k].map((q) => q.toFixed(2)).join(", ") : "– (final state)");
-    row("Sim time (s)", t.time_s[k].toFixed(2));
-    if (t.success_state != null) row("Success predicate", k >= t.success_state ? `true (from state ${t.success_state})` : `false (true from state ${t.success_state})`);
-    table.append(body);
-    host.append(table);
-  }
-}
-
 // ---------- selector decisions ----------
 
 function selectorBlock() {
@@ -692,32 +634,27 @@ function selectorBlock() {
   for (const v of [S.p, S.c]) {
     const occs = v?.trace?.selector;
     if (!occs?.length) continue;
-    host.append(el("h3", {}, `Selector decisions · ${label(v.key)}`));
+    host.append(el("h3", {}, `Selector · ${label(v.key)}`));
     const queries = occs.flatMap((o) => (o.gemini_queries || []).map((q) => ({ ...q, phase: o.phase })));
     if (queries.length) host.append(geminiPlot(v, queries));
     const table = el("table", { class: "sel-table" });
-    table.append(el("thead", {}, el("tr", {}, ...["Phase", "Steps", "Eligible", "MPPI from step", "Reason", "MPPI / replay steps", "Gemini scores (step: score)"].map((h) => el("th", {}, h)))));
+    table.append(el("thead", {}, el("tr", {}, ...["Phase", "Steps", "MPPI from step", "Reason", "Gemini scores (step: score)"].map((h) => el("th", {}, h)))));
     const body = el("tbody");
     for (const o of occs) {
       const tr = el("tr", { style: "cursor:pointer", title: "Jump to this phase" },
         el("td", {}, `${phaseName(o.phase)} (#${o.occurrence})`),
         el("td", { class: "num" }, `${o.start_step}–${o.end_step}`),
-        el("td", {}, o.eligible ? "yes" : "no"),
         el("td", { class: "num" }, o.activation_step == null ? "–" : String(o.activation_step)),
         el("td", { class: "reason" }, (o.activation_reasons || []).map((r) => r.replace(/_/g, " ")).join(", ") || "–"),
-        el("td", { class: "num" }, `${o.mppi_steps ?? "–"} / ${o.reference_steps ?? "–"}`),
         el("td", { class: "reason" }, (o.gemini_queries || []).map((q) => `${q.step}: ${q.score.toFixed(2)}${q.fallback ? " (fallback)" : ""}`).join(", ") || "–"));
       tr.addEventListener("click", () => {
         stop();
         if (v === S.p) seek(o.start_step);
-        else if (S.sync === "independent") { S.cIndep = o.start_step; if (S.c.video) setFrame(S.c.video, o.start_step, true); render(); }
       });
       body.append(tr);
     }
     table.append(body);
-    host.append(el("div", { class: "table-wrap" }, table));
-    host.append(el("p", { class: "muted", style: "font-size:.82rem" },
-      "Each row is one live phase occurrence. Eligible phases start in guarded reference replay; MPPI is latched from the activation step until the phase ends. Measurements recorded at activation are in the run details below."));
+    host.append(el("details", {}, el("summary", {}, "Decision per phase"), el("div", { class: "table-wrap" }, table)));
   }
 }
 
@@ -742,7 +679,7 @@ function geminiPlot(v, queries) {
     const rect = svg.getBoundingClientRect();
     stop(); seek(((e.clientX - rect.left) / rect.width * W - l) / (W - l - r) * n);
   });
-  return el("figure", { class: "plot-card" }, el("figcaption", {}, `Gemini adaptation scores (${queries.length} queries). Filled: score ≥ 0.5, MPPI requested. Hover a point for the typed reason. These are the archived responses; nothing is re-queried.`), svg);
+  return el("figure", { class: "plot-card" }, el("figcaption", {}, `Gemini scores (filled: ≥ 0.5, MPPI requested). Hover for the reason.`), svg);
 }
 
 // ---------- provenance ----------

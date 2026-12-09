@@ -14,7 +14,6 @@ async function main() {
   const methods = demos.methods;
   header(config);
   bindNumbers(results);
-  maskTable();
   alignmentFigure();
   hero(demos.hero, methods);
   demoGrid(demos.demos, methods);
@@ -39,14 +38,14 @@ function header(config) {
     explorer: '<circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="1.8"/>',
     data: '<ellipse cx="12" cy="6" rx="7" ry="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" fill="none" stroke="currentColor" stroke-width="1.6"/>',
   };
-  const names = { paper: "Paper", code: "Code", video: "Presentation video", explorer: "Experiment explorer", data: "Data" };
+  const names = { paper: "Paper", code: "Code", video: "Video", explorer: "Experiment explorer", data: "Data" };
   const links = document.getElementById("resource-links");
   for (const [key, label] of Object.entries(names)) {
     const href = config.links[key];
-    // A missing resource is shown as plain text, never as a link or button.
-    const a = href ? el("a", { class: "pill", href }) : el("span", { class: "pill", "aria-disabled": "true" });
+    if (!href) continue; // unavailable resources are not shown at all
+    const a = el("a", { class: "pill", href });
     a.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[key]}</svg>`;
-    a.append(href ? label : `${label}: coming soon`);
+    a.append(label);
     links.append(a);
   }
 }
@@ -58,21 +57,6 @@ function bindNumbers(results) {
     const f = node.dataset.f;
     node.textContent = f === "rate" ? `${value.rate.toFixed(1)}%` : f === "frac" ? `${value.successes}/${value.total}`
       : f === "total" ? String(value.total) : String(value);
-  }
-}
-
-function maskTable() {
-  const phases = [["Move above", ["dx", "dy"]], ["Approach", ["dx", "dy", "dz"]], ["Grasp", []], ["Lift", ["dz"]],
-    ["Transport", ["dx", "dy"]], ["Place", ["dx", "dy", "dz"]], ["Release", []]];
-  const axes = ["dx", "dy", "dz", "rx", "ry", "rz", "g"];
-  const body = document.getElementById("mask-table");
-  for (const [name, active] of phases) {
-    const row = el("tr", {}, el("td", {}, name));
-    for (const axis of axes) {
-      const on = active.includes(axis);
-      row.append(el("td", { class: on ? "on" : "" }, on ? "active" : "–"));
-    }
-    body.append(row);
   }
 }
 
@@ -134,7 +118,7 @@ function videoCard(run, methods, method, opts = {}) {
 
 function caseLine(demo) {
   const dir = demo.variant.split("/")[1] || "";
-  return `Task ${demo.task}: “${demo.instruction}.” ${demo.family.replace(/_/g, "-")} shift ${dir}, initial state ${demo.init}.`;
+  return `Task ${demo.task}, ${demo.family.replace(/_/g, "-")} ${dir}.`;
 }
 
 function hero(demo, methods) {
@@ -158,7 +142,7 @@ function demoGrid(demos, methods) {
     sync.addEventListener("click", () => pair.querySelectorAll("video").forEach((v) => { v.currentTime = 0; v.play(); }));
     const link = el("a", { class: "btn", href: `explorer/?case=${encodeURIComponent(demo.id)}&method=${demo.methods[1]}&compare=${demo.methods[0]}` }, "Inspect");
     const cap = el("figcaption");
-    cap.innerHTML = `<b>${demo.title}.</b> ${caseLine(demo)} ${demo.text}`;
+    cap.innerHTML = `${caseLine(demo)} ${demo.text}`;
     fig.append(el("h3", { style: "margin:0 0 .6rem;font-size:1.02rem" }, demo.title), pair,
       el("div", { style: "display:flex;gap:8px;margin-top:8px" }, sync, link), cap);
     grid.append(fig);
@@ -191,9 +175,7 @@ function mainResults(results, methods) {
     })), { max: 100, unit: "%", title: `Success rate, ${key === "small" ? "5–10 cm (108 scenes)" : "15–20 cm (45 scenes)"}` });
     const table = document.getElementById(`table-${key}`);
     scoreTable(table, rows, methods, [wall, cand]);
-    table.append(el("caption", {}, key === "small"
-      ? "Wall times come from different machines (Colab GPU for fresh OpenVLA-OFT, local CPUs for the others) and are not a controlled efficiency comparison."
-      : "Original and rule-based selective MPPI ran as matched pairs with identical resets; Gemini matched within the pose tolerance."));
+    if (key === "small") table.append(el("caption", {}, "Wall times come from different machines and are not a controlled comparison."));
   }
 }
 
@@ -234,35 +216,13 @@ function segState(host, value) {
 }
 
 const ABLATIONS = [
-  { m: "historical_original", vs: null, title: "Historical phase-adaptive MPPI",
-    changed: "The published 108-scene runs of these 45 scenes, with mixed K=48/H=8 and K=32/H=5 budgets.",
-    note: "Reference point only: mixed budgets and an earlier code state." },
-  { m: "full_space", vs: "historical_full_space", title: "Full-space MPPI (initial comparison)",
-    changed: "Samples all six arm coordinates in every planning phase instead of the phase mask. Live FSM, VLA prior, height map, guards and costs are unchanged.",
-    question: "Does restricting the sampled coordinates by phase matter?" },
-  { m: "warm", vs: "full_space_warm", title: "Phase-adaptive MPPI, warm start (baseline rerun)",
-    changed: "The original controller rerun at K=32, H=5 with eight workers. Baseline for the ablations below.",
-    question: "Same-budget reference for the full-space comparison." },
-  { m: "cold", vs: "warm_cold", title: "Cold start",
-    changed: "Clears the previous optimized correction before every planning call. The aligned VLA prior remains a candidate.",
-    question: "Does reusing the previous correction help?",
-    note: "The final local run solved 37/45. The public archive holds cases 1–40 (shown here); cases 41–45 are kept locally." },
-  { m: "reference_free", vs: "warm_reference_free", title: "Reference-free MPPI",
-    changed: "Replaces the recorded VLA actions with a live geometric prior and guarded gripper commands; no alignment and no reference-deviation cost. Live phases, warm start and other costs remain.",
-    question: "Is the demonstrated trajectory needed?",
-    note: "Failed every scene, mostly in RECOVER after losing or failing to confirm the grasp. The ablation changes the proposal, guards and cost together." },
-  { m: "elapsed", vs: "physical_elapsed", title: "Elapsed-step alignment",
-    changed: "Selects the recorded index by steps since phase entry instead of physical progress. Segments, holds and everything else unchanged.",
-    question: "Does progress-based alignment matter?",
-    note: "Compared with a same-machine rerun of progress alignment (40/45). The elapsed cursor ran into padding or hold on about 40% of steps; median episode length rose from 124 to 148 actions." },
-  { m: "no_heightmap", vs: "warm_no_heightmap", title: "No height map or clearance cost",
-    changed: "The height map is never built or refreshed; the clearance weight is zero and map-based candidate rejection is off.",
-    question: "Does the height-map clearance improve success on these scenes?",
-    note: "Ran with one rollout worker on a laptop against eight for the baseline: wall times are not comparable. Serial and parallel rollouts give identical candidates." },
-  { m: "no_nominal", vs: "warm_no_nominal", title: "No reference-deviation cost",
-    changed: "The reference-deviation (nominal) weight is zero. Sampling around the aligned VLA prior and the importance correction remain.",
-    question: "Is the explicit deviation penalty needed?",
-    note: "Same one-worker caveat as above." },
+  { m: "full_space", vs: "full_space_warm", title: "Full-space MPPI", changed: "Samples all six arm coordinates in every phase instead of the phase mask." },
+  { m: "warm", vs: null, title: "Phase-adaptive MPPI (baseline)", changed: "Same-budget rerun of the full method; reference for the rows below." },
+  { m: "cold", vs: "warm_cold", title: "Cold start", changed: "No reuse of the previous plan.", note: "Public archive: cases 1–40. The final local run solved 37/45." },
+  { m: "reference_free", vs: "warm_reference_free", title: "No VLA reference", changed: "Replaces the recorded actions with a geometric prior." },
+  { m: "elapsed", vs: "physical_elapsed", title: "Elapsed-step alignment", changed: "Indexes the reference by time instead of progress (vs. a 40/45 progress rerun)." },
+  { m: "no_heightmap", vs: "warm_no_heightmap", title: "No height map", changed: "No clearance cost and no map-based rejection." },
+  { m: "no_nominal", vs: "warm_no_nominal", title: "No reference cost", changed: "Reference-deviation weight set to zero." },
 ];
 
 function ablations(results, methods) {
@@ -272,12 +232,8 @@ function ablations(results, methods) {
     const pair = a.vs ? results.pairs[a.vs] : null;
     const left = el("div", {}, el("h4", {}, a.title), el("div", { class: "score" }, `${s.successes}/${s.total}`));
     const right = el("div");
-    right.append(el("p", {}, el("b", {}, "Changed. "), a.changed));
-    if (a.question) right.append(el("p", {}, el("b", {}, "Question. "), a.question));
-    if (pair) {
-      right.append(el("p", {}, el("b", {}, "Paired. "),
-        `${pair.both} both succeed, ${pair.left_only} only ${methods[pair.left].label.toLowerCase()}, ${pair.right_only} only ${methods[pair.right].label.toLowerCase()}, ${pair.neither} neither; exact McNemar p = ${pair.mcnemar_p}. ${pair.exact_reset}/${pair.cases} identical live resets.`));
-    }
+    right.append(el("p", {}, a.changed));
+    if (pair) right.append(el("p", { class: "muted" }, `McNemar p = ${pair.mcnemar_p} vs. the baseline.`));
     if (a.note) right.append(el("p", { class: "muted" }, a.note));
     list.append(el("div", {}, left, right));
   }
@@ -293,7 +249,7 @@ function ablations(results, methods) {
       el("td", { class: "num" }, fmt(s.median_wall_s, 1)), el("td", { class: "num" }, fmt(s.median_planning_s, 1)),
       el("td", { class: "num" }, s.median_candidates ? fmt(s.median_candidates, 0) : "–"), el("td", { class: "num" }, fmt(s.median_steps, 0))));
   }
-  table.append(body, el("caption", {}, "Candidates and hypothetical steps can include isolation preflights and detector work. Wall times span different machines, sessions and worker counts; compare them only within a matched protocol (full-space vs warm, warm vs cold, progress vs elapsed)."));
+  table.append(body, el("caption", {}, "Wall times span different machines and worker counts; compare them only within matched pairs."));
 }
 
 function budget(results, methods) {
@@ -331,7 +287,7 @@ function budget(results, methods) {
       el("td", { class: "num" }, `${fmt(f.median_candidates, 0)} / ${fmt(a.median_candidates, 0)}`),
       el("td", { class: "num" }, `${p.both} / ${p.left_only} / ${p.right_only} / ${p.neither}`), el("td", { class: "num" }, String(p.mcnemar_p))));
   }
-  table.append(body, el("caption", {}, "Matched sampling-budget campaign only; the earlier separately run K=32 experiments are not mixed in. Each planning call reserves two candidates for the prior and the warm proposal."));
+  table.append(body);
 }
 
 function selective(results, methods) {
@@ -346,20 +302,16 @@ function selective(results, methods) {
       el("td", { class: "num" }, `${results.large[m].successes}/${results.large[m].total}`),
       el("td", { class: "num" }, `${c.successes}/${c.total}`)));
   }
-  const p1 = results.pairs.small_readiness_gemini, p2 = results.pairs.large_readiness_gemini;
-  table.append(body, el("caption", {}, `Rule-based vs Gemini, paired: 5–10 cm ${p1.both} both / ${p1.left_only} rules only / ${p1.right_only} Gemini only / ${p1.neither} neither; 15–20 cm ${p2.both} / ${p2.left_only} / ${p2.right_only} / ${p2.neither}.`));
+  table.append(body);
 }
 
 function presentation(p) {
   const host = document.getElementById("presentation");
-  if (!p || !p.src) {
-    host.append(el("p", { class: "muted" }, "The final presentation video will appear here."));
-    return;
-  }
+  if (!p || !p.src) return; // section stays hidden until site.config.json names a video
+  document.getElementById("video").hidden = false;
   const v = el("video", { controls: "", preload: "metadata", src: p.src, style: "width:100%;border-radius:6px;background:#111" });
   if (p.captions) v.append(el("track", { kind: "subtitles", srclang: "en", label: "English", src: p.captions, default: "" }));
-  host.append(v, el("p", { class: "muted", style: "font-size:.88rem;margin-top:.6rem" },
-    `${p.note || ""} `, el("a", { href: p.src }, "Open the video file")));
+  host.append(v);
 }
 
 function resources(config) {
@@ -371,7 +323,7 @@ function resources(config) {
     ["Final report", config.links.paper, null],
   ];
   for (const [label, href, text] of items) {
-    list.append(el("li", {}, href ? el("a", { href }, label) : el("span", {}, `${label}: not yet available`), text ? ` — ${text}` : ""));
+    if (href) list.append(el("li", {}, el("a", { href }, label), text ? ` — ${text}` : ""));
   }
   list.append(el("li", {}, "Reproduction: ", el("code", {}, "docs/setup/benchmark_runs.md"), " in the repository; this site is rebuilt with ",
     el("code", {}, "python scripts/website/build_site.py"), "."));
