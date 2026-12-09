@@ -25,6 +25,7 @@ from evaluation_campaign import (  # noqa: E402
     EvaluationCampaign, FullSpaceCampaign, LargeShiftCampaign,
 )
 from selective_evaluation_campaign import SelectiveEvaluationCampaign  # noqa: E402
+from gemini_evaluation_campaign import GROUPS as GEMINI_GROUPS, METHOD as GEMINI_METHOD, GeminiCampaign  # noqa: E402
 from cost_ablation_campaign import EXPERIMENTS as COST_ABLATIONS, CostAblationCampaign  # noqa: E402
 from phase_mppi.common.contracts import CaseKey  # noqa: E402
 from phase_mppi.controllers.config import TUNABLE_PHASES, load_config, with_run_settings  # noqa: E402
@@ -39,11 +40,11 @@ WEB = Path(__file__).with_name("inspector")
 RUN_ID = re.compile(r"\d{8}-\d{6}-[a-f0-9]{8}")
 ACTIVE_STATES = {"queued", "running", "rendering", "stopping"}
 EVALUATION_GROUP = "|".join(map(re.escape, (*GROUPS, RERUN_GROUP, *LARGE_SHIFT_GROUPS,
-                                          "selective", FULL_SPACE_GROUP, *COST_ABLATIONS)))
-CAMPAIGN_NAMES = "|".join(map(re.escape, ("large-shifts", "selective", FULL_SPACE_GROUP, *COST_ABLATIONS)))
+                                          "selective", FULL_SPACE_GROUP, *COST_ABLATIONS, *GEMINI_GROUPS)))
+CAMPAIGN_NAMES = "|".join(map(re.escape, ("large-shifts", "selective", FULL_SPACE_GROUP, *COST_ABLATIONS, *GEMINI_GROUPS)))
 CASE_METHODS = "|".join(map(re.escape, (
     "fresh_vla", "nominal_replay", "phase_adaptive_mppi", "selective_phase_adaptive_mppi", "full_space_mppi",
-    *(spec.method for spec in COST_ABLATIONS.values()))))
+    GEMINI_METHOD, *(spec.method for spec in COST_ABLATIONS.values()))))
 
 
 def catalog(large_shifts=None):
@@ -88,7 +89,7 @@ class InspectorServer(ThreadingHTTPServer):
         self.cost_ablations = {name: CostAblationCampaign(name) for name in COST_ABLATIONS}
         self.campaigns = {"standard": self.evaluation, "large-shifts": self.large_shifts,
                           "selective": self.selective, FULL_SPACE_GROUP: self.full_space,
-                          **self.cost_ablations}
+                          **self.cost_ablations, **{g: GeminiCampaign(g) for g in GEMINI_GROUPS}}
         self.evaluation_worker = None
         self.worker_campaign = None
         self.evaluation_clip = None
@@ -189,6 +190,8 @@ class InspectorServer(ThreadingHTTPServer):
             raise ValueError("Unknown evaluation campaign.") from error
 
     def case_campaign(self, group):
+        if group in GEMINI_GROUPS:
+            return self.campaign(group)
         if group == "selective":
             return self.selective
         if group == FULL_SPACE_GROUP:
@@ -266,11 +269,14 @@ class InspectorServer(ThreadingHTTPServer):
             campaign.pause_path.unlink(missing_ok=True)
             campaign.control.mkdir(parents=True, exist_ok=True)
             script = ("selective_evaluation_campaign.py" if campaign is self.selective
+                      else "gemini_evaluation_campaign.py" if name in GEMINI_GROUPS
                       else "cost_ablation_campaign.py" if name in self.cost_ablations
                       else "evaluation_campaign.py")
             command = [sys.executable, "-u", str(Path(__file__).with_name(script))]
             if campaign is self.selective:
                 command.append("--run")
+            if name in GEMINI_GROUPS:
+                command.extend([name, "--run"])
             if campaign is self.large_shifts:
                 command.append("--large-shifts")
             elif campaign is self.full_space:

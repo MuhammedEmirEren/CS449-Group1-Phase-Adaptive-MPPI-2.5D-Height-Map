@@ -1,0 +1,2 @@
+method,task_id,init_state_idx,seed,variant_id,family,axis,shift_m,status,reason,official_success,steps,end_reason,failure_phase,reset_match,reset_s,inference_s,fsm_s,map_s,planning_s,simulation_s,total_s,candidates,simulated_steps,fallbacks,violations
+gemini_decision_1,0,0,0,coordinated_layout/x-0.15,coordinated_layout,x,-0.15,failure,possession_lost,False,82,method_stopped,RECOVER,poses,0.238136,0.0,1.174913,4.954142,43.552151,1.043044,60.438739,2053,10255,0,0

@@ -146,6 +146,9 @@
       <div class="evaluation-run-header">
         <div><h2 id="evaluation-run-title">Benchmark queue</h2><p id="evaluation-current" aria-live="polite"></p></div>
         <div class="evaluation-actions">
+          <label id="selector-label" hidden>Evaluation option
+            <select id="selector-method"><option value="original">Existing evaluation</option><option value="gemini">Gemini Decision 1</option></select>
+          </label>
           <button type="button" class="primary" id="evaluation-start" disabled>Run evaluation</button>
           <button type="button" class="save-tuning" id="evaluation-pause" hidden>Pause after current case</button>
         </div>

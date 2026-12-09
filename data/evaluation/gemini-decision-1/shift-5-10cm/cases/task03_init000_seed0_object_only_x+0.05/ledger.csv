@@ -1,0 +1,2 @@
+method,task_id,init_state_idx,seed,variant_id,family,axis,shift_m,status,reason,official_success,steps,end_reason,failure_phase,reset_match,reset_s,inference_s,fsm_s,map_s,planning_s,simulation_s,total_s,candidates,simulated_steps,fallbacks,violations
+gemini_decision_1,3,0,0,object_only/x+0.05,object_only,x,0.05,success,,True,130,success,,poses,0.234414,0.0,1.577328,6.413061,93.924586,1.379042,107.292759,5381,42911,0,0
