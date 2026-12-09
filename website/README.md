@@ -1,0 +1,85 @@
+# Project website
+
+Static academic project page and experiment explorer for the CS449 phase-adaptive MPPI
+project. It is plain HTML, CSS and JavaScript with no build framework. Everything it
+shows is read from the archives under `data/`; nothing is simulated, trained or queried.
+
+```
+website/
+  index.html              project page
+  explorer/index.html     experiment explorer
+  site.config.json        links, presentation video, hero and demonstration cases
+  assets/css, assets/js   styles and scripts (site.js, explorer.js, common.js)
+  assets/figures/         static figures (architecture.svg, variations, phases, height map)
+scripts/website/
+  build_site.py           builds website/_site from website/ and data/
+  make_figures.py         regenerates the PNG figures in assets/figures/
+```
+
+## Run locally
+
+```
+python scripts/website/build_site.py --serve
+```
+
+Then open http://127.0.0.1:8000. Only `numpy` is needed. The build writes to
+`website/_site/` (ignored by git) and never modifies `data/`. Opening `index.html`
+straight from disk does not work, because the pages load JSON with `fetch`.
+
+## What the build produces
+
+- `data/results.json`: every number on the project page, recomputed from the saved
+  ledgers (success counts, medians, paired McNemar tests, breakdowns). The page has no
+  hand-typed result numbers; change the archives and rebuild instead.
+- `data/catalog.json`: one entry per experiment group and case, with every method's run,
+  its provenance (archive, reset hashes, trajectory hash, planner settings) and the paths
+  of its trace and video.
+- `data/traces/...json`: browser copies of the saved `.npz` traces (actions, end-effector,
+  gripper, bowl and plate states, live FSM phases, selector decisions and Gemini scores).
+- `media/...`: copies of the archived per-case videos and the presentation video.
+
+Groups: the 108-scene 5–10 cm benchmark, the 45-scene 15–20 cm benchmark, the 45 hard
+5–10 cm ablation scenes, the sampling-budget study and the nominal demonstrations. The
+mapping from archive folders to groups and method names is `GROUPS` in `build_site.py`.
+
+## Updating content
+
+- **Report, code or data links**: edit `links` in `site.config.json`. A `null` link is
+  shown as "coming soon" text, never as a dead button.
+- **Final presentation video**: put the file under `docs/presentation/media/` (or any
+  path the build copies), then point `presentation.src` and `presentation.captions` in
+  `site.config.json` at it. The build copies `docs/presentation/media/*.mp4` and `*.vtt`
+  to `media/presentation/`.
+- **Hero and demonstration videos**: edit `hero` and `demos` in `site.config.json`. Each
+  entry names a group, a case stem and the methods to show; the build fails if a case or
+  method does not exist, so a typo cannot produce a broken video.
+- **New experiment results**: add the archive folder to `GROUPS` in `build_site.py` and
+  rebuild. Videos are picked up from the archive's `videos/` folders automatically.
+- **Figures**: `python scripts/website/make_figures.py` regenerates `variations.png`,
+  `heightmap.png` and `phases.png`. It needs Pillow, `ffmpeg` on the PATH and the local
+  `data/nominal` scene files (Git LFS). The architecture diagram is hand-written SVG.
+
+## Deploying with GitHub Pages
+
+Do not deploy before the group has approved the content and assets. A Pages site is
+public even if the repository is private, and Pages on a private repository requires a
+GitHub plan that supports it.
+
+1. A repository admin enables Pages: *Settings → Pages → Build and deployment → Source:
+   GitHub Actions*.
+2. Run the **Project website** workflow (`.github/workflows/pages.yml`) from the Actions
+   tab. With `deploy` unchecked it only builds and uploads the site as an artifact for
+   review; with `deploy` checked it publishes it.
+
+All paths in the site are relative, so it works under a repository subpath such as
+`https://<owner>.github.io/<repository>/`. The built site is about 100 MB: 33 MB of
+archived case videos, 24 MB of presentation media and 40 MB of trace JSON.
+
+## Native MuJoCo replay (optional, local only)
+
+The static site plays archived videos or draws the recorded states; it does not run
+MuJoCo. To regenerate a video from a saved trajectory, run
+`scripts/render_benchmark_videos.py` locally (in the WSL environment used for the
+benchmarks). It resets the case, applies the saved actions and checks every state
+against the trace before writing frames. There is deliberately no web endpoint for
+running simulations.

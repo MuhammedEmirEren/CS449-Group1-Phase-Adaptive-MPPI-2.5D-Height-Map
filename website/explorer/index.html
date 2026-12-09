@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiment Explorer · Phase-Adaptive MPPI</title>
+<meta name="description" content="Inspect every archived evaluation case: recorded video, recorded-state playback, phase timeline, trajectories, gripper measurements and selector decisions.">
+<link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="../assets/css/explorer.css">
+<script type="module" src="../assets/js/explorer.js"></script>
+</head>
+<body class="explorer">
+<a class="skip" href="#player">Skip to player</a>
+<nav class="nav" aria-label="Site">
+  <div class="nav-inner">
+    <a class="brand" href="../">Phase-Adaptive MPPI</a>
+    <a href="../#results">Results</a>
+    <a href="../#ablations">Ablations</a>
+    <a href="../#selective">Selective MPPI</a>
+    <a href="./" aria-current="true">Experiment Explorer</a>
+  </div>
+</nav>
+
+<div class="ex-layout">
+  <aside class="ex-side" aria-label="Case selection">
+    <h1 class="ex-title">Experiment Explorer</h1>
+    <p class="muted ex-intro">Recorded evaluation episodes. Nothing here runs a simulation or calls a model; everything is replayed from the saved archives.</p>
+    <label class="field">Experiment
+      <select id="f-group"></select>
+    </label>
+    <p class="muted ex-groupdesc" id="group-desc"></p>
+    <div class="field-row">
+      <label class="field">Task <select id="f-task"></select></label>
+      <label class="field">Initial state <select id="f-init"></select></label>
+    </div>
+    <div class="field-row">
+      <label class="field">Variant family <select id="f-family"></select></label>
+      <label class="field">Shift <select id="f-shift"></select></label>
+    </div>
+    <label class="field">Outcome
+      <select id="f-outcome">
+        <option value="any">Any outcome</option>
+        <option value="success">Selected method succeeded</option>
+        <option value="failure">Selected method failed</option>
+        <option value="differ">Selected and comparison methods differ</option>
+      </select>
+    </label>
+    <p class="muted ex-count" id="case-count" aria-live="polite"></p>
+    <ul class="case-list" id="case-list" role="listbox" aria-label="Cases"></ul>
+  </aside>
+
+  <main class="ex-main" id="player">
+    <div id="ex-empty" class="ex-empty">Loading the catalog…</div>
+    <div id="ex-content" hidden>
+      <header class="case-head">
+        <div>
+          <h2 id="case-title"></h2>
+          <p id="case-instruction" class="muted"></p>
+        </div>
+        <dl class="case-facts" id="case-facts"></dl>
+      </header>
+
+      <div class="method-bar">
+        <label class="field inline">Method <select id="m-primary"></select></label>
+        <label class="field inline">Compare with <select id="m-compare"></select></label>
+        <div class="seg" role="group" aria-label="Comparison synchronization" id="sync-seg"></div>
+      </div>
+      <div id="warnings" class="warnings" aria-live="polite"></div>
+
+      <section class="stage" id="stage" aria-label="Playback">
+        <div class="panes" id="panes"></div>
+        <div class="transport">
+          <button class="btn" id="b-restart" type="button" title="Restart (Home)" aria-label="Restart">⏮</button>
+          <button class="btn" id="b-back" type="button" title="Previous step (←)" aria-label="Previous step">◀︎ 1</button>
+          <button class="btn primary" id="b-play" type="button" title="Play or pause (Space)">Play</button>
+          <button class="btn" id="b-fwd" type="button" title="Next step (→)" aria-label="Next step">1 ▶︎</button>
+          <input type="range" id="seek" min="0" max="0" value="0" aria-label="Control step">
+          <span class="mono step-read" id="step-read">0 / 0</span>
+          <label class="field inline">Speed
+            <select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select>
+          </label>
+          <button class="btn" id="b-full" type="button" title="Fullscreen">Fullscreen</button>
+        </div>
+      </section>
+
+      <section class="readout" id="readout" aria-label="Current state"></section>
+
+      <section class="plots" aria-label="Synchronized plots">
+        <h3>Phase timeline</h3>
+        <div id="p-phase" class="plot"></div>
+        <div class="plot-grid">
+          <figure class="plot-card"><figcaption>End-effector trajectory, top view (camera orientation: world +x down, +y left)</figcaption><canvas id="p-xy" width="520" height="420" aria-label="Top view of end-effector, bowl and plate positions"></canvas></figure>
+          <figure class="plot-card"><figcaption>End-effector height and bowl height (m)</figcaption><div id="p-z" class="plot"></div></figure>
+          <figure class="plot-card"><figcaption>Gripper finger opening (m)</figcaption><div id="p-grip" class="plot"></div></figure>
+          <figure class="plot-card"><figcaption>Gripper to bowl distance (m)</figcaption><div id="p-ee-bowl" class="plot"></div></figure>
+          <figure class="plot-card"><figcaption>Bowl to plate horizontal distance (m)</figcaption><div id="p-bowl-plate" class="plot"></div></figure>
+          <figure class="plot-card"><figcaption>Commanded translation (normalized action, Δx Δy Δz)</figcaption><div id="p-act" class="plot"></div></figure>
+        </div>
+        <div id="selector-block"></div>
+        <details>
+          <summary>Run details and provenance</summary>
+          <div id="provenance"></div>
+        </details>
+        <details>
+          <summary>What is and is not available here</summary>
+          <div class="muted" style="font-size:.92rem">
+            <p>The archives contain, per run, the executed actions and the end-effector, gripper, bowl and plate states at every control step, the live FSM phase, the selector decisions with their measurements and Gemini scores, and episode-level planning counters. Videos exist where they were archived. Per-step MPPI cost terms, candidate rollouts and per-step height maps were not saved, so they are not plotted.</p>
+            <p>A native MuJoCo replay of a saved trajectory can be run locally with <code>scripts/render_benchmark_videos.py</code>, which resets the case, applies the saved actions and checks every state against the trace. It is not exposed through this static site.</p>
+          </div>
+        </details>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,52 @@
+# Builds the project website from the archived results and deploys it to GitHub Pages.
+# Manual only: nothing is published until someone runs this workflow from the Actions tab.
+# A GitHub Pages site is public, even when the repository is private.
+name: Project website
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Deploy to GitHub Pages after building (otherwise only build and upload the artifact)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Nominal demonstration videos are Git LFS objects. Set to true to include them;
+          # without them the explorer shows the nominal outcomes without video.
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "numpy>=1.24"
+      - name: Build the site
+        run: python scripts/website/build_site.py --out _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    if: ${{ inputs.deploy }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
