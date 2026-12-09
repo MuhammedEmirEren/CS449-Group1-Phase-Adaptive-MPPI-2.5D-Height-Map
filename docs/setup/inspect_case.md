@@ -126,6 +126,99 @@ environment above; it does not start a simulator or rerun a case. Starting new
 trials requires the simulator environment, so Windows users launch the inspector
 through WSL. Use the distribution name reported by `wsl -l -v`.
 
+### Gemini Decision 1 (experimental)
+
+Both shift tabs have an **Evaluation option** menu. **Gemini Decision 1** has its
+own queue, checkpoints, verified replay videos, phase timeline and comparison
+with the archived rule-based selector. Browsing requires no credentials. For
+live calls, set `GEMINI_API_KEY` privately in the simulator process environment;
+do not paste a key into the UI, a config, or a command committed to the repo.
+
+**Model.** The selector calls Google's **`gemini-decision-1`** through the Gemini
+**Decisions API** (`POST /v1beta/decisions`), not a text-generation model. Each
+request sends a fixed context plus the phase measurements as input and asks two
+fixed questions: a yes/no question, *is MPPI correction needed now?*, whose
+calibrated probability (clamped to 0.01–0.99 by the API) is the **adaptation
+score**, and a choice among six physical reasons (`replay_on_track`,
+`replay_misses_target`, `progress_stalled`, `scene_changed`,
+`unsafe_contact_or_clearance`, `handoff_misaligned`) that is the short
+explanation. The API returns no free text and no model version, so the pinned
+model ID is the version of record. Output tokens are not billed (input about
+$0.10 per million tokens on the paid tier; check the current rate limits for
+your key before the full runs).
+
+**Decision rule.** While an eligible motion phase is on guarded replay, a score
+**at or above** the threshold latches the existing MPPI planner until the next
+live FSM phase. The selector never generates actions. Blocked descent, an empty
+reference, repeated unexpected contact, and physical forecast vetoes (including
+clearance or possession loss) take precedence. Geometry changes, poor progress
+and a weak handoff are evidence for the model, not automatic overrides. Between
+scheduled queries, rule evidence only buys a reference preview, no more often
+than the rule detector's minimum probe interval. Each decision retries transient
+API errors (429/5xx/timeout, `max_attempts`, short backoff). If it still fails,
+the full readiness-based rule detector decides every step of that phase until a
+retry (`fallback_retry_steps` later) succeeds. Besides the live errors, the model
+sees the error that replaying the rest of the recorded segment from the live pose
+would leave (`replay_end_error_m`, `replay_end_margin_m`). LIFT is the exception:
+it has no goal band (it lasts until the bowl clears its support, and running out of
+recorded lift is the mandatory `reference_exhausted` safeguard), so it reports the
+height still needed (`replay_end_lift_shortfall_m`) with that rule stated, instead
+of "outside a 0 cm band", which made any few-millimetre shortfall read as a miss. With
+`representation: "text"` the measurements are plain statements whose comparisons
+(inside/outside the band, margin, progress) are computed in code, as the
+Decisions API guidance recommends; `"json"` sends the raw numbers. The ledger
+keeps each query's measurements, step, trigger, score, reason and its
+probability, or the fallback code, plus attempts, latency, input tokens and
+per-phase fallback steps.
+
+**Development first.** In the simulator Python environment, from the checkout:
+
+```bash
+python scripts/gemini_development.py                 # offline: validate case separation
+for pilot in compact phase-entry phase-0.3 phase-0.5 phase-0.7; do
+  python scripts/gemini_development.py --run "$pilot" || break
+done
+```
+
+The six development scenes are not among the final 153. The runner rebuilds
+repeat-reset records for three previously screened but unselected 15–20 cm
+scenes under `outputs/benchmarks/gemini-development/`, **not** the frozen
+manifest. It compares rule-based and Gemini episodes on the same resets.
+On memory-limited machines, pass `--workers 1` on the first development run;
+all later pilots reuse that worker count for both methods. This does not change
+either final benchmark's saved settings. A new pilot first checks the configured
+key/model with one unscored decision request; this preflight isn't an episode.
+If the broad screen reports errors on unrelated variants, its checksummed manifest
+is still usable only when **every selected case** is valid and repeat-reset verified.
+The five pilots compare compact JSON and phase-specific text evidence, entry-only
+and entry/periodic (every 8 steps)/handoff queries, and thresholds 0.3/0.5/0.7. `configs/mppi/gemini-decision-1-dev.json`
+is a **candidate**, not an empirical result. Earlier pilots that called text-generation
+models (`gemini-2.5-flash`, `gemini-3.5-flash`) are kept under
+`outputs/benchmarks/gemini-development/superseded-*/` and cannot be frozen. `superseded-v5-lift-band/`
+holds the first `gemini-decision-1` pilots, an earlier freeze and the first three final cases it ran before the
+LIFT measurement above was corrected; those results are not part of the experiment. Review each pilot's `comparison.json` for
+success, fallback fraction, MPPI work, and total time including API waits.
+If a pilot is interrupted within a group, preserve its incomplete group directory
+under another name before retrying; completed groups are reused after validation.
+
+Once satisfied, run `python scripts/gemini_development.py --freeze PILOT --note 'RATIONALE'`
+with the chosen pilot ID and actual rationale. This saves the exact context and
+question wording, measurement set and representation, query policy, threshold,
+model ID, source hashes and development metrics **once for both benchmarks**.
+Do not tune on either final benchmark. Start/pause/resume each Gemini queue in
+its existing tab. Pause finishes the case; rendering is separate from scored
+wall time. Both queues reuse archived per-case settings and verify trajectory
+identity, reset state and traces. Inspect `reset_hash_mismatches` before making
+paired claims. A case whose hash differs but whose initial poses pass the 1e-7
+tolerance check (floating-point rounding on another machine, as in the earlier
+selective experiments) is matched and marked `within_tolerance`
+(`tolerance_matched_cases`); other mismatches (`unmatched_resets`) remain in
+overall counts but not matched timing.
+Investigate the saved reset poses/run identities rather than silently rerunning
+until a match appears. Archive the new `data/evaluation/gemini-decision-1/`
+tree (including both case directories, videos, checksums and `comparison-153.json`)
+alongside, never over, existing results. Historical timing is not a controlled speedup.
+
 ## Run and review a case
 
 1. Choose a task, initial state, seed, and variant. A variant is one frozen scene change.
