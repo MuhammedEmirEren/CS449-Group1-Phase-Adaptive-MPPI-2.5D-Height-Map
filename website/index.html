@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phase-Adaptive MPPI with 2.5D Height-Map Costs for Adapting VLA Trajectories to Spatial Variations</title>
-<meta name="description" content="CS449 course research project: adapting recorded OpenVLA-OFT trajectories to spatial variations in LIBERO-Spatial with phase-adaptive MPPI, progress-based reference alignment and geometry-derived 2.5D height maps.">
+<meta name="description" content="CS449 course research project: adapting recorded OpenVLA-OFT trajectories to spatial variations in LIBERO-Spatial with phase-adaptive MPPI and geometry-derived 2.5D height maps.">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
@@ -31,169 +31,101 @@
   <p class="authors" id="authors"></p>
   <p class="affil" id="affiliation"></p>
   <div class="links" id="resource-links"></div>
-  <p class="note-banner">A CS449 course research project. All results are from LIBERO-Spatial simulation.</p>
 </header>
 
 <section class="hero" aria-label="Demonstration">
   <div class="pair" id="hero-pair"></div>
   <div class="controls">
-    <button class="btn primary" id="hero-play" type="button">Play both from the start</button>
-    <a class="btn" id="hero-explore" href="explorer/">Inspect this scene in the explorer</a>
+    <button class="btn primary" id="hero-play" type="button">Play both</button>
+    <a class="btn" id="hero-explore" href="explorer/">Open in the explorer</a>
   </div>
   <figcaption id="hero-caption"></figcaption>
 </section>
 
 <section class="section" id="overview" aria-labelledby="overview-h">
   <div class="keynums" role="list">
-    <div role="listitem"><strong data-r="small.original" data-f="rate">–</strong><span>phase-adaptive MPPI success on the 108-scene 5–10 cm benchmark</span></div>
-    <div role="listitem"><strong data-r="large.original" data-f="rate">–</strong><span>phase-adaptive MPPI success on the 45-scene 15–20 cm benchmark</span></div>
-    <div role="listitem"><strong data-r="scenes_main" data-f="count">–</strong><span>shifted scenes in the two main benchmarks, drawn from nine LIBERO-Spatial tasks</span></div>
+    <div role="listitem"><strong data-r="small.original" data-f="rate">–</strong><span>success, 108 scenes with 5–10 cm shifts</span></div>
+    <div role="listitem"><strong data-r="large.original" data-f="rate">–</strong><span>success, 45 scenes with 15–20 cm shifts</span></div>
+    <div role="listitem"><strong data-r="scenes_main" data-f="count">–</strong><span>shifted scenes from nine LIBERO-Spatial tasks</span></div>
   </div>
-  <p class="prose center muted" style="margin-top:1rem;font-size:.9rem">Native LIBERO task success in simulation. The 153 scenes are spatial variations of nine tasks, not 153 independent tasks.</p>
 
   <div class="prose" style="margin-top:2.5rem">
     <h2 id="overview-h">Abstract</h2>
-    <p>Vision-language-action models can generate successful robotic manipulation trajectories, but recorded actions are sensitive to changes in scene geometry. We investigate a phase-adaptive Model Predictive Path Integral (MPPI) controller that adapts recorded OpenVLA-OFT demonstrations to spatial variations in LIBERO-Spatial. The approach combines a live finite-state machine, progress-based reference alignment, phase-specific action masking, geometry-derived 2.5D height maps and simulator-based predictive optimization. Across <span data-r="small.original" data-f="total">–</span> scenes with 5–10 cm shifts and <span data-r="large.original" data-f="total">–</span> scenes with 15–20 cm shifts, the controller reaches task success rates of <span data-r="small.original" data-f="rate">–</span> and <span data-r="large.original" data-f="rate">–</span>, compared with <span data-r="small.fresh_oft" data-f="rate">–</span> and <span data-r="large.fresh_oft" data-f="rate">–</span> for fresh OpenVLA-OFT inference. Architectural ablations, a sampling-budget study and two selective-planning variants examine what individual components contribute and where they do not.</p>
-  </div>
-</section>
-
-<section class="section" id="problem" aria-labelledby="problem-h">
-  <div class="prose">
-    <h2 id="problem-h">Why adapt recorded VLA trajectories?</h2>
-    <p>A successful OpenVLA-OFT demonstration belongs to one geometric arrangement of the scene. When the bowl, the plate or both move, the language instruction stays the same, but the actions that solved the original scene no longer reach the right places. Open-loop replay cannot react to the change. Fresh VLA inference from the shifted images is another way to adapt, and it also fails on many shifted scenes. We keep the demonstrated manipulation behavior and correct it online with the live geometry.</p>
+    <p>Recorded vision-language-action (VLA) trajectories break when objects in the scene move. We adapt recorded OpenVLA-OFT trajectories to such shifts with a phase-adaptive MPPI controller that combines a live finite-state machine, progress-based reference alignment, phase-specific action masks and a 2.5D height map built from the simulator's geometry. In LIBERO-Spatial simulation it solves <span data-r="small.original" data-f="rate">–</span> of scenes with 5–10 cm shifts and <span data-r="large.original" data-f="rate">–</span> with 15–20 cm shifts, against <span data-r="small.fresh_oft" data-f="rate">–</span> and <span data-r="large.fresh_oft" data-f="rate">–</span> for fresh OpenVLA-OFT inference.</p>
   </div>
   <figure class="wide">
-    <img class="fig-img" src="assets/figures/variations.png" alt="Four views of the same LIBERO-Spatial scene from the evaluation camera: the original scene, the bowl moved 10 cm toward the camera, the plate moved 10 cm toward the camera, and both moved together. Rings mark the original positions and arrows the displacements." loading="lazy" width="3192" height="862">
-    <figcaption><b>Three families of scene variation.</b> Task 3, initial state 0, with a +10 cm shift along world <i>x</i> (toward the camera). Object-only moves the bowl (teal), goal-only moves the plate (orange), and coordinated-layout moves both. Rings mark the original positions; positions come from the saved reset states, projected with the evaluation camera.</figcaption>
+    <img class="fig-img" src="assets/figures/variations.png" alt="The same scene from the evaluation camera: original, bowl moved, plate moved, and both moved." loading="lazy" width="3192" height="862">
+    <figcaption><b>Three kinds of shift.</b> Object-only moves the bowl, goal-only moves the plate, coordinated moves both (Task 3, +10 cm). Rings mark the original positions.</figcaption>
   </figure>
-</section>
-
-<section class="section" id="contributions" aria-labelledby="contrib-h">
-  <div class="prose">
-    <h2 id="contrib-h">Contributions</h2>
-    <div class="contrib">
-      <div><h3>Phase-adaptive optimization</h3><p>A live manipulation phase decides which action coordinates MPPI may perturb. Grasp and release keep their guarded gripper commands.</p></div>
-      <div><h3>Progress-aligned VLA reference</h3><p>Recorded actions are selected by the physical progress of the live phase rather than by elapsed time alone.</p></div>
-      <div><h3>Geometry-derived clearance</h3><p>A 2.5D height map built from the simulator's collision geometry scores the predicted gripper and carried-bowl footprints.</p></div>
-      <div><h3>Selective planning</h3><p>A rule-based selector and a Gemini-based selector decide in which phases the expensive MPPI correction runs.</p></div>
-    </div>
-  </div>
 </section>
 
 <section class="section" id="method" aria-labelledby="method-h">
   <div class="prose">
     <h2 id="method-h">Method</h2>
-    <h3 id="overview-diagram">System overview</h3>
-  </div>
-  <figure class="wide">
-    <img class="fig-img" src="assets/figures/architecture.svg" alt="System diagram. Offline: an OpenVLA-OFT demonstration is recorded as actions and simulator states and annotated into phases. Online: the current simulator state drives a live finite-state machine, a live phase target, progress-based reference alignment and a phase-specific action mask; candidates are rolled out in MuJoCo, scored with goal, clearance, smoothness and reference-deviation costs using the height map, combined by the MPPI update, and the first action is executed before the loop repeats." loading="lazy">
-    <figcaption><b>Offline preparation and online closed loop.</b> The recorded demonstration is annotated once. At every control step the controller observes the live state, plans from a private copy of the simulator and executes only the first optimized action.</figcaption>
-  </figure>
-
-  <div class="prose">
-    <h3 id="phases">Phase decomposition and action masking</h3>
-    <p>A finite-state machine tracks the manipulation through <i>move above → approach → grasp → lift → transport → place → release</i>, with retreat and recovery states. Transitions use live geometric and physical evidence: lateral and height bands around the live target, clearance, gripper state, contacts and evidence that the bowl moves with the gripper. Phase targets are rebuilt in live coordinates, for example a grasp pose relative to the current bowl and a placement pose above the current plate.</p>
-  </div>
-  <figure class="wide">
-    <img class="fig-img" src="assets/figures/phases.png" alt="Seven frames from one successful episode, one per manipulation phase: move above, approach, grasp, lift, transport, place and release." loading="lazy" width="3712" height="568">
-    <figcaption><b>Phases of one archived episode.</b> Task 7 (bowl on the stove), goal-only +5 cm along <i>x</i>, Gemini Decision 1 run. Each frame is from the middle of the phase as labeled by the live FSM.</figcaption>
-  </figure>
-  <div class="prose">
-    <p>The robot command is a relative end-effector action</p>
-    <div class="eq" data-tex="u = [\,\Delta x,\ \Delta y,\ \Delta z,\ \Delta R_x,\ \Delta R_y,\ \Delta R_z,\ g\,]"></div>
-    <p>MPPI samples corrective perturbations only on the coordinates the current phase allows:</p>
-    <div class="table-wrap">
-      <table class="mask">
-        <thead><tr><th>Phase</th><th>Δx</th><th>Δy</th><th>Δz</th><th>ΔR<sub>x</sub></th><th>ΔR<sub>y</sub></th><th>ΔR<sub>z</sub></th><th>g</th></tr></thead>
-        <tbody id="mask-table"></tbody>
-        <caption>From <code>configs/phases/masks.json</code>. Inactive coordinates keep the aligned reference or guarded command; they are not set to zero. Grasp and release replay the recorded close and open commands under guards. The full-space comparator perturbs all six arm coordinates in every planning phase.</caption>
-      </table>
-    </div>
-
-    <h3 id="alignment">Progress-based reference alignment</h3>
-    <p>After a scene change the robot needs a different number of steps for the same motion. Indexing the recorded actions by elapsed time then drifts away from what the robot has actually done: the reference may already be lowering the gripper while the robot is still centering over a moved bowl. We therefore select the recorded index by physical progress inside the live phase. For distance-based phases,</p>
-    <div class="eq" data-tex="p(t) = 1 - \frac{d(t)}{d(t_{\mathrm{start}})}"></div>
-    <dl class="terms">
-      <dt>d(t)</dt><dd>distance from the end effector to the phase's live target at step <i>t</i></dd>
-      <dt>t<sub>start</sub></dt><dd>the step at which the live phase was entered</dd>
-      <dt>p(t)</dt><dd>physical progress through the phase, mapped onto the stored progress profile of the recorded phase segment</dd>
-    </dl>
-    <p>The live FSM chooses the recorded phase segment; progress chooses the index inside it. The cursor only moves forward and its jumps are bounded. Grasp and release use gripper events instead of distance, and a guarded continuation holds the phase if the motion outlasts its recorded segment.</p>
-    <figure class="slider-fig" id="alignment-fig">
-      <div id="alignment-svg" role="img" aria-label="Schematic comparison of elapsed-step and progress-based reference indexing."></div>
-      <label for="alignment-slider" class="muted" style="font-size:.9rem">Live control step inside the phase: <b id="alignment-step">0</b></label>
-      <input id="alignment-slider" type="range" min="0" max="24" value="8">
-      <figcaption><b>Schematic.</b> The recorded phase (top) reaches its target in 14 steps; the shifted live phase (bottom) needs 24. At the same live step, elapsed-step indexing (orange) points further along the reference than the robot has progressed, while progress matching (teal) selects the recorded index with the same physical progress and its next <i>H</i> actions.</figcaption>
+    <figure class="arch">
+      <img class="fig-img" src="assets/figures/architecture.svg" alt="OpenVLA-OFT produces a nominal trajectory used as the reference for phase-adaptive MPPI. The shifted scene gives a 2.5D height map for collision clearance. MPPI optimizes different coordinates per FSM phase with goal, clearance, smoothness and deviation costs, and outputs adapted actions." loading="lazy" width="1800" height="1160">
     </figure>
 
-    <h3 id="heightmap">Geometry-derived 2.5D height map</h3>
-    <p>The height map is built from the simulator's collision geometry, not from images. The table is divided into a 5&nbsp;mm XY grid; each cell stores the highest occupied surface found by vertical queries through the transformed object geometry. Separate layers keep the identity of the plate, the bowl, its support and other fixtures, so footprint queries can tell intended contacts from forbidden obstacles. The map is refreshed when objects move. A single top height per cell cannot represent free space under an overhang, so cells with a large vertical gap below the top are flagged and candidates crossing them require an exact check.</p>
+    <h3 id="phases">Phases and action masks</h3>
+    <p>A finite-state machine follows the task through move above, approach, grasp, lift, transport, place and release, using live geometry and contacts. In each phase MPPI perturbs only the coordinates that matter (labels in the figure); rotation is never sampled, and grasp and release keep their guarded gripper commands.</p>
   </div>
   <figure class="wide">
-    <img class="fig-img" src="assets/figures/heightmap.png" alt="Left: the evaluation camera image with the occupied map cells projected onto the objects. Right: the same height map from above, oriented like the camera, with the plate, the bowl, its support and the cabinet." loading="lazy">
-    <figcaption><b>Saved reset map in the camera's orientation.</b> Task 3, object-only +5 cm. Left: every occupied cell top projected into the evaluation image with the saved agentview camera, so map and objects can be matched directly. Right: the same map from above, rotated like the camera: world <i>x</i> points toward the camera (down) and world <i>y</i> to the left. This is a reset map; during an episode the map is refreshed as objects move.</figcaption>
+    <img class="fig-img" src="assets/figures/phases.png" alt="One frame from each phase of a successful episode." loading="lazy" width="3712" height="568">
+    <figcaption><b>Phases of one episode</b> (Task 7, plate shifted +5 cm).</figcaption>
   </figure>
 
   <div class="prose">
-    <h3 id="costs">Cost function</h3>
-    <p>Each candidate action sequence <i>U</i> of horizon <i>H</i> is rolled out in MuJoCo and scored by</p>
-    <div class="eq" data-tex="J(U) = w_g\,C_{\mathrm{goal}}(U) + w_c\,C_{\mathrm{clear}}(U) + w_s\,C_{\mathrm{smooth}}(U) + w_r\,C_{\mathrm{ref}}(U)"></div>
-    <p>with manually chosen weights <i>w</i>. All terms are dimensionless: distances are divided by fixed scales and actions by half of each coordinate's action range.</p>
+    <h3 id="alignment">Progress-based alignment</h3>
+    <p>A shifted scene changes how long each motion takes, so the recorded actions are indexed by physical progress inside the live phase rather than by elapsed time:</p>
+    <div class="eq" data-tex="p(t) = 1 - \frac{d(t)}{d(t_{\mathrm{start}})}"></div>
+    <figure class="slider-fig" id="alignment-fig">
+      <div id="alignment-svg" role="img" aria-label="Elapsed-step versus progress-based indexing."></div>
+      <label for="alignment-slider" class="muted" style="font-size:.9rem">Live step: <b id="alignment-step">0</b></label>
+      <input id="alignment-slider" type="range" min="0" max="24" value="8">
+      <figcaption><b>Schematic.</b> Elapsed-step indexing (orange) runs ahead of the robot; progress matching (teal) picks the recorded action with the same progress.</figcaption>
+    </figure>
 
-    <h4>Goal</h4>
-    <div class="eq" data-tex="C_{\mathrm{goal}} = \frac{\lVert \hat{p}_{T} - p^{*}\rVert^{2}_{A}}{\sigma_g^{2}} \;+\; \frac{1}{T}\sum_{t=1}^{T}\frac{\lVert \hat{p}^{\,xy}_{t} - p^{*\,xy}\rVert^{2}}{\ell^{2}} \quad\text{(approach and place only)}"></div>
-    <p>The predicted end-effector position at the end of the rollout, <i>p̂<sub>T</sub></i>, is compared with the live phase target <i>p*</i> on the phase's goal axes <i>A</i> (for example XY when moving above the bowl, Z when lifting), with scale σ<sub>g</sub>. While approaching and placing, the mean lateral error along the whole rollout is added with a lateral band ℓ, so candidates that center early are preferred. When the descent guard blocks lowering during placement, the height target is the current height.</p>
+    <h3 id="heightmap">2.5D height map</h3>
+    <p>The table is gridded at 5 mm and each cell stores the highest surface of the simulator's collision geometry, with object identities kept so intended contacts (bowl, plate) are not treated as obstacles.</p>
+  </div>
+  <figure class="wide">
+    <img class="fig-img" src="assets/figures/heightmap.png" alt="Height map projected onto the camera image, and the same map from above in camera orientation." loading="lazy">
+    <figcaption><b>Height map</b> projected into the camera view (left) and from above in the same orientation (right).</figcaption>
+  </figure>
 
-    <h4>Clearance</h4>
-    <div class="eq" data-tex="d_{\mathrm{clear}} = \max\bigl(0,\ H(x,y) + m_{\phi} - z\bigr), \qquad C_{\mathrm{clear}} = \frac{\omega_{\phi}}{T\,\sigma_c^{2}}\sum_{t=1}^{T} \max_{q\,\in\,\mathcal{F}_t} d_{\mathrm{clear}}(q)^{2}"></div>
-    <dl class="terms">
-      <dt>q = (x, y, z)</dt><dd>a lower-surface point of the predicted gripper fingers and hand, or of the carried bowl, in the footprint ℱ<sub>t</sub> at step <i>t</i></dd>
-      <dt>H(x, y)</dt><dd>height of forbidden geometry in that cell</dd>
-      <dt>m<sub>φ</sub>, ω<sub>φ</sub></dt><dd>phase-dependent clearance margin and weight</dd>
-    </dl>
-    <p>Intended contacts are removed from the forbidden surface: the fingers may touch the target bowl while approaching and grasping, and the carried bowl may touch its support while lifting and the plate while placing. Those contacts are still penalized when they penetrate deeper than an allowed amount. The held bowl is never an obstacle. Points outside the map receive a fixed violation.</p>
-
-    <h4>Smoothness</h4>
-    <div class="eq" data-tex="C_{\mathrm{smooth}} = \frac{1}{T}\sum_{t=1}^{T}\Bigl\lVert \frac{u_t - u_{t-1}}{s}\Bigr\rVert^{2}"></div>
-    <p>Differences between consecutive commands, starting from the last executed action <i>u</i><sub>0</sub>, normalized by the half action range <i>s</i>.</p>
-
-    <h4>Reference deviation</h4>
-    <div class="eq" data-tex="C_{\mathrm{ref}} = \frac{1}{T}\sum_{t=1}^{T}\Bigl\lVert \frac{u_t - \bar{u}_t}{s}\Bigr\rVert^{2}"></div>
-    <p>Deviation from the effective demonstrated prior <i>ū</i>: the progress-aligned recorded actions, possibly shaped toward the live target. In the code this weight is called <code>nominal</code>.</p>
-
-    <h3 id="mppi">MPPI optimization and execution</h3>
-    <p>At each control step the controller forms the aligned prior <i>Ū</i> and, if the previous plan is still valid for the same phase segment and cursor, a warm-start center <i>C</i>: the previous optimized correction shifted by one step. The candidate set contains <i>Ū</i>, <i>C</i>, and <i>K</i>−2 bounded Gaussian samples around <i>C</i> on the active coordinates only. All candidates are rolled out in isolated MuJoCo workers that restore the same snapshot of the live simulator, including its controller state. Each candidate receives a score that adds a sampling correction to <i>J</i>, and weights</p>
-    <div class="eq" data-tex="S_k = J(U_k) + \lambda \sum_{t,i} \frac{(C - \bar{U})_{t,i}\,(U_k - C)_{t,i}}{\sigma_i^{2}}, \qquad w_k = \frac{\exp\bigl(-(S_k - \min_j S_j)/\lambda\bigr)}{\sum_j \exp\bigl(-(S_j - \min_j S_j)/\lambda\bigr)}"></div>
-    <p>MPPI does not pick the single lowest-cost candidate: the new plan is the weighted average of all candidate corrections, clipped to the action bounds. Only its first action is executed. The live simulator then reports the consequence, and the loop repeats with the next observation (receding horizon).</p>
+  <div class="prose">
+    <h3 id="costs">Cost and MPPI update</h3>
+    <p>Each candidate action sequence is rolled out in MuJoCo and scored by</p>
+    <div class="eq" data-tex="J = w_g\,C_{\mathrm{goal}} + w_c\,C_{\mathrm{clear}} + w_s\,C_{\mathrm{smooth}} + w_r\,C_{\mathrm{ref}}, \qquad d_{\mathrm{clear}} = \max\bigl(0,\ H(x,y) + m - z\bigr)"></div>
+    <p>Goal measures the distance to the live phase target, clearance penalizes gripper or bowl points below the height map plus margin <i>m</i>, smoothness penalizes jerky commands, and the reference term keeps the plan close to the aligned VLA actions. The new plan is the exponentially weighted average of all candidates; only its first action is executed before replanning.</p>
+    <div class="eq" data-tex="w_k \propto \exp\bigl(-(S_k - \min_j S_j)/\lambda\bigr)"></div>
   </div>
 </section>
 
 <section class="section" id="demos" aria-labelledby="demos-h">
   <div class="prose">
-    <h2 id="demos-h">Manipulation demonstrations</h2>
-    <p>Archived evaluation videos from the evaluation camera at 20 frames per second, one frame per simulator state. Each pair starts from the same scene. Outcomes are the native LIBERO success predicate.</p>
+    <h2 id="demos-h">Demonstrations</h2>
+    <p>Archived evaluation videos. Each pair starts from the same scene.</p>
   </div>
   <div class="wide demo-grid" id="demo-grid"></div>
 </section>
 
 <section class="section" id="results" aria-labelledby="results-h">
   <div class="prose">
-    <h2 id="results-h">Main results</h2>
-    <h3>Small spatial shifts: 5–10 cm</h3>
-    <p>108 shifted scenes over nine tasks (Task 4 is unsupported), each with a ±5 or ±10 cm shift along one world axis.</p>
+    <h2 id="results-h">Results</h2>
+    <h3>5–10 cm shifts (108 scenes)</h3>
     <div id="chart-small" class="chart"></div>
     <div class="table-wrap"><table id="table-small"></table></div>
     <details>
-      <summary>Protocol notes for the 5–10 cm benchmark</summary>
-      <p>98 scenes use initial state 0 and ten use Task 5's provisional initial state 2, all with seed 0 and a 320-step cap. Thirteen initial-state-0 scenes that fresh OpenVLA-OFT had already solved were deferred from the local MPPI queue, so membership depends on earlier outcomes. Most original MPPI runs used K=48, H=8; later cases used K=32, H=5. Task 7 was tuned after an initial 0/7 and the published result uses the tuned rerun. Fresh OpenVLA-OFT ran on Colab GPUs from the shifted images; the MPPI methods also use simulator object poses, contacts and geometry, so the methods do not see identical observations.</p>
+      <summary>Protocol notes</summary>
+      <p>Nine tasks (Task 4 unsupported), seed 0, 320-step cap. Most original MPPI runs used K=48, H=8; later ones K=32, H=5. Fresh OpenVLA-OFT ran on Colab GPUs from images; the MPPI methods also use simulator poses and geometry.</p>
     </details>
 
-    <h3>Large spatial shifts: 15–20 cm</h3>
-    <p>45 frozen scenes, five per supported task, chosen from valid and repeat-checked starts before any policy was run. Some shifts are intermediate whole centimeters (16, 17, 19 cm). Standalone nominal replay executes the same recorded actions used as references by the MPPI methods.</p>
+    <h3>15–20 cm shifts (45 scenes)</h3>
     <div id="chart-large" class="chart"></div>
     <div class="table-wrap"><table id="table-large"></table></div>
 
-    <h3>Spatial robustness breakdown</h3>
+    <h3>Breakdown</h3>
     <div class="chart-head">
       <div class="seg" role="group" aria-label="Benchmark" id="bd-bench"></div>
       <div class="seg" role="group" aria-label="Group by" id="bd-key"></div>
@@ -204,77 +136,57 @@
 
 <section class="section" id="ablations" aria-labelledby="ablations-h">
   <div class="prose">
-    <h2 id="ablations-h">Architectural ablations</h2>
-    <p>These experiments use a separate set of <b>45 hard 5–10 cm scenes</b>: all 30 fresh OpenVLA-OFT failures and the 15 successful fresh OpenVLA-OFT runs with the most control steps from the 108-scene benchmark. They are different scenes from the 15–20 cm benchmark. All runs use K=32, H=5 unless noted, and pairs share identical live reset hashes unless noted.</p>
+    <h2 id="ablations-h">Ablations</h2>
+    <p>45 hard 5–10 cm scenes (the 30 fresh OpenVLA-OFT failures and its 15 longest successes), K=32, H=5.</p>
     <div class="ablation-list" id="ablation-list"></div>
-    <div class="finding neg"><p><b>What the ablations do not show.</b> Removing the height-map clearance and rejection path (43/45) or the reference-deviation cost (42/45) did not reduce success on this cohort; with 3 and 2 discordant scenes, the differences are not statistically significant. The tested scenes contain few obstacles near the motion, so they say little about the map's value in cluttered or undercut scenes. Reference-free MPPI failed all 45 scenes in its evaluated implementation, which changes the proposal, the guard context and the cost together.</p></div>
+    <div class="finding neg"><p>Removing the height map or the reference cost did not lower success on these scenes, which have few nearby obstacles. Removing the VLA reference entirely failed every scene.</p></div>
     <details>
-      <summary>Detailed ablation table: paired outcomes and workload</summary>
+      <summary>Full ablation table</summary>
       <div class="table-wrap"><table id="table-ablation"></table></div>
     </details>
 
     <h3 id="budget">Sampling budget</h3>
-    <p>360 scored trials: the same 45 hard scenes at K = 4, 8, 16 and 32 with H = 5, for full-space and phase-adaptive MPPI, run in the same process on the same machine.</p>
     <div class="chart-head">
       <div class="seg" role="group" aria-label="Metric" id="budget-metric"></div>
     </div>
     <div id="chart-budget" class="chart"></div>
-    <div class="table-wrap"><table id="table-budget"></table></div>
-    <p>The phase-adaptive controller used fewer candidate rollouts and less wall time at every tested budget. Success did not increase monotonically with K, and no paired difference in success is significant (exact McNemar p ≥ 0.18).</p>
+    <details>
+      <summary>Sampling-budget table</summary>
+      <div class="table-wrap"><table id="table-budget"></table></div>
+    </details>
+    <p>Phase-adaptive MPPI used fewer rollouts and less time at every budget; no success difference is significant.</p>
   </div>
 </section>
 
 <section class="section" id="selective" aria-labelledby="selective-h">
   <div class="prose">
-    <h2 id="selective-h">Selective MPPI and Gemini Decision 1</h2>
-    <p>Some phases can follow the recorded reference safely without corrective optimization. Selective MPPI starts each eligible phase occurrence in guarded reference replay and switches to MPPI only when a selector decides adaptation is needed. Once activated, MPPI stays active until the FSM leaves that phase occurrence. Grasp, release, retreat and recovery keep their guarded controller paths.</p>
-    <h3>Rule-based selector</h3>
-    <div class="flow" aria-label="Rule-based selective flow"><span>Live physical measurements</span><i>→</i><span class="key">Adaptation gate</span><i>→</i><span>Guarded reference replay</span><i>or</i><span>MPPI (latched for the phase)</span></div>
-    <p>The gate monitors target displacement and rotation, support-height change, held-object shift, deviation from the reference, progress over a 16-step window, unexpected contact and predicted loss of grasp, and can run a short isolated preview of the reference. An early version handed Task 7 over to approach 120.6 mm from the grasp alignment because its progress check passed while replay would still end far from the bowl. The final <i>readiness</i> detector projects the remaining reference motion onto the live pose and activates MPPI when the projected handoff would miss the next phase's band.</p>
-    <h3>Gemini Decision 1</h3>
-    <div class="flow" aria-label="Gemini selective flow"><span>Phase-specific measurements</span><i>→</i><span class="key">Gemini adaptation score</span><i>→</i><span>score ≥ 0.5?</span><i>→</i><span>Reference replay or MPPI</span></div>
-    <p>Gemini is an alternative selector. It does not produce robot actions. At phase entry, every eight replay actions and near a handoff it receives a fixed task context and a text description of the current phase measurements, and returns a score for “corrective planning is needed now” with one of six typed reasons. MPPI is latched when the score is at least 0.5. Hard guards keep precedence, and after an API error the rule-based detector governs that phase occurrence.</p>
-    <details>
-      <summary>How the final Gemini configuration was chosen</summary>
-      <p>Five development pilots ran on six scenes that are disjoint from the 153 evaluation scenes: compact JSON evidence, phase-specific text with thresholds 0.3, 0.5 and 0.7, and phase-specific text with entry-only queries. All pilots and their rule-based comparators solved 6/6 with zero API fallbacks. The three thresholds made identical decisions because the scores were either at most 0.24 or at least 0.89. The middle threshold 0.5 and phase-specific text were fixed before the final campaigns.</p>
-    </details>
+    <h2 id="selective-h">Selective MPPI and Gemini</h2>
+    <p>Selective MPPI follows the recorded reference by default and switches to MPPI for the rest of a phase only when a selector decides correction is needed.</p>
+    <div class="flow" aria-label="Rule-based selector"><span>Live measurements</span><i>→</i><span class="key">Rule-based gate</span><i>→</i><span>Replay or MPPI</span></div>
+    <div class="flow" aria-label="Gemini selector"><span>Phase measurements</span><i>→</i><span class="key">Gemini score ≥ 0.5?</span><i>→</i><span>Replay or MPPI</span></div>
+    <p>Gemini only decides <i>whether</i> MPPI runs; it never outputs robot actions.</p>
     <div class="table-wrap"><table id="table-selective"></table></div>
-    <p>Gemini solved two more of the 153 scenes than the rule-based selector. It activated MPPI in fewer eligible phase occurrences but used more MPPI candidates overall, so the data do not show a computational or latency advantage. The Gemini runs match the rule-based runs on case identity, manifest and reference hashes, with initial poses equal within the 10<sup>−7</sup> tolerance rather than identical live reset hashes.</p>
-    <h3>Controlled readiness holdout</h3>
-    <p>28 held-out scenes (20 small, 8 large) outside the development set, run as alternating-order matched pairs on one machine. Original MPPI solved 27/28 and readiness-based selective MPPI 26/28. On the 26 shared successes the median per-case reductions were 4.99% in wall time and 5.30% in hypothetical simulation steps. Selective planning gives modest savings with a reliability trade-off. These holdout runs are kept locally and are not part of the public archive.</p>
+    <p>Gemini solved two more scenes than the rule-based selector but used more MPPI rollouts. On a 28-scene holdout, rule-based selection saved about 5% compute (26/28 vs 27/28 success).</p>
   </div>
 </section>
 
-<section class="section" id="video" aria-labelledby="video-h">
+<section class="section" id="video" aria-labelledby="video-h" hidden>
   <div class="prose">
-    <h2 id="video-h">Presentation video</h2>
+    <h2 id="video-h">Video</h2>
     <div id="presentation"></div>
-  </div>
-</section>
-
-<section class="section" id="explorer-cta" aria-labelledby="explorer-h">
-  <div class="prose">
-    <h2 id="explorer-h">Experiment Explorer</h2>
-    <p>Every archived case of every experiment above can be inspected: the recorded video where one was archived, a recorded-state playback from the saved trace otherwise, the phase timeline, end-effector and object trajectories, gripper measurements, selector decisions and Gemini scores, with synchronized playback and side-by-side method comparison.</p>
-    <p><a class="btn primary" href="explorer/">Open the Experiment Explorer</a></p>
   </div>
 </section>
 
 <section class="section" id="limitations" aria-labelledby="limitations-h">
   <div class="prose">
-    <h2 id="limitations-h">Discussion and limitations</h2>
-    <p>The results establish that, in LIBERO-Spatial simulation, adapting a recorded OpenVLA-OFT trajectory with phase-adaptive MPPI solved far more shifted scenes than replay or fresh OpenVLA-OFT inference on the two benchmarks. They do not establish that every component is independently necessary: on the 45 hard scenes, removing the height-map clearance or the reference-deviation cost did not lower success, while removing the VLA reference altogether failed every scene.</p>
+    <h2 id="limitations-h">Limitations</h2>
     <ul>
-      <li>The controller uses simulator object poses, contacts and collision geometry, which a real robot would have to perceive. Fresh OpenVLA-OFT receives only images and proprioception.</li>
-      <li>A 2.5D height map cannot represent free space under overhangs or side contacts; Task 4's drawer is unsupported for this reason.</li>
-      <li>Repeated physical rollouts are expensive: median MPPI episodes took about 1.5 to 5.5 minutes on eight CPU workers in the main benchmarks.</li>
-      <li>The method depends on a usable recorded prior. Task 5 uses a provisional reference; it accounts for both original MPPI failures on the 5–10 cm benchmark and most selective-MPPI failures.</li>
-      <li>Scenes use seed 0 and few initial states; the 45 hard scenes are selected using OpenVLA-OFT outcomes, and Task 7 was tuned after observing failures.</li>
-      <li>Selective planning saves a few percent of computation at some cost in reliability.</li>
-      <li>Several timing comparisons span different machines, code revisions or worker counts; the cost ablations used one rollout worker against eight for their baseline. Wall times are compared only where the protocol matches.</li>
-      <li>No physical robot experiments were run.</li>
+      <li>Simulation only; the controller uses simulator poses and geometry that a real robot would have to perceive.</li>
+      <li>A 2.5D map cannot represent overhangs, so the drawer task is unsupported.</li>
+      <li>MPPI is slow: about 1.5–5.5 minutes per episode on eight CPU workers.</li>
+      <li>It needs a usable recorded demonstration; Task 5's provisional reference causes most failures.</li>
+      <li>Selective planning saves only a few percent of computation.</li>
     </ul>
-    <p>Natural next steps are perceived rather than simulator geometry, richer 3D obstacle representations, cheaper predictive simulation, better phase-level adaptation detection, more robust grasp and placement correction, and further study of language-model selectors.</p>
   </div>
 </section>
 
@@ -296,7 +208,7 @@
 </section>
 
 <footer>
-  <p>CS449 course research project, Bilkent University, Fall 2026. Not a published conference paper. Numbers on this page are recomputed from the saved evaluation ledgers.</p>
+  <p>CS449 course project, Bilkent University, Fall 2026. Simulation results only.</p>
 </footer>
 </body>
 </html>
