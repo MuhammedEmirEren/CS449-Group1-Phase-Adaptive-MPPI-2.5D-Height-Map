@@ -86,7 +86,8 @@ GROUPS = {
     "large": dict(
         label="Main benchmark, 15–20 cm (45)", short="15–20 cm", cases=45,
         description="45 frozen scenes with 15–20 cm shifts, five per supported task.",
-        sources=[("libero-spatial-45-large-shifts-fresh-vla", {"fresh_vla": "fresh_oft"}),
+        sources=[("libero-spatial-45-large-shifts-nominal-replay", {"nominal_replay": "replay"}),
+                 ("libero-spatial-45-large-shifts-fresh-vla", {"fresh_vla": "fresh_oft"}),
                  ("libero-spatial-45-large-shifts", {"phase_adaptive_mppi": "original"}),
                  ("libero-spatial-45-large-shifts-selective", {"selective_phase_adaptive_mppi": "readiness"}),
                  ("gemini-decision-1/shift-15-20cm", {"gemini_decision_1": "gemini"})]),
@@ -409,7 +410,7 @@ def results(groups):
         return {m: score([e["runs"][m][1] for e in cases.values() if m in e["runs"]]) for m in methods}
 
     small = method_scores("small", ["replay", "fresh_oft", "original", "readiness", "gemini"])
-    large = method_scores("large", ["fresh_oft", "original", "readiness", "gemini"])
+    large = method_scores("large", ["replay", "fresh_oft", "original", "readiness", "gemini"])
     hard_methods = ["replay", "fresh_oft", "historical_original", "full_space", "warm", "cold", "reference_free",
                     "physical", "elapsed", "no_heightmap", "no_nominal"]
     hard = method_scores("hard", hard_methods)
@@ -450,7 +451,7 @@ def results(groups):
         selective_combined=combined,
         scenes_main=len(groups["small"]) + len(groups["large"]),
         breakdowns=dict(small=breakdown(groups["small"], ["replay", "fresh_oft", "original", "readiness", "gemini"]),
-                        large=breakdown(groups["large"], ["fresh_oft", "original", "readiness", "gemini"])),
+                        large=breakdown(groups["large"], ["replay", "fresh_oft", "original", "readiness", "gemini"])),
     )
 
 

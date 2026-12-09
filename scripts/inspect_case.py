@@ -21,8 +21,13 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO / "src"), str(REPO / "third_party/legacy_adapters")]
 
 from evaluation_campaign import (  # noqa: E402
-    FINAL_COMPARISON, FULL_SPACE_GROUP, GROUPS, LARGE_SHIFT_CONFIG, LARGE_SHIFT_GROUPS, RERUN_GROUP,
+    ADAPTIVE_RERUN_METHOD, COLD_START_METHOD, FINAL_COMPARISON, FULL_SPACE_GROUP, GROUPS,
+    LARGE_SHIFT_CONFIG, LARGE_SHIFT_GROUPS, REFERENCE_FREE_METHOD, RERUN_GROUP,
     EvaluationCampaign, FullSpaceCampaign, LargeShiftCampaign,
+)
+from run_full_space_baseline_rerun import DEFAULT_ROOT as ADAPTIVE_RERUN_ROOT  # noqa: E402
+from run_full_space_baseline_rerun import (  # noqa: E402
+    COLD_START_ROOT, REFERENCE_FREE_ROOT, ColdStartRerun, PhaseAdaptiveRerun, ReferenceFreeRerun,
 )
 from selective_evaluation_campaign import SelectiveEvaluationCampaign  # noqa: E402
 from gemini_evaluation_campaign import GROUPS as GEMINI_GROUPS, METHOD as GEMINI_METHOD, GeminiCampaign  # noqa: E402
@@ -44,7 +49,11 @@ EVALUATION_GROUP = "|".join(map(re.escape, (*GROUPS, RERUN_GROUP, *LARGE_SHIFT_G
 CAMPAIGN_NAMES = "|".join(map(re.escape, ("large-shifts", "selective", FULL_SPACE_GROUP, *COST_ABLATIONS, *GEMINI_GROUPS)))
 CASE_METHODS = "|".join(map(re.escape, (
     "fresh_vla", "nominal_replay", "phase_adaptive_mppi", "selective_phase_adaptive_mppi", "full_space_mppi",
-    GEMINI_METHOD, *(spec.method for spec in COST_ABLATIONS.values()))))
+    GEMINI_METHOD, ADAPTIVE_RERUN_METHOD, COLD_START_METHOD, REFERENCE_FREE_METHOD,
+    *(spec.method for spec in COST_ABLATIONS.values()))))
+FULL_SPACE_RERUN_ARTIFACT = re.compile(
+    r"/api/evaluation/full-space/(rerun|cold-start|reference-free)/(log|comparison\.json|ledger\.csv)"
+)
 
 
 def catalog(large_shifts=None):
@@ -85,7 +94,14 @@ class InspectorServer(ThreadingHTTPServer):
         self.evaluation = EvaluationCampaign()
         self.large_shifts = LargeShiftCampaign()
         self.selective = SelectiveEvaluationCampaign()
-        self.full_space = FullSpaceCampaign()
+        self.full_space_reruns = {
+            "rerun": PhaseAdaptiveRerun(ADAPTIVE_RERUN_ROOT),
+            "cold-start": ColdStartRerun(COLD_START_ROOT),
+            "reference-free": ReferenceFreeRerun(REFERENCE_FREE_ROOT),
+        }
+        self.full_space = FullSpaceCampaign(timing_rerun=self.full_space_reruns["rerun"],
+                                           cold_start=self.full_space_reruns["cold-start"],
+                                           reference_free=self.full_space_reruns["reference-free"])
         self.cost_ablations = {name: CostAblationCampaign(name) for name in COST_ABLATIONS}
         self.campaigns = {"standard": self.evaluation, "large-shifts": self.large_shifts,
                           "selective": self.selective, FULL_SPACE_GROUP: self.full_space,
@@ -203,8 +219,12 @@ class InspectorServer(ThreadingHTTPServer):
     def worker_active(self):
         return self.evaluation_worker is not None and self.evaluation_worker.poll() is None
 
+    def full_space_rerun_active(self):
+        return any(rerun.running() for rerun in self.full_space_reruns.values())
+
     def evaluation_active(self):
-        return self.worker_active() or any(campaign.running() for campaign in self.campaigns.values())
+        return (self.worker_active() or self.full_space_rerun_active()
+                or any(campaign.running() for campaign in self.campaigns.values()))
 
     def evaluation_status(self, name="standard"):
         campaign = self.campaign(name)
@@ -214,6 +234,10 @@ class InspectorServer(ThreadingHTTPServer):
         if ((self.worker_active() and self.worker_campaign is not campaign)
                 or any(other.running() for other in self.campaigns.values() if other is not campaign)):
             snapshot.update(can_run=False, other_active=True)
+        if self.full_space_rerun_active():
+            snapshot["can_run"] = False
+            if campaign is not self.full_space:
+                snapshot["other_active"] = True
         clip = self.evaluation_clip
         if clip is not None:
             group, name, method, directory, process = clip
@@ -434,6 +458,12 @@ class InspectorHandler(BaseHTTPRequestHandler):
                 self._file(self.server.campaign(name).log_path)
             else:
                 self._json(self.server.evaluation_status(name))
+        elif rerun := FULL_SPACE_RERUN_ARTIFACT.fullmatch(path):
+            campaign = self.server.full_space_reruns[rerun[1]]
+            if rerun[2] == "log":
+                self._file(campaign.log_path)
+            else:
+                self._file(campaign.results_folder(FULL_SPACE_GROUP) / rerun[2])
         elif case := re.fullmatch(
                 rf"/api/evaluation/case/({EVALUATION_GROUP})/([a-zA-Z0-9_+.-]+)"
                 rf"(?:/({CASE_METHODS})/(trace|video))?", path):
@@ -451,12 +481,15 @@ class InspectorHandler(BaseHTTPRequestHandler):
         elif artifact := re.fullmatch(
                 rf"/api/evaluation/({EVALUATION_GROUP})/(comparison\.json|ledger\.csv|examples\.json)", path):
             campaign = self.server.case_campaign(artifact[1])
-            if hasattr(campaign, "comparison_folder"):
-                directory = campaign.comparison_folder(artifact[1])
-            else:
-                directory = campaign.results_folder(artifact[1])
-                if campaign is not self.server.selective:
-                    directory /= "comparison"
+            directory = (campaign.published_comparison()
+                         if campaign is self.server.large_shifts and artifact[1] == "large-shifts" else None)
+            if directory is None:
+                if hasattr(campaign, "comparison_folder"):
+                    directory = campaign.comparison_folder(artifact[1])
+                else:
+                    directory = campaign.results_folder(artifact[1])
+                    if campaign is not self.server.selective:
+                        directory /= "comparison"
             self._file(directory / artifact[2])
         elif artifact := re.fullmatch(r"/api/evaluation/init0/final/(comparison\.json|ledger\.csv|examples\.json)", path):
             self._file(self.server.evaluation.results_folder("init0") / FINAL_COMPARISON / artifact[1])

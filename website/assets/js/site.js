@@ -168,19 +168,22 @@ function mainResults(results, methods) {
   const wall = ["Median wall (s)", (s) => fmt(s.median_wall_s, 1)];
   const cand = ["Median candidates", (s) => (s.median_candidates ? fmt(s.median_candidates, 0) : "–")];
   for (const [key, order] of [["small", ["replay", "fresh_oft", "original", "readiness", "gemini"]],
-    ["large", ["fresh_oft", "original", "readiness", "gemini"]]]) {
+    ["large", ["replay", "fresh_oft", "original", "readiness", "gemini"]]]) {
     const rows = order.map((m) => [m, results[key][m]]);
     barChart(document.getElementById(`chart-${key}`), rows.map(([m, s]) => ({
       label: methods[m].label, value: s.rate, color: methods[m].color, text: `${s.successes}/${s.total} · ${s.rate.toFixed(1)}%`,
     })), { max: 100, unit: "%", title: `Success rate, ${key === "small" ? "5–10 cm (108 scenes)" : "15–20 cm (45 scenes)"}` });
     const table = document.getElementById(`table-${key}`);
     scoreTable(table, rows, methods, [wall, cand]);
-    if (key === "small") table.append(el("caption", {}, "Wall times come from different machines and are not a controlled comparison."));
+    const caption = key === "small"
+      ? "Wall times come from different machines."
+      : "Replay, original MPPI and rule-based selective MPPI share exact reset hashes. Fresh OFT and Gemini match within the pose tolerance.";
+    table.append(el("caption", {}, caption));
   }
 }
 
 function breakdown(results, methods) {
-  const benches = { small: ["replay", "fresh_oft", "original", "readiness", "gemini"], large: ["fresh_oft", "original", "readiness", "gemini"] };
+  const benches = { small: ["replay", "fresh_oft", "original", "readiness", "gemini"], large: ["replay", "fresh_oft", "original", "readiness", "gemini"] };
   const keys = { task: "Task", family: "Variant family", magnitude: "Shift magnitude", axis: "Axis and direction" };
   let bench = "small", key = "task";
   const benchSeg = document.getElementById("bd-bench"), keySeg = document.getElementById("bd-key");
@@ -218,7 +221,7 @@ function segState(host, value) {
 const ABLATIONS = [
   { m: "full_space", vs: "full_space_warm", title: "Full-space MPPI", changed: "Samples all six arm coordinates in every phase instead of the phase mask." },
   { m: "warm", vs: null, title: "Phase-adaptive MPPI (baseline)", changed: "Same-budget rerun of the full method; reference for the rows below." },
-  { m: "cold", vs: "warm_cold", title: "Cold start", changed: "No reuse of the previous plan.", note: "Public archive: cases 1–40. The final local run solved 37/45." },
+  { m: "cold", vs: "warm_cold", title: "Cold start", changed: "Starts each plan from the aligned reference." },
   { m: "reference_free", vs: "warm_reference_free", title: "No VLA reference", changed: "Replaces the recorded actions with a geometric prior." },
   { m: "elapsed", vs: "physical_elapsed", title: "Elapsed-step alignment", changed: "Indexes the reference by time instead of progress (vs. a 40/45 progress rerun)." },
   { m: "no_heightmap", vs: "warm_no_heightmap", title: "No height map", changed: "No clearance cost and no map-based rejection." },

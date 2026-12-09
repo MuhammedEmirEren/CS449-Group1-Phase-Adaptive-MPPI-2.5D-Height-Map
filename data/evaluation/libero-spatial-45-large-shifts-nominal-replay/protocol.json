@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "kind": "paired_evaluation",
+  "parameters": {
+    "variant_manifest": {"value": "data/manifests/variants/shift-15-20cm", "unit": "repo path", "rationale": "Frozen 15–20 cm cases selected by physical validation and repeatable resets.", "evidence": ["data/manifests/variants/shift-15-20cm/summary.json"]},
+    "nominal_run_id": {"value": "20261019T210917210892Z", "unit": "run id", "rationale": "Use the same recordings, camera size and control frequency as the 5–10 cm benchmark.", "evidence": ["configs/evaluation/evaluation.json"]},
+    "episode_cap": {"value": 320, "unit": "control steps (actions)", "rationale": "Use the same episode cap as the 5–10 cm benchmark.", "evidence": ["configs/evaluation/evaluation.json"]},
+    "reset_match_tolerance": {"value": 1e-07, "unit": "m and quaternion units", "rationale": "Use the same cross-runtime reset pose tolerance as the 5–10 cm benchmark.", "evidence": ["configs/evaluation/evaluation.json"]},
+    "allow_provisional_references": {"value": false, "unit": "bool", "rationale": "Only Task 5 Init 2 is run with an explicit provisional reference opt-in.", "evidence": ["data/manifests/20261019T210917210892Z/reference_index.json"]}
+  }
+}

@@ -1,0 +1,4 @@
+# Preserve the evaluator CSV bytes and mark the archived MP4 clips as binary.
+*.csv -text !eol
+*.mp4 -text
+/cases.json -text !eol
