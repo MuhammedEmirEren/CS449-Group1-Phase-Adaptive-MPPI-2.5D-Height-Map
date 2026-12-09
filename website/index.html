@@ -143,7 +143,8 @@
   <div class="prose">
     <h2 id="ablations-h">Ablations</h2>
     <p>45 hard 5–10 cm scenes (the 30 fresh OpenVLA-OFT failures and its 15 longest successes), K=32, H=5.</p>
-    <div class="ablation-list" id="ablation-list"></div>
+    <div class="chart" id="chart-ablations"></div>
+    <div class="table-wrap"><table id="table-ablation-summary"></table></div>
     <div class="finding neg"><p>Removing the height map or the reference cost did not lower success on these scenes, which have few nearby obstacles. Removing the VLA reference entirely failed every scene.</p></div>
     <details>
       <summary>Full ablation table</summary>
@@ -159,7 +160,7 @@
       <summary>Sampling-budget table</summary>
       <div class="table-wrap"><table id="table-budget"></table></div>
     </details>
-    <p>Phase-adaptive MPPI used fewer rollouts and less time at every budget; no success difference is significant.</p>
+    <p>Phase-adaptive MPPI used fewer rollouts and less time at every budget.</p>
   </div>
 </section>
 
@@ -169,7 +170,8 @@
     <p>Selective MPPI follows the recorded reference by default and switches to MPPI for the rest of a phase only when a selector decides correction is needed.</p>
     <div class="flow" aria-label="Rule-based selector"><span>Live measurements</span><i>→</i><span class="key">Rule-based gate</span><i>→</i><span>Replay or MPPI</span></div>
     <div class="flow" aria-label="Gemini selector"><span>Phase measurements</span><i>→</i><span class="key">Gemini score ≥ 0.5?</span><i>→</i><span>Replay or MPPI</span></div>
-    <p>Gemini only decides <i>whether</i> MPPI runs; it never outputs robot actions.</p>
+    <p>During eligible motion phases, the controller queries Gemini Decision 1 at phase entry, every eight steps during replay, and near the handoff. It sends measurements such as recent progress and the predicted distance from the live target after replaying the remaining actions. Gemini returns a score for whether correction is needed and a reason from a fixed list, such as a predicted miss or stalled progress.</p>
+    <p>A score of 0.5 or higher activates MPPI for the rest of that phase. Below 0.5, the controller continues guarded replay. Robot actions come from the recorded reference or the MPPI planner. The rule-based selector takes over when a query fails after retries.</p>
     <div class="table-wrap"><table id="table-selective"></table></div>
     <p>Gemini solved two more scenes than the rule-based selector but used more MPPI rollouts. On a 28-scene holdout, rule-based selection saved about 5% compute (26/28 vs 27/28 success).</p>
   </div>

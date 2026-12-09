@@ -143,8 +143,7 @@ function demoGrid(demos, methods) {
     const link = el("a", { class: "btn", href: `explorer/?case=${encodeURIComponent(demo.id)}&method=${demo.methods[1]}&compare=${demo.methods[0]}` }, "Inspect");
     const cap = el("figcaption");
     cap.innerHTML = `${caseLine(demo)} ${demo.text}`;
-    fig.append(el("h3", { style: "margin:0 0 .6rem;font-size:1.02rem" }, demo.title), pair,
-      el("div", { style: "display:flex;gap:8px;margin-top:8px" }, sync, link), cap);
+    fig.append(el("h3", {}, demo.title), pair, el("div", { class: "demo-actions" }, sync, link), cap);
     grid.append(fig);
   }
 }
@@ -152,16 +151,23 @@ function demoGrid(demos, methods) {
 function scoreTable(table, rows, methods, extra = []) {
   table.replaceChildren();
   const head = el("tr", {}, el("th", {}, "Method"), el("th", { class: "num" }, "Successes"),
-    el("th", { class: "num" }, "Success rate"), ...extra.map(([label]) => el("th", { class: "num" }, label)));
+    el("th", { class: "num" }, "Success rate"), ...extra.map(([label, , align = "num"]) => el("th", { class: align }, label)));
   table.append(el("thead", {}, head));
   const body = el("tbody");
   for (const [method, score] of rows) {
     const name = el("td", {}, el("span", { class: "swatch", style: `background:${methods[method].color}` }), methods[method].label);
     body.append(el("tr", {}, name, el("td", { class: "num" }, `${score.successes}/${score.total}`),
       el("td", { class: "num" }, `${score.rate.toFixed(1)}%`),
-      ...extra.map(([, f]) => el("td", { class: "num" }, f(score, method)))));
+      ...extra.map(([, f, align = "num"]) => el("td", { class: align }, f(score, method)))));
   }
   table.append(body);
+}
+
+function successChart(host, rows, methods, title) {
+  barChart(host, rows.map(([method, score]) => ({
+    label: methods[method].label, color: methods[method].color, value: score.rate,
+    text: `${score.successes}/${score.total} · ${score.rate.toFixed(1)}%`,
+  })), { title });
 }
 
 function mainResults(results, methods) {
@@ -170,9 +176,8 @@ function mainResults(results, methods) {
   for (const [key, order] of [["small", ["replay", "fresh_oft", "original", "readiness", "gemini"]],
     ["large", ["replay", "fresh_oft", "original", "readiness", "gemini"]]]) {
     const rows = order.map((m) => [m, results[key][m]]);
-    barChart(document.getElementById(`chart-${key}`), rows.map(([m, s]) => ({
-      label: methods[m].label, value: s.rate, color: methods[m].color, text: `${s.successes}/${s.total} · ${s.rate.toFixed(1)}%`,
-    })), { max: 100, unit: "%", title: `Success rate, ${key === "small" ? "5–10 cm (108 scenes)" : "15–20 cm (45 scenes)"}` });
+    successChart(document.getElementById(`chart-${key}`), rows, methods,
+      `Success rate, ${key === "small" ? "5–10 cm (108 scenes)" : "15–20 cm (45 scenes)"}`);
     const table = document.getElementById(`table-${key}`);
     scoreTable(table, rows, methods, [wall, cand]);
     const caption = key === "small"
@@ -218,28 +223,25 @@ function segState(host, value) {
   host.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === value)));
 }
 
-const ABLATIONS = [
-  { m: "full_space", vs: "full_space_warm", title: "Full-space MPPI", changed: "Samples all six arm coordinates in every phase instead of the phase mask." },
-  { m: "warm", vs: null, title: "Phase-adaptive MPPI (baseline)", changed: "Same-budget rerun of the full method; reference for the rows below." },
-  { m: "cold", vs: "warm_cold", title: "Cold start", changed: "Starts each plan from the aligned reference." },
-  { m: "reference_free", vs: "warm_reference_free", title: "No VLA reference", changed: "Replaces the recorded actions with a geometric prior." },
-  { m: "elapsed", vs: "physical_elapsed", title: "Elapsed-step alignment", changed: "Indexes the reference by time instead of progress (vs. a 40/45 progress rerun)." },
-  { m: "no_heightmap", vs: "warm_no_heightmap", title: "No height map", changed: "No clearance cost and no map-based rejection." },
-  { m: "no_nominal", vs: "warm_no_nominal", title: "No reference cost", changed: "Reference-deviation weight set to zero." },
-];
+const ABLATIONS = {
+  warm: { label: "Phase-adaptive baseline", change: "Uses warm starts, phase masks, and progress alignment." },
+  full_space: { label: "Full-space MPPI", change: "Samples all six arm coordinates in every phase." },
+  cold: { label: "Cold start", change: "Starts each plan from the aligned reference." },
+  reference_free: { label: "No VLA reference", change: "Uses a geometric prior in place of the recorded actions." },
+  elapsed: { label: "Elapsed-step alignment", change: "Indexes the reference by elapsed control steps." },
+  no_heightmap: { label: "No height map", change: "Disables the clearance cost and map-based rejection." },
+  no_nominal: { label: "No reference cost", change: "Sets the reference-deviation weight to zero." },
+};
 
 function ablations(results, methods) {
-  const list = document.getElementById("ablation-list");
-  for (const a of ABLATIONS) {
-    const s = results.hard[a.m];
-    const pair = a.vs ? results.pairs[a.vs] : null;
-    const left = el("div", {}, el("h4", {}, a.title), el("div", { class: "score" }, `${s.successes}/${s.total}`));
-    const right = el("div");
-    right.append(el("p", {}, a.changed));
-    if (pair) right.append(el("p", { class: "muted" }, `McNemar p = ${pair.mcnemar_p} vs. the baseline.`));
-    if (a.note) right.append(el("p", { class: "muted" }, a.note));
-    list.append(el("div", {}, left, right));
-  }
+  const rows = Object.keys(ABLATIONS).map((method) => [method, results.hard[method]]);
+  const variants = Object.fromEntries(rows.map(([method]) => [method, {
+    label: ABLATIONS[method].label, color: methods[method].color,
+  }]));
+  successChart(document.getElementById("chart-ablations"), rows, variants, "Success rate, 45 difficult 5–10 cm scenes");
+  scoreTable(document.getElementById("table-ablation-summary"), rows, variants,
+    [["What changed", (_, method) => ABLATIONS[method].change, ""]]);
+
   const table = document.getElementById("table-ablation");
   const head = ["Method", "Successes", "OFT failures (30)", "Long OFT successes (15)", "Median wall (s)", "Median planning (s)", "Median candidates", "Median steps"];
   table.append(el("thead", {}, el("tr", {}, ...head.map((h, i) => el("th", { class: i ? "num" : "" }, h)))));
@@ -280,7 +282,7 @@ function budget(results, methods) {
   segment(seg, Object.fromEntries(Object.entries(metrics).map(([k, v]) => [k, v[0].replace(/ \(.*\)/, "")])), (v) => { metric = v; draw(); });
   draw();
   const table = document.getElementById("table-budget");
-  const head = ["K", "Full-space success", "Phase-adaptive success", "Full-space median wall (s)", "Phase-adaptive median wall (s)", "Median candidates (full / adaptive)", "Paired (both / full only / adaptive only / neither)", "McNemar p"];
+  const head = ["K", "Full-space success", "Phase-adaptive success", "Full-space median wall (s)", "Phase-adaptive median wall (s)", "Median candidates (full / adaptive)", "Paired (both / full only / adaptive only / neither)"];
   table.append(el("thead", {}, el("tr", {}, ...head.map((h, i) => el("th", { class: i ? "num" : "" }, h)))));
   const body = el("tbody");
   for (const k of ks) {
@@ -288,7 +290,7 @@ function budget(results, methods) {
     body.append(el("tr", {}, el("td", {}, String(k)), el("td", { class: "num" }, `${f.successes}/45`), el("td", { class: "num" }, `${a.successes}/45`),
       el("td", { class: "num" }, fmt(f.median_wall_s, 2)), el("td", { class: "num" }, fmt(a.median_wall_s, 2)),
       el("td", { class: "num" }, `${fmt(f.median_candidates, 0)} / ${fmt(a.median_candidates, 0)}`),
-      el("td", { class: "num" }, `${p.both} / ${p.left_only} / ${p.right_only} / ${p.neither}`), el("td", { class: "num" }, String(p.mcnemar_p))));
+      el("td", { class: "num" }, `${p.both} / ${p.left_only} / ${p.right_only} / ${p.neither}`)));
   }
   table.append(body);
 }

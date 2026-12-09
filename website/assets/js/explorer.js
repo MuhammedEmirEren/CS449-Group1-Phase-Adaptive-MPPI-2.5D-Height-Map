@@ -42,6 +42,16 @@ async function init() {
     $("ex-empty").textContent = `The catalog could not be loaded (${err.message}). Build the site with scripts/website/build_site.py and serve the _site folder.`;
     return;
   }
+  S.catalog.cases = S.catalog.cases.map((c) => ({
+    ...c,
+    runs: Object.fromEntries(Object.entries(c.runs).filter(([, run]) => run.video || run.trace)),
+  })).filter((c) => Object.keys(c.runs).length > 0);
+  if (!S.catalog.cases.length) {
+    $("ex-empty").textContent = "No archived videos or traces are available.";
+    for (const select of document.querySelectorAll(".ex-side select")) select.disabled = true;
+    return;
+  }
+
   const params = new URLSearchParams(location.search);
   const requested = params.get("case");
   const groups = S.catalog.groups;
@@ -57,7 +67,12 @@ async function init() {
   S.compareKey = params.get("compare") || "";
   S.sync = params.get("sync") === "phase" ? "phase" : "step";
 
-  $("f-group").addEventListener("change", () => { S.group = $("f-group").value; resetFacets(); refreshList(true); });
+  $("f-group").addEventListener("change", () => {
+    S.group = $("f-group").value;
+    resetFacets();
+    $("f-outcome").value = "any";
+    refreshList(true);
+  });
   for (const id of ["f-task", "f-init", "f-family", "f-shift", "f-outcome"]) $(id).addEventListener("change", () => refreshList(false));
   $("m-primary").addEventListener("change", () => { S.primaryKey = $("m-primary").value; openCase(S.caseObj, { keepStep: true }); });
   $("m-compare").addEventListener("change", () => { S.compareKey = $("m-compare").value; openCase(S.caseObj, { keepStep: true }); });
@@ -69,8 +84,9 @@ async function init() {
   bindTransport();
   resetFacets();
   refreshList(false);
-  const first = S.catalog.cases.find((c) => c.id === requested) || visibleCases()[0];
-  if (first) openCase(first, { step: Number(params.get("step")) || 0 });
+  const linkedCase = S.catalog.cases.find((c) => c.id === requested);
+  const first = linkedCase || visibleCases()[0];
+  openCase(first, { step: linkedCase ? Number(params.get("step")) || 0 : 0 });
 }
 
 const groupCases = () => S.catalog.cases.filter((c) => c.group === S.group);

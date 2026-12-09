@@ -149,11 +149,6 @@ details > :not(summary) { margin-left: 18px; }
 .flow span { border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; background: var(--bg); }
 .flow span.key { border-color: var(--accent); color: var(--accent); }
 .flow i { color: var(--ink-2); font-style: normal; }
-.ablation-list > div { display: grid; grid-template-columns: 210px 1fr; gap: 6px 20px; padding: 14px 0; border-bottom: 1px solid var(--line); }
-.ablation-list h4 { margin: 0; }
-.ablation-list .score { font-family: var(--serif); font-size: 1.4rem; color: var(--ink); }
-.ablation-list p { margin: 0 0 .3rem; font-size: .95rem; }
-@media (max-width: 720px) { .ablation-list > div { grid-template-columns: 1fr; } }
 .slider-fig { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .slider-fig input[type="range"] { width: 100%; accent-color: var(--accent); }
 .refs { padding-left: 1.4rem; font-size: .93rem; }
@@ -163,9 +158,20 @@ footer { border-top: 1px solid var(--line); color: var(--ink-2); font-size: .85r
 .btn:hover { border-color: var(--ink-2); }
 .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 .btn:disabled { color: var(--ink-2); background: var(--bg-2); cursor: not-allowed; }
-.demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 28px; }
-.demo-grid figure { margin: 0; }
-.demo-grid .pair { gap: 8px; }
+.demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 8px 28px; }
+.demo-grid figure { margin: 0; min-width: 0; }
+.demo-grid h3 { margin: 0; font-size: 1.02rem; }
+.demo-grid .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: normal 8px; }
+.demo-grid .video-label { display: grid; align-content: start; gap: 2px; margin: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.demo-grid .video-label span { font-size: .8rem; }
+.demo-actions { display: flex; gap: 8px; }
+.demo-grid > figure > figcaption { margin: 0 0 18px; }
+
+@supports (grid-template-rows: subgrid) {
+  /* Share the title, labels, videos, actions and caption tracks across each row. */
+  .demo-grid > figure { display: grid; grid-template-rows: subgrid; grid-row: span 5; }
+  .demo-grid .pair, .demo-grid .pair > figure { display: grid; grid-template-rows: subgrid; grid-row: span 2; }
+}
 
 /* Small screens: keep charts and tables legible by scrolling them sideways. */
 div.chart { overflow-x: auto; }

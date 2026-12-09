@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # Nominal demonstration videos are Git LFS objects. Set to true to include them;
-          # without them the explorer shows the nominal outcomes without video.
+          # without them the explorer omits cases with no playable recording.
           lfs: false
       - uses: actions/setup-python@v5
         with:
