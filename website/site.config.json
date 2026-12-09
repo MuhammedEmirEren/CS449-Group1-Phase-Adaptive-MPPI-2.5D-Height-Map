@@ -6,13 +6,13 @@
   "links": {
     "paper": null,
     "code": "https://github.com/MuhammedEmirEren/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map",
-    "video": null,
+    "video": "#video",
     "explorer": "explorer/",
     "data": "https://github.com/MuhammedEmirEren/CS449-Group1-Phase-Adaptive-MPPI-2.5D-Height-Map/tree/main/data/evaluation"
   },
   "presentation": {
     "_comment": "To show a video section, put the file in docs/presentation/media/ and set src (and optionally captions) to media/presentation/<file name>. Also set links.video to \"#video\".",
-    "src": null,
+    "src": "media/presentation/CS449 Robotics Research Video - Final Submission.mp4",
     "captions": null
   },
   "hero": {
