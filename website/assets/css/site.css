@@ -45,6 +45,8 @@ small, .muted { color: var(--ink-2); }
 .nav a { color: var(--ink-2); text-decoration: none; font-size: .86rem; padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
 .nav a:hover, .nav a[aria-current="true"] { color: var(--ink); background: var(--bg-2); }
 .nav .brand { color: var(--ink); font-weight: 600; margin-right: auto; padding-left: 0; }
+/* On phones the wrapped bar would take several rows, so it scrolls away with the page. */
+@media (max-width: 640px) { .nav { position: static; } }
 
 /* Layout */
 .section { max-width: var(--wide); margin: 0 auto; padding: 56px 20px; border-top: 1px solid var(--line); }
@@ -57,7 +59,7 @@ small, .muted { color: var(--ink-2); }
 /* Title block */
 .title { padding: 64px 20px 28px; text-align: center; max-width: 1000px; margin: 0 auto; }
 .title h1 { font-family: var(--serif); font-size: clamp(1.8rem, 3.6vw, 2.7rem); font-weight: 600; line-height: 1.2; margin: 0 0 1.4rem; letter-spacing: -0.015em; }
-.authors { font-size: 1.08rem; margin: 0 0 .5rem; }
+.authors { font-size: 1.08rem; margin: 0 0 .5rem; display: flex; flex-wrap: wrap; justify-content: center; }
 .authors span { white-space: nowrap; margin: 0 .55rem; }
 .affil { color: var(--ink-2); font-size: .95rem; line-height: 1.5; margin: 0 0 1.4rem; }
 .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
