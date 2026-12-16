@@ -83,3 +83,10 @@ function niceMax(v) {
   for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v * 1.05) return m * p;
   return 10 * p;
 }
+
+// Keep --nav-h equal to the sticky bar's height, which grows when its links wrap on
+// narrow screens. Anchor offsets and the explorer's sticky sidebar read it.
+const nav = document.querySelector(".nav");
+if (nav) {
+  new ResizeObserver(() => document.documentElement.style.setProperty("--nav-h", `${nav.offsetHeight}px`)).observe(nav);
+}
