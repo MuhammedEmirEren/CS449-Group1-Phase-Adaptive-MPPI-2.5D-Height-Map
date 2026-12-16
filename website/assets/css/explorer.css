@@ -16,8 +16,8 @@
 .ex-welcome p:last-child { margin-bottom: 0; }
 .ex-welcome form { display: flex; justify-content: flex-end; margin-top: 1.25rem; }
 
-.ex-layout { display: grid; grid-template-columns: 330px 1fr; min-height: calc(100vh - 49px); }
-.ex-side { border-right: 1px solid var(--line); background: var(--bg-2); padding: 18px 16px; position: sticky; top: 49px; height: calc(100vh - 49px); overflow-y: auto; }
+.ex-layout { display: grid; grid-template-columns: 330px 1fr; min-height: calc(100vh - var(--nav-h, 49px)); }
+.ex-side { border-right: 1px solid var(--line); background: var(--bg-2); padding: 18px 16px; position: sticky; top: var(--nav-h, 49px); height: calc(100vh - var(--nav-h, 49px)); overflow-y: auto; }
 .ex-title { font-size: 1.25rem; margin: 0 0 .3rem; }
 .ex-intro { font-size: .85rem; line-height: 1.45; }
 .ex-groupdesc { font-size: .82rem; line-height: 1.45; margin: -4px 0 10px; }

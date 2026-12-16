@@ -83,3 +83,15 @@ function niceMax(v) {
   for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v * 1.05) return m * p;
   return 10 * p;
 }
+
+// Keep --nav-h equal to the height the sticky bar covers: it grows when its links wrap,
+// and is zero on phones, where the bar is not sticky. Anchor offsets and the explorer's
+// sticky sidebar read it.
+const nav = document.querySelector(".nav");
+if (nav) {
+  const update = () => {
+    const covered = getComputedStyle(nav).position === "sticky" ? nav.offsetHeight : 0;
+    document.documentElement.style.setProperty("--nav-h", `${covered}px`);
+  };
+  new ResizeObserver(update).observe(nav);
+}
