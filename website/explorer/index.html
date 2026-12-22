@@ -40,7 +40,7 @@
 <div class="ex-layout">
   <aside class="ex-side" aria-label="Case selection">
     <h1 class="ex-title">Experiment Explorer</h1>
-    <p class="muted ex-intro">Replays of the archived evaluation runs.</p>
+    <p class="muted ex-intro">Replays of the archived evaluation runs. In the case list, each dot is one method in its own color: filled means it succeeded, hollow means it failed.</p>
     <label class="field">Experiment
       <select id="f-group"></select>
     </label>
@@ -92,19 +92,20 @@
 
       <section class="plots" aria-label="Synchronized plots">
         <h3>Phases</h3>
+        <p class="plot-note">What the controller was doing at each control step, one row per run. Each colored block is one phase, and the vertical line marks the current step. A triangle marks the step where a selective method started MPPI.</p>
         <div id="p-phase" class="plot"></div>
         <div class="plot-grid">
-          <figure class="plot-card"><figcaption>Top view (camera orientation)</figcaption><canvas id="p-xy" width="520" height="420" aria-label="Top view of end-effector, bowl and plate"></canvas></figure>
-          <figure class="plot-card"><figcaption>Gripper and bowl height (m)</figcaption><div id="p-z" class="plot"></div></figure>
-          <figure class="plot-card"><figcaption>Finger opening (m)</figcaption><div id="p-grip" class="plot"></div></figure>
-          <figure class="plot-card"><figcaption>Bowl to plate distance (m)</figcaption><div id="p-bowl-plate" class="plot"></div></figure>
+          <figure class="plot-card"><figcaption>Top view (camera orientation)<span class="plot-note">The table from above. The colored line is the gripper path, faint where it has not been yet, and the round marker is the gripper now. The dark ring is the bowl, the light gray ring is where the bowl started and the tan ring is the plate. A comparison run is dashed.</span></figcaption><canvas id="p-xy" width="520" height="420" aria-label="Top view of end-effector, bowl and plate"></canvas></figure>
+          <figure class="plot-card"><figcaption>Gripper and bowl height (m)<span class="plot-note">Height at each step. Thick line: gripper. Thin line: bowl. After a good grasp the two rise and fall together; a bowl line that stays flat or drops means it was not held.</span></figcaption><div id="p-z" class="plot"></div></figure>
+          <figure class="plot-card"><figcaption>Finger opening (m)<span class="plot-note">Gap between the two fingers. High is open. It falls when the gripper closes on the bowl. A run stops as soon as the task succeeds or fails, so the final reopening may not appear.</span></figcaption><div id="p-grip" class="plot"></div></figure>
+          <figure class="plot-card"><figcaption>Bowl to plate distance (m)<span class="plot-note">Horizontal distance between the bowl and plate centers. It should approach zero as the bowl is placed on the plate.</span></figcaption><div id="p-bowl-plate" class="plot"></div></figure>
         </div>
         <div id="selector-block"></div>
         <details>
           <summary>Run details</summary>
           <div id="provenance"></div>
         </details>
-        <p class="muted" style="font-size:.82rem;margin-top:1rem">Click any plot to jump to that step. Keys: Space play/pause, ← → step.</p>
+        <p class="muted" style="font-size:.82rem;margin-top:1rem">The horizontal axis of the time plots is the control step (20 steps are one second of video). Click a time plot to jump to that step. Keys: Space play/pause, ← → step.</p>
       </section>
     </div>
   </main>

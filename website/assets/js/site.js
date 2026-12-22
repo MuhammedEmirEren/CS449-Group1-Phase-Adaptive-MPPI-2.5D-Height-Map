@@ -181,8 +181,8 @@ function mainResults(results, methods) {
     const table = document.getElementById(`table-${key}`);
     scoreTable(table, rows, methods, [wall, cand]);
     const caption = key === "small"
-      ? "Wall times come from different machines."
-      : "Replay, original MPPI and rule-based selective MPPI share exact reset hashes. Fresh OFT and Gemini match within the pose tolerance.";
+      ? "Median wall is the typical real time one episode took, in seconds. Median candidates is the typical number of motions MPPI simulated in one episode; replay and OpenVLA-OFT do not simulate any. Wall times come from different machines, so compare them only roughly."
+      : "Columns as above. All methods start from the same scene: replay, phase-adaptive MPPI and rule-based selective MPPI match exactly (same reset hash), and fresh OpenVLA-OFT and Gemini match within a small position tolerance.";
     table.append(el("caption", {}, caption));
   }
 }
@@ -225,7 +225,7 @@ function segState(host, value) {
 
 const ABLATIONS = {
   warm: { label: "Phase-adaptive baseline", change: "Uses warm starts, phase masks, and progress alignment." },
-  full_space: { label: "Full-space MPPI", change: "Samples all six arm coordinates in every phase." },
+  full_space: { label: "Full-space MPPI", change: "Samples all six arm coordinates in every motion phase." },
   cold: { label: "Cold start", change: "Starts each plan from the aligned reference." },
   reference_free: { label: "No VLA reference", change: "Uses a geometric prior in place of the recorded actions." },
   elapsed: { label: "Elapsed-step alignment", change: "Indexes the reference by elapsed control steps." },
@@ -254,7 +254,7 @@ function ablations(results, methods) {
       el("td", { class: "num" }, fmt(s.median_wall_s, 1)), el("td", { class: "num" }, fmt(s.median_planning_s, 1)),
       el("td", { class: "num" }, s.median_candidates ? fmt(s.median_candidates, 0) : "–"), el("td", { class: "num" }, fmt(s.median_steps, 0))));
   }
-  table.append(body, el("caption", {}, "Wall times span different machines and worker counts; compare them only within matched pairs."));
+  table.append(body, el("caption", {}, "OFT failures and long OFT successes are the two groups that make up the 45 scenes. Planning is the part of the wall time spent in MPPI, and steps are executed robot commands. The historical row reuses the main-benchmark runs, many with a larger budget (K=48, H=8), so it is not a like-for-like ablation. Progress alignment, paired rerun repeats the warm-start controller next to the elapsed-step runs. Wall times span different machines and worker counts; compare them only within matched pairs."));
 }
 
 function budget(results, methods) {
@@ -264,6 +264,12 @@ function budget(results, methods) {
     wall: ["Median episode wall time (s)", (s) => s.median_wall_s, (v) => v.toFixed(1)],
     candidates: ["Median candidate rollouts per episode", (s) => s.median_candidates, (v) => v.toFixed(0)],
     total: ["Total candidate rollouts (45 scenes)", (s) => s.candidates_total, (v) => v.toLocaleString("en-US")],
+  };
+  const notes = {
+    success: "Scenes solved out of 45; higher is better. The vertical axis starts at 30, so gaps look larger than they are. Neither line is consistently higher, and success does not grow steadily with K.",
+    wall: "Typical real time for one episode; lower is better. Phase-adaptive MPPI is faster at every K.",
+    candidates: "Typical number of motions simulated in one episode; lower means less computation. Phase-adaptive MPPI needs fewer at every K.",
+    total: "All motions simulated over the 45 scenes; lower means less computation. Phase-adaptive MPPI needs fewer at every K.",
   };
   const seg = document.getElementById("budget-metric");
   let metric = "success";
@@ -277,6 +283,8 @@ function budget(results, methods) {
         values: ks.map((k) => f(results.budget[`${kind}_k${k}`])),
       })),
     });
+    document.getElementById("budget-note").replaceChildren(el("b", {}, "How to read it. "),
+      `Each point is one setting of K. The dashed line is full-space MPPI and the solid line is phase-adaptive MPPI. ${notes[metric]}`);
     segState(seg, metric);
   };
   segment(seg, Object.fromEntries(Object.entries(metrics).map(([k, v]) => [k, v[0].replace(/ \(.*\)/, "")])), (v) => { metric = v; draw(); });
@@ -292,7 +300,7 @@ function budget(results, methods) {
       el("td", { class: "num" }, `${fmt(f.median_candidates, 0)} / ${fmt(a.median_candidates, 0)}`),
       el("td", { class: "num" }, `${p.both} / ${p.left_only} / ${p.right_only} / ${p.neither}`)));
   }
-  table.append(body);
+  table.append(body, el("caption", {}, "The paired column counts scenes solved by both methods, only by full-space, only by phase-adaptive, and by neither. These are separate runs from the ablation chart above, so full-space MPPI at K=32 can differ by a few scenes with the same settings."));
 }
 
 function selective(results, methods) {
@@ -307,7 +315,7 @@ function selective(results, methods) {
       el("td", { class: "num" }, `${results.large[m].successes}/${results.large[m].total}`),
       el("td", { class: "num" }, `${c.successes}/${c.total}`)));
   }
-  table.append(body);
+  table.append(body, el("caption", {}, "Scenes solved out of scenes tried on each benchmark and on both together. Phase-adaptive MPPI, which plans in every motion phase, is the baseline."));
 }
 
 function presentation(p) {

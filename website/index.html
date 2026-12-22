@@ -50,8 +50,8 @@
 
 <section class="section" id="overview" aria-labelledby="overview-h">
   <div class="keynums" role="list">
-    <div role="listitem"><strong data-r="small.original" data-f="rate">–</strong><span>success, 108 scenes with 5–10 cm shifts</span></div>
-    <div role="listitem"><strong data-r="large.original" data-f="rate">–</strong><span>success, 45 scenes with 15–20 cm shifts</span></div>
+    <div role="listitem"><strong data-r="small.original" data-f="rate">–</strong><span>phase-adaptive MPPI success, 108 scenes with 5–10 cm shifts</span></div>
+    <div role="listitem"><strong data-r="large.original" data-f="rate">–</strong><span>phase-adaptive MPPI success, 45 scenes with 15–20 cm shifts</span></div>
     <div role="listitem"><strong data-r="scenes_main" data-f="count">–</strong><span>shifted scenes from nine LIBERO-Spatial tasks</span></div>
   </div>
 
@@ -61,7 +61,7 @@
   </div>
   <figure class="wide">
     <img class="fig-img" src="assets/figures/variations.png" alt="The same scene from the evaluation camera: original, bowl moved, plate moved, and both moved." loading="lazy" width="3192" height="862">
-    <figcaption><b>Three kinds of shift.</b> Object-only moves the bowl, goal-only moves the plate, coordinated moves both (Task 3, +10 cm). Rings mark the original positions.</figcaption>
+    <figcaption><b>Three kinds of shift.</b> The robot must put the black bowl on the plate. From left to right: the original scene, where the demonstration was recorded; <i>object-only</i>, where the bowl and what it stands on move; <i>goal-only</i>, where the plate moves; and <i>coordinated-layout</i>, where the bowl, the plate and related objects (here also the small ramekin) move together. Rings mark the original positions and arrows show the shift, teal for the bowl and orange for the plate. The example is Task 3 with a +10 cm shift along world <i>x</i>, which points toward the camera.</figcaption>
   </figure>
 </section>
 
@@ -70,6 +70,7 @@
     <h2 id="method-h">Method</h2>
     <figure class="arch">
       <img class="fig-img" src="assets/figures/architecture.svg" alt="OpenVLA-OFT produces a nominal trajectory used as the reference for phase-adaptive MPPI. The shifted scene gives a 2.5D height map for collision clearance. MPPI optimizes different coordinates per FSM phase with goal, clearance, smoothness and deviation costs, and outputs adapted actions." loading="lazy" width="1800" height="1160">
+      <figcaption><b>System overview.</b> Top row: OpenVLA-OFT solves the original scene once, and its recorded actions become the reference. Left: the shifted scene is converted into a height map for checking clearance. Purple box: the controller detects the current phase and corrects only the coordinates written in purple under it, where <i>x</i> and <i>y</i> are horizontal and <i>z</i> is vertical. During grasp only the scheduled gripper command runs, with no sampled corrections. Bottom: the first corrected action is executed, then the controller observes the scene and plans again.</figcaption>
     </figure>
 
     <h3 id="phases">Phases and action masks</h3>
@@ -77,18 +78,19 @@
   </div>
   <figure class="wide">
     <img class="fig-img" src="assets/figures/phases.png" alt="One frame from each phase of a successful episode." loading="lazy" width="3712" height="568">
-    <figcaption><b>Phases of one episode</b> (Task 7, plate shifted +5 cm).</figcaption>
+    <figcaption><b>Phases of one successful episode</b> (Task 7, plate shifted +5 cm), in time order. Each image is a frame from the middle of that phase. The gripper moves over the bowl on the stove, descends, closes on it, lifts it, carries it across the table, lowers it to the plate and opens. The controller changes phase when measured positions and contacts meet the condition for the next one, not after a fixed time.</figcaption>
   </figure>
 
   <div class="prose">
     <h3 id="alignment">Progress-based alignment</h3>
     <p>A shifted scene changes how long each motion takes, so the recorded actions are indexed by physical progress inside the live phase rather than by elapsed time:</p>
     <div class="eq" data-tex="p(t) = 1 - \frac{d(t)}{d(t_{\mathrm{start}})}"></div>
+    <p>Here <i>d(t)</i> is the remaining distance to the phase target and <i>d(t<sub>start</sub>)</i> is that distance when the phase began, so <i>p</i> = 0 at the start of the motion and <i>p</i> = 1 at the target.</p>
     <figure class="slider-fig" id="alignment-fig">
       <div id="alignment-svg" role="img" aria-label="Elapsed-step versus progress-based indexing."></div>
       <label for="alignment-slider" class="muted" style="font-size:.9rem">Live step: <b id="alignment-step">0</b></label>
       <input id="alignment-slider" type="range" min="0" max="24" value="8">
-      <figcaption><b>Schematic.</b> Elapsed-step indexing (orange) runs ahead of the robot; progress matching (teal) picks the recorded action with the same progress.</figcaption>
+      <figcaption><b>Interactive schematic (illustrative, not measured data).</b> Drag the slider to move the robot through a phase. Each dot is one control step: the top row is the recorded demonstration and the bottom row is the live run, which takes longer because the target moved. The orange line picks the recorded action by step count and runs ahead of the robot. The teal line picks the recorded action with the same progress. The shaded box covers that action and the next five, which guide the planner.</figcaption>
     </figure>
 
     <h3 id="heightmap">2.5D height map</h3>
@@ -96,22 +98,23 @@
   </div>
   <figure class="wide">
     <img class="fig-img" src="assets/figures/heightmap.png" alt="Height map projected onto the camera image, and the same map from above in camera orientation." loading="lazy">
-    <figcaption><b>Height map</b> projected into the camera view (left) and from above in the same orientation (right).</figcaption>
+    <figcaption><b>Height map of one scene</b> (Task 3, bowl shifted +5 cm). Left: the map cells drawn as dots on the camera image, showing that the map lines up with the real objects. Right: the same map from above. Color is height above the table: near-white is bare table and dark green is tallest. The large dark shape is the wooden cabinet, the pale square is the stove, and “support” is the cookie box under the bowl. The controller uses this map to check whether the gripper or the carried bowl would pass too low over an object.</figcaption>
   </figure>
 
   <div class="prose">
     <h3 id="costs">Cost and MPPI update</h3>
     <p>Each candidate action sequence is rolled out in MuJoCo and scored by</p>
     <div class="eq" data-tex="J = w_g\,C_{\mathrm{goal}} + w_c\,C_{\mathrm{clear}} + w_s\,C_{\mathrm{smooth}} + w_r\,C_{\mathrm{ref}}, \qquad d_{\mathrm{clear}} = \max\bigl(0,\ H(x,y) + m - z\bigr)"></div>
-    <p>Goal measures the distance to the live phase target, clearance penalizes gripper or bowl points below the height map plus margin <i>m</i>, smoothness penalizes jerky commands, and the reference term keeps the plan close to the aligned VLA actions. The new plan is the exponentially weighted average of all candidates; only its first action is executed before replanning.</p>
+    <p>Goal measures the distance to the live phase target, clearance penalizes gripper or bowl points below the height map plus margin <i>m</i>, smoothness penalizes jerky commands, and the reference term keeps the plan close to the aligned VLA actions. The weights <i>w</i> set how much each term counts. <i>H(x,y)</i> is the map height under a point at height <i>z</i>, so <i>d</i><sub>clear</sub> is zero when the point is high enough. The new plan is the exponentially weighted average of all candidates; only its first action is executed before replanning.</p>
     <div class="eq" data-tex="w_k \propto \exp\bigl(-(S_k - \min_j S_j)/\lambda\bigr)"></div>
+    <p><i>S<sub>k</sub></i> is the total score of candidate <i>k</i> (lower is better), and <i>w<sub>k</sub></i> is its weight in the average. The temperature <i>λ</i> controls how strongly the best candidates dominate.</p>
   </div>
 </section>
 
 <section class="section" id="demos" aria-labelledby="demos-h">
   <div class="prose">
     <h2 id="demos-h">Demonstrations</h2>
-    <p>Archived evaluation videos. Each pair starts from the same scene.</p>
+    <p>Archived evaluation videos. Each pair starts from the same scene, with the method and its outcome written above each video. One step is one robot command, and an episode stops as a failure after 320 steps. In the captions, <i>x</i> points toward the camera, <i>y</i> points to the left of the image, and the number is the shift in meters (<i>y+0.20</i> is 20 cm to the left). “Inspect” opens the same case in the experiment explorer.</p>
   </div>
   <div class="wide demo-grid" id="demo-grid"></div>
 </section>
@@ -119,32 +122,61 @@
 <section class="section" id="results" aria-labelledby="results-h">
   <div class="prose">
     <h2 id="results-h">Results</h2>
+    <p>Every method gets the same shifted scenes. An episode succeeds when LIBERO's own task check confirms that the bowl is on the plate.</p>
+    <dl class="terms">
+      <dt>Nominal replay</dt><dd>Repeats the recorded actions without looking at the scene.</dd>
+      <dt>Fresh OpenVLA-OFT</dt><dd>Runs the VLA model again on camera images of the shifted scene.</dd>
+      <dt>Phase-adaptive MPPI</dt><dd>Our controller. It corrects the recorded actions at every step of the motion phases.</dd>
+      <dt>Rule-based selective MPPI</dt><dd>Replays the recording and starts MPPI only when hand-written rules detect a problem.</dd>
+      <dt>Gemini Decision 1</dt><dd>The same idea, with the Gemini model deciding when to start MPPI.</dd>
+    </dl>
     <h3>5–10 cm shifts (108 scenes)</h3>
     <div id="chart-small" class="chart"></div>
+    <p class="fig-note"><b>How to read it.</b> Each bar is the share of the 108 scenes a method solved, so longer is better. Replay almost always fails once objects move, which shows that these scenes need adaptation. Phase-adaptive MPPI solves the most.</p>
     <div class="table-wrap"><table id="table-small"></table></div>
     <details>
       <summary>Protocol notes</summary>
-      <p>Nine tasks (Task 4 unsupported), seed 0, 320-step cap. Most original MPPI runs used K=48, H=8; later ones K=32, H=5. Fresh OpenVLA-OFT ran on Colab GPUs from images; the MPPI methods also use simulator poses and geometry.</p>
+      <p>Nine tasks (Task 4 unsupported), seed 0, 320-step cap. Most original MPPI runs used K=48, H=8; later ones K=32, H=5. K is the number of candidate motions sampled at each planning step and H is how many steps ahead each one looks. Fresh OpenVLA-OFT ran on Colab GPUs from images; the MPPI methods also use simulator poses and geometry. The seven Task 7 scenes are scored after the controller was retuned on them, and 13 scenes that fresh OpenVLA-OFT had already solved were left out to save time, so these are results on a selected development benchmark.</p>
     </details>
 
     <h3>15–20 cm shifts (45 scenes)</h3>
     <div id="chart-large" class="chart"></div>
+    <p class="fig-note"><b>How to read it.</b> The same comparison with larger shifts, five scenes for each of nine tasks. Replay solves none and fresh OpenVLA-OFT drops sharply, while phase-adaptive MPPI still solves most scenes. The two benchmarks contain different scenes, so the gap between them is not caused by shift size alone.</p>
     <div class="table-wrap"><table id="table-large"></table></div>
 
     <h3>Breakdown</h3>
+    <p>The same results split into groups. Choose a benchmark on the left and a grouping on the right. Each cell is solved scenes / scenes in that group, and small groups should be read with care.</p>
     <div class="chart-head">
       <div class="seg" role="group" aria-label="Benchmark" id="bd-bench"></div>
       <div class="seg" role="group" aria-label="Group by" id="bd-key"></div>
     </div>
     <div class="table-wrap"><table id="table-breakdown"></table></div>
+    <details>
+      <summary>What the task numbers and groups mean</summary>
+      <p>Every task is “pick up the black bowl … and place it on the plate”. The task number says where the bowl starts:</p>
+      <ul>
+        <li><b>Task 0</b>: between the plate and the ramekin</li>
+        <li><b>Task 1</b>: next to the ramekin</li>
+        <li><b>Task 2</b>: at the table center</li>
+        <li><b>Task 3</b>: on the cookie box</li>
+        <li><b>Task 4</b>: in the top drawer (not supported, so not evaluated)</li>
+        <li><b>Task 5</b>: on the ramekin</li>
+        <li><b>Task 6</b>: next to the cookie box</li>
+        <li><b>Task 7</b>: on the stove</li>
+        <li><b>Task 8</b>: next to the plate</li>
+        <li><b>Task 9</b>: on the wooden cabinet</li>
+      </ul>
+      <p><b>Variant family</b> is which objects moved (see the three kinds of shift above). <b>Shift magnitude</b> is how far they moved. <b>Axis and direction</b> is where they moved: x+ is toward the camera, x- away from it, y+ to the left of the image and y- to the right.</p>
+    </details>
   </div>
 </section>
 
 <section class="section" id="ablations" aria-labelledby="ablations-h">
   <div class="prose">
     <h2 id="ablations-h">Ablations</h2>
-    <p>45 hard 5–10 cm scenes (the 30 fresh OpenVLA-OFT failures and its 15 longest successes), K=32, H=5.</p>
+    <p>An ablation changes or removes one part of the controller to see how much it matters. All variants run on the same 45 hard 5–10 cm scenes: the 30 that fresh OpenVLA-OFT failed and the 15 it solved most slowly. Each planning step samples K=32 candidate motions and looks H=5 steps ahead.</p>
     <div class="chart" id="chart-ablations"></div>
+    <p class="fig-note"><b>How to read it.</b> The top bar is the complete controller and every other bar has one change, listed in the table below. A shorter bar than the top one means the change hurt. Only removing the VLA reference has a large effect. The other bars differ by at most three scenes out of 45, which is too few to be statistically significant.</p>
     <div class="table-wrap"><table id="table-ablation-summary"></table></div>
     <div class="finding neg"><p>Removing the height map or the reference cost did not lower success on these scenes, which have few nearby obstacles. Removing the VLA reference entirely failed every scene.</p></div>
     <details>
@@ -153,10 +185,12 @@
     </details>
 
     <h3 id="budget">Sampling budget</h3>
+    <p>K is the number of candidate motions simulated at each planning step. More candidates search more widely but take longer. This experiment compares sampling all six arm coordinates (full-space) with sampling only those needed in the current phase (phase-adaptive), on the same 45 hard scenes.</p>
     <div class="chart-head">
       <div class="seg" role="group" aria-label="Metric" id="budget-metric"></div>
     </div>
     <div id="chart-budget" class="chart"></div>
+    <p class="fig-note" id="budget-note"></p>
     <details>
       <summary>Sampling-budget table</summary>
       <div class="table-wrap"><table id="table-budget"></table></div>
@@ -171,6 +205,7 @@
     <p>Selective MPPI follows the recorded reference by default and switches to MPPI for the rest of a phase only when a selector decides correction is needed.</p>
     <div class="flow" aria-label="Rule-based selector"><span>Live measurements</span><i>→</i><span class="key">Rule-based gate</span><i>→</i><span>Replay or MPPI</span></div>
     <div class="flow" aria-label="Gemini selector"><span>Phase measurements</span><i>→</i><span class="key">Gemini score ≥ 0.5?</span><i>→</i><span>Replay or MPPI</span></div>
+    <p class="fig-note"><b>The two selectors.</b> Both read measurements from the running episode and make the same choice, to keep replaying the recording or to start MPPI. They differ only in who decides: fixed rules (top) or a Gemini score between 0 and 1 (bottom).</p>
     <p>During eligible motion phases, the controller queries Gemini Decision 1 at phase entry, every eight steps during replay, and near the handoff. It sends measurements such as recent progress and the predicted distance from the live target after replaying the remaining actions. Gemini returns a score for whether correction is needed and a reason from a fixed list, such as a predicted miss or stalled progress.</p>
     <p>A score of 0.5 or higher activates MPPI for the rest of that phase. Below 0.5, the controller continues guarded replay. Robot actions come from the recorded reference or the MPPI planner. The rule-based selector takes over when a query fails after retries.</p>
     <div class="table-wrap"><table id="table-selective"></table></div>
@@ -185,7 +220,7 @@
       <li>Simulation only; the controller uses simulator poses and geometry that a real robot would have to perceive.</li>
       <li>A 2.5D map cannot represent overhangs, so the drawer task is unsupported.</li>
       <li>MPPI is slow: about 1.5–5.5 minutes per episode on eight CPU workers.</li>
-      <li>It needs a usable recorded demonstration; Task 5's provisional reference causes most failures.</li>
+      <li>It needs a usable recorded demonstration. Task 5 has only a provisional one and accounts for most failures of the two selective controllers and half of those of phase-adaptive MPPI.</li>
       <li>Selective planning saves only a few percent of computation.</li>
     </ul>
   </div>

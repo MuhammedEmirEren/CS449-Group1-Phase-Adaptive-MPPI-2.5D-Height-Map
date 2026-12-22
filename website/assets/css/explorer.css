@@ -69,6 +69,7 @@
 .plot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px 22px; margin-top: 10px; }
 .plot-card { margin: 0; }
 .plot-card figcaption { margin: 0 0 4px; font-size: .82rem; color: var(--ink); }
+.plot-note { display: block; margin: 2px 0 6px; color: var(--ink-2); font-size: .8rem; line-height: 1.45; }
 .plot-card canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-2); cursor: crosshair; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--ink-2); margin: 4px 0; }
 .legend span::before { content: ""; display: inline-block; width: 16px; height: 0; border-top: 2.4px solid var(--c); margin-right: 6px; vertical-align: 3px; }

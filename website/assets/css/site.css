@@ -73,6 +73,10 @@ small, .muted { color: var(--ink-2); }
 figure { margin: 1.6rem 0; }
 figcaption { color: var(--ink-2); font-size: .9rem; line-height: 1.55; margin-top: .6rem; }
 figcaption b { color: var(--ink); font-weight: 600; }
+.fig-note { color: var(--ink-2); font-size: .9rem; line-height: 1.55; margin: .4rem 0 1.2rem; }
+.fig-note b { color: var(--ink); font-weight: 600; }
+#table-breakdown td:first-child { white-space: nowrap; }
+#table-breakdown th { white-space: normal; vertical-align: bottom; }
 .fig-img { width: 100%; height: auto; display: block; border-radius: 4px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .pair figure { margin: 0; }
@@ -134,6 +138,7 @@ tbody tr:last-child td { border-bottom: 1.5px solid var(--ink); }
 dl.terms { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: .95rem; margin: .6rem 0 1.2rem; }
 dl.terms dt { font-family: var(--serif); font-style: italic; }
 dl.terms dd { margin: 0; color: var(--ink-2); }
+@media (max-width: 640px) { dl.terms { grid-template-columns: 1fr; } dl.terms dd { margin-bottom: 8px; } }
 details { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 1rem 0; }
 details + details { border-top: 0; margin-top: -1rem; }
 summary { cursor: pointer; padding: 10px 2px; font-weight: 600; font-size: .95rem; list-style: none; }

@@ -699,7 +699,7 @@ function geminiPlot(v, queries) {
     const rect = svg.getBoundingClientRect();
     stop(); seek(((e.clientX - rect.left) / rect.width * W - l) / (W - l - r) * n);
   });
-  return el("figure", { class: "plot-card" }, el("figcaption", {}, `Gemini scores (filled: ≥ 0.5, MPPI requested). Hover for the reason.`), svg);
+  return el("figure", { class: "plot-card" }, el("figcaption", {}, "Gemini scores", el("span", { class: "plot-note" }, "Each dot is one question to Gemini about whether the replay needs correction, placed at the step it was asked. 0 means keep replaying and 1 means correction is needed. Filled dots (0.5 or higher) start MPPI for the rest of that phase; hollow dots continue the replay. Hover over a dot for the reason.")), svg);
 }
 
 // ---------- provenance ----------
